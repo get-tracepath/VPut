@@ -45,7 +45,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 @endforeach
 </div></section>
 <section class="card stack"><h2>Проживание и участники</h2><small>Укажите дни и число участников. Пустые расходы считаются нулевыми.</small><div class="two">
-@foreach(['days'=>['Дней',1,365],'nights'=>['Ночей',0,365],'rooms'=>['Номеров',1,20],'crew'=>['Человек в экипаже',1,20],'night'=>['За номер в сутки, ₽',0,1000000],'food'=>['Еда в день на 1 чел., ₽',0,1000000],'extra'=>['Прочее, ₽',0,1000000]] as $key=>[$title,$min,$max])
+@foreach(['days'=>['Дней',1,365],'nights'=>['Ночей',0,365],'rooms'=>['Номеров',1,20],'crew'=>['Всего человек (с водителем)',1,20],'night'=>['За номер в сутки, ₽',0,1000000],'food'=>['Еда в день на 1 чел., ₽',0,1000000],'extra'=>['Прочее, ₽',0,1000000]] as $key=>[$title,$min,$max])
 <label>{{ $title }}<input type="number" name="{{ $key }}" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" step="{{ $max>365?0.01:1 }}" @required(in_array($key,['days','crew']))></label>
 @endforeach
 </div></section><div class="row spread"><button type="button" class="soft" data-step-to="0">Назад</button><button type="button" data-next>Далее · Условия →</button></div></div>

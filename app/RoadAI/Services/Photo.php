@@ -3,6 +3,8 @@
 namespace App\RoadAI\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class Photo
@@ -12,7 +14,7 @@ final class Photo
     public static function store(UploadedFile $file, string $field): string
     {
         try {
-            $path = $file->store($field === 'picture' ? 'road-avatars' : 'road-cars', 'local');
+            $path = $field === 'picture' ? self::avatar($file) : $file->store('road-cars', 'local');
             if ($path) {
                 return $path;
             }
@@ -20,5 +22,40 @@ final class Photo
             logger()->warning('RoadAI photo', ['type' => $e::class]);
         }
         throw ValidationException::withMessages([$field => 'Не удалось сохранить фото. Проверьте доступ к хранилищу.']);
+    }
+
+    /** Decode and resample user avatars; never retain original metadata or EXIF. */
+    private static function avatar(UploadedFile $file): string
+    {
+        $source = imagecreatefromstring(file_get_contents($file->getRealPath()));
+        if (! $source) {
+            throw new \RuntimeException('Invalid image');
+        }
+        $scale = min(1, 1024 / max(imagesx($source), imagesy($source)));
+        $width = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+        $image = imagecreatetruecolor($width, $height);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagecopyresampled($image, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+
+        $temporary = tmpfile();
+        if (! $temporary) {
+            throw new \RuntimeException('Temporary file unavailable');
+        }
+        try {
+            if (! imagepng($image, $temporary, 6) || ! rewind($temporary)) {
+                throw new \RuntimeException('Image encoding failed');
+            }
+            $path = 'road-avatars/'.Str::uuid().'.png';
+            if (! Storage::disk('local')->put($path, $temporary)) {
+                throw new \RuntimeException('Image storage failed');
+            }
+
+            return $path;
+        } finally {
+            fclose($temporary);
+        }
     }
 }

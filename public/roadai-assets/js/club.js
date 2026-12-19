@@ -45,7 +45,7 @@ for (const button of document.querySelectorAll(".sendCode")) {
         }
     });
 }
-for (const rail of document.querySelectorAll(".rail")) {
+for (const rail of document.querySelectorAll(".rail:not([data-grid])")) {
     const track = rail.querySelector(".railTrack"),
         play = rail.querySelector("[data-play]"),
         reduce = matchMedia("(prefers-reduced-motion: reduce)");

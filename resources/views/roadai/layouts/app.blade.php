@@ -18,29 +18,36 @@
 <script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}"></script>
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=1">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="wrap bar row">
 <a class="brand row" href="{{ route('ra.home') }}"><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#087666"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span><strong>V<em>Put</em></strong></a>
-@if(isset($profile) && auth()->check() && !request()->routeIs('ra.shared'))
-<nav class="row" aria-label="Основное меню">
-@foreach(['plan'=>['＋','Создать поездку'],'drivers'=>['⌕','Найти поездку'],'people'=>['','Заявки и чаты'],'ai'=>['✦','ИИ-помощник']] as $key=>[$icon,$label])
-<a class="{{ request()->routeIs('ra.'.$key)?'active':'' }}" @if(request()->routeIs('ra.'.$key)) aria-current="page" @endif href="{{ route('ra.'.$key) }}">{{ $label }}</a>
+@if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
+<nav class="row primaryNav" aria-label="Основное меню">
+@foreach(['plan'=>['Создать поездку','M4 19h11a4 4 0 1 0 0-8H9a3 3 0 1 1 0-6h10M16 2l3 3-3 3'],'drivers'=>['Найти поездку','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6'],'people'=>['Заявки и чаты','M3 5h18v13H9l-6 4z'],'ai'=>['ИИ-помощник','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z']] as $key=>[$label,$path])
+<a @class(['active'=>request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))]) @if(request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))) aria-current="page" @endif href="{{ route('ra.'.$key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg><span>{{ $label }}</span></a>
 @endforeach
 </nav>
-<div class="row inboxTools">@include('roadai.inbox.tools')<a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span><b class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</b></a></div>
+@endif
+@if(auth()->check() && !request()->routeIs('ra.shared'))
+<div class="row inboxTools">
+@include('roadai.inbox.tools',['inbox'=>$inbox??\App\RoadAI\Models\InboxItem::totals()])
+@if(isset($profile) && $profile->role==='admin')
+<a class="mailButton adminEntry" href="{{ route('staff.home') }}" title="Администрирование" aria-label="Администрирование"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M9 12l2 2 4-5"/></svg></a>
+@endif
+<a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span>
+@php($headerPhoto = \App\RoadAI\Models\Identity::whereKey(auth()->id())->value('photo'))
+@if($headerPhoto && \Illuminate\Support\Facades\Storage::disk('local')->exists($headerPhoto))
+<img class="headerAvatar" alt="" src="{{ route('ra.avatar',auth()->user()) }}?v={{ substr(hash('sha256',$headerPhoto),0,16) }}">
 @else
-@if(request()->routeIs('ra.home'))
-<div class="landnav row"><a href="#features">Возможности</a><a href="#split">Бюджет</a><a href="#faq">Вопросы</a></div>
+<b class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</b>
 @endif
-@if(auth()->check() && request()->routeIs('ra.home'))
-<div class="row inboxTools">@include('roadai.inbox.tools',['inbox'=>\App\RoadAI\Models\InboxItem::totals()])</div>
-@endif
-@if(request()->routeIs('ra.login','ra.signup','staff.login'))
+</a></div>
+@elseif(request()->routeIs('ra.login','ra.signup','staff.login'))
 <a class="entryBack" href="{{ route('ra.home') }}">← На главную</a>
 @else
-<a class="btn" href="{{ auth()->check()?route('ra.account'):(config('roadai.auth')?route('ra.login'):config('roadai.login')) }}">{{ auth()->check()?'Личный кабинет':'Войти' }}</a>
-@endif
+<a class="btn" href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти</a>
 @endif
 </header>
 @if(isset($profile)&&!request()->routeIs('ra.home','ra.shared'))
@@ -48,7 +55,7 @@
 @endif
 <main class="wrap stack">
 @if($errors->any())<div class="notice trouble" role="alert">{{ $errors->first() }}</div>@endif
-@if(session('ok'))<div class="notice">{{ session('ok') }}</div>@endif
+@if(session('ok'))<div class="notice" role="status">{{ session('ok') }}</div>@endif
 @if($errors->any())<div hidden id="fieldErrors" data-fields="{{ json_encode($errors->getBag('default')->messages()) }}" data-action="{{ session('failedAction') }}"></div>@endif
 @yield('content')
 </main>

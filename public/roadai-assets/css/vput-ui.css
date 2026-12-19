@@ -1,0 +1,138 @@
+/* VPut UI — supplied mockup adapted to the existing server-rendered screens. */
+.club .bar {
+    display:flex; align-items:center; flex-wrap:nowrap; gap:12px;
+    min-height:64px; padding:10px 18px; border-radius:20px;
+    background:#fff; box-shadow:0 8px 24px #0c2b240d;
+}
+.club .bar .brand { flex:none; gap:9px; }
+.club .bar .logo { width:36px; height:36px; border-radius:50%; background:#066b51; }
+.club .bar .primaryNav {
+    order:0; flex:0 1 auto; max-width:none; display:flex;
+    background:#eef4f1; border:1px solid #e0ebe6; border-radius:16px; padding:4px;
+    gap:2px; overflow:visible;
+}
+.club .bar .primaryNav a {
+    display:flex; align-items:center; justify-content:center; min-height:44px;
+    padding:8px 13px; white-space:nowrap; border-radius:12px; font-size:14px; font-weight:650;
+}
+.club .bar .primaryNav a span { display:inline; }
+.primaryNav svg { display:none; width:21px; height:21px; }
+.club .bar .primaryNav a.active { background:#066b51; color:white; }
+.club .bar .inboxTools { flex:none; gap:8px; }
+.club .bar .mailButton { width:44px; height:44px; border-radius:50%; border:1px solid #dce8e3; }
+.club .bar .myAccount {
+    min-height:44px; background:#eef4f1; border:1px solid #dce8e3;
+    padding:4px 5px 4px 12px; border-radius:999px; gap:8px;
+}
+.club .bar .headerName { max-width:110px; font-weight:650; }
+.club .bar :is(.avatar,.headerAvatar) {
+    display:block; width:34px; height:34px; object-fit:cover; border-radius:50%;
+    flex:none; text-align:center; line-height:34px; background:#066b51;
+}
+.club :where(a,button,input,textarea,select,summary):focus-visible {
+    outline:2px solid #066b51; outline-offset:3px;
+}
+body.club:not([data-page="ra.account"]) :is(input,textarea)::placeholder {
+    color:#596f66 !important;
+}
+.club .front { gap:28px; }
+.club .front .opening {
+    grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+    gap:clamp(22px,3vw,40px); padding:clamp(22px,3vw,40px);
+    background:white; border:1px solid #dce8e3; border-radius:24px;
+    box-shadow:var(--shadow);
+}
+.club .origin .overline { text-transform:uppercase; letter-spacing:.045em; }
+.club .origin h1 { font-size:clamp(36px,4vw,54px); margin:12px 0; }
+.club .origin p { font-size:16px; }
+.club .origin form { margin:20px 0 12px; }
+.club .stations { background:transparent; border:0; border-radius:0; display:grid; gap:12px; }
+.club .stations label { padding:0; color:#4a635c; font-weight:650; font-size:13px; }
+.club .stations label+label { border:0; }
+.club .stations input,.club .dateField input {
+    margin-top:5px; background:#f4f8f6; border:1px solid #dce8e3;
+    border-radius:12px; padding:12px 14px; font-size:15px; min-height:46px;
+}
+.club .stations input { padding-right:52px; }
+.club #reverse { right:6px; top:50%; transform:translateY(-28%); border:1px solid #dce8e3; width:44px; height:44px; }
+.club .origin #departure>button { font-size:15px; }
+.club .originActions { font-size:14px; gap:16px; }
+.routePreview {
+    display:block; width:100%; height:auto; border-radius:21px;
+    background:#0b5d47;
+}
+.club .front figcaption { bottom:3%; font-size:12px; color:#e4f2ed; }
+.club .front .fuelDemo {
+    background:#0c2b24; color:white; padding:24px; border:0;
+    border-radius:22px; grid-template-columns:2fr repeat(4,minmax(0,1fr)) 1.15fr;
+    gap:14px;
+}
+.club .front .fuelDemo :is(p,label,small) { color:#e1f1ea; }
+.club .front .fuelDemo h2 { font-size:22px; }
+.club .front .fuelDemo p { font-size:14px; }
+.club .front .fuelDemo input { color:#132a24; min-width:0; }
+.club .front .fuelDemo output { color:#b8f3cb; font-size:26px; }
+.club .front .questions.card {
+    background:#fff; border:1px solid #dce8e3; border-radius:22px; padding:24px;
+}
+.club .front .contents { padding:12px 0; gap:22px; }
+.club .front .contents h2 { font-size:clamp(25px,3vw,38px); }
+.club .front .contents a { gap:12px; padding:14px 0; }
+.club .front .contents h3 { font-size:18px; }
+.club .front .contents p { font-size:15px; }
+.club .front .rail { margin:0; }
+.club .rail[data-grid] .railTrack {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px;
+    overflow:visible; scroll-snap-type:none; padding:12px 0;
+}
+.club .rail[data-grid] .railTrack>.empty { grid-column:1/-1; }
+.club .rail[data-grid] .ride { height:100%; border:1px solid #dce8e3; }
+.club .ride .rideCost { margin-top:auto; }
+.club .ride .tripLink { font-weight:650; }
+.club .ride .book summary { min-height:44px; display:flex; align-items:center; }
+.club .deskLeft>.who { background:white; border-radius:18px; padding:18px; border:1px solid #dce8e3; }
+.club #profile .photoBox { background:#f4f8f6; }
+.club #profile .photoBox img { object-position:center 35%; }
+.club .staffGate { border-color:#dce8e3; }
+#planner .hero { background:#0c2b24; }
+#planner .stepNav { background:#eef4f1; border:1px solid #dce8e3; border-radius:16px; }
+#planner .stepNav button { min-height:44px; }
+.club .threadDock .conversation,.club[data-page="ra.ai"] .chat { border-radius:22px; }
+.club #prefs::backdrop { background:#132a2470; }
+body:has(dialog[open]) { overflow:hidden; }
+@media (max-width:1100px) {
+    .club .bar .headerName { display:none; }
+    .club .bar .myAccount { padding:4px; }
+    .club .bar .primaryNav a { padding-inline:9px; font-size:13px; }
+}
+@media (max-width:930px) {
+    body.club:has(.primaryNav) { padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
+    .club .bar .primaryNav {
+        position:fixed; bottom:max(10px,env(safe-area-inset-bottom)); left:50%;
+        transform:translateX(-50%); width:min(94vw,560px); z-index:40;
+        background:white; border:1px solid #dce8e3; box-shadow:0 8px 30px #132a2426;
+        justify-content:space-between; padding:5px;
+    }
+    /* A fixed child of a sticky header would otherwise be positioned relative to its backdrop. */
+    .club .bar { backdrop-filter:none; }
+    .club .bar .primaryNav a {
+        flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:4px;
+        min-height:56px; padding:6px 3px; white-space:normal; font-size:11px; line-height:1.2;
+    }
+    .primaryNav svg { display:block; }
+    .club .front .opening { grid-template-columns:minmax(0,1fr); }
+    .club .front .fuelDemo { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .club .front .fuelDemo div:is(:first-child,:last-child) { grid-column:1/-1; text-align:left; }
+    .club .rail[data-grid] .railTrack { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .club .deskLeft>.who { display:none; }
+}
+@media (max-width:560px) {
+    .club .bar { padding:8px 10px; min-height:60px; gap:6px; }
+    .club .bar .inboxTools,.club .bar .mailButtons { gap:4px; }
+    .club .bar .brand { font-size:20px; }
+    .club .front .opening { padding:18px; }
+    .club .front .fuelDemo { grid-template-columns:repeat(2,minmax(0,1fr)); padding:20px; }
+    .club .rail[data-grid] .railTrack { grid-template-columns:minmax(0,1fr); }
+    .club .front .questions.card { padding:18px; }
+    .club .front figcaption { font-size:10px; }
+}

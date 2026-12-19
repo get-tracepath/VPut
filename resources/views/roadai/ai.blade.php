@@ -4,7 +4,7 @@
 <section class="card row flow spread weatherBar"><div><strong id="originState">Старт · {{ $profile->city?:'укажите город в анкете' }}</strong><p>Для подбора поездок округлённые координаты передаются в Gemini и <a href="https://open-meteo.com/">Open-Meteo</a> только после разрешения геолокации. Иначе используем город анкеты.</p></div>
 <button type="button" class="soft" id="locate">Моё местоположение</button><label class="tick"><input type="checkbox" checked id="useWeather"> Учитывать погоду</label></section>
 <section class="chat card">
-<div class="row chathead"><span class="logo">✦</span><div><h2>Помощник VPut</h2><p>Персональный подбор маршрутов</p></div><button class="link" data-open="prefs">Анкета</button><form action="{{ route('ra.clear') }}" method="post">@csrf<button class="soft" id="clearChat">Очистить</button></form></div>
+<div class="row chathead"><span class="logo">✦</span><div><h2>Помощник VPut</h2><p>Персональный подбор маршрутов</p></div><button class="link" data-open="prefs">Анкета</button><form action="{{ route('ra.clear') }}" method="post" data-confirm="Очистить историю диалога с ИИ?">@csrf<button class="soft" id="clearChat">Очистить</button></form></div>
 <div id="messages" aria-live="polite">
 @forelse($history as $turn)
 <div class="bubble me">{{ $turn['question'] }}</div>

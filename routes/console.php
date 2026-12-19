@@ -64,3 +64,35 @@ Artisan::command('roadai:sms {--setup : Записать проверенный 
 
     return 0;
 })->purpose('Проверить подключение к SMS.RU без отправки кода');
+
+
+Artisan::command('vput:admin {user_id : ID пользователя в таблице users}', function () {
+    $id = filter_var($this->argument('user_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (! $id || ! \App\Models\User::whereKey($id)->exists()) {
+        $this->error('Пользователь не найден.');
+
+        return 1;
+    }
+    if (! $this->confirm('Назначить пользователю №'.$id.' права администратора?')) {
+        return 1;
+    }
+    $granted = \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+        \App\Models\User::lockForUpdate()->findOrFail($id);
+        $profile = \App\Models\Profile::firstOrCreate(['user_id' => $id], ['city' => '', 'budget' => 0, 'pace' => '', 'lodging' => '', 'preferences_saved' => false]);
+        $profile = \App\Models\Profile::lockForUpdate()->findOrFail($profile->user_id);
+        if ($profile->suspended_at) {
+            return false;
+        }
+        $profile->update(['role' => 'admin']);
+
+        return true;
+    });
+    if (! $granted) {
+        $this->error('Заблокированному пользователю нельзя назначить права.');
+
+        return 1;
+    }
+    $this->info('Права назначены. Войдите отдельно через /admin/login.');
+
+    return 0;
+})->purpose('Назначить администратора через доверенную консоль');

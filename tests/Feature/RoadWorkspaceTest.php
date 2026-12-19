@@ -53,6 +53,19 @@ class RoadWorkspaceTest extends TestCase
         $this->post('/roadai/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrorsIn('login', 'email');
     }
 
+    public function test_console_admin_grant_preserves_separate_login(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('sample-password')]);
+        $this->artisan('vput:admin', ['user_id' => $user->id])
+            ->expectsConfirmation('Назначить пользователю №'.$user->id.' права администратора?', 'yes')
+            ->assertExitCode(0);
+        $this->assertDatabaseHas('ra_profiles', ['user_id' => $user->id, 'role' => 'admin']);
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('aria-label="Администрирование"', false);
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
+        $this->get('/admin')->assertOk();
+    }
+
     public function test_moderation_and_sos()
     {
         $a = $this->admin();
@@ -114,9 +127,14 @@ class RoadWorkspaceTest extends TestCase
         $this->post($url, ['picture' => UploadedFile::fake()->createWithContent('image.png', $png)->size(3072)])->assertRedirect();
         $path = Identity::mine()->photo;
         $this->assertNotNull($path);
+        $this->assertStringEndsWith('.png', $path);
         Storage::disk('local')->assertExists($path);
+        $avatar = route('ra.avatar', auth()->user());
+        $this->get('/')->assertOk()->assertSee('class="headerAvatar"', false)->assertSee($avatar);
+        $this->get($avatar)->assertOk();
         $this->post($url, ['remove_photo' => 1])->assertRedirect();
         Storage::disk('local')->assertMissing($path);
+        $this->get('/')->assertOk()->assertDontSee('class="headerAvatar"', false);
     }
 
     public function test_branded_errors()

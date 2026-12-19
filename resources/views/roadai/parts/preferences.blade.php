@@ -1,10 +1,10 @@
-<dialog id="prefs" @if(request('setup')) data-auto @endif>
+<dialog id="prefs" aria-labelledby="prefsTitle" @if(request('setup')) data-auto @endif>
 <button class="x" data-close aria-label="Закрыть">×</button>
 <form class="stack" action="{{ route('ra.profile') }}" method="post">@csrf
 <input type="hidden" name="setup" value="{{ request()->boolean('setup')?1:0 }}">
 @php($saved=$profile->preferences_saved??($profile->city!=='Тюмень'||$profile->budget!=15000||$profile->interests!==null))
 <div class="prefsBody stack"><em class="kicker">Настройки поездок</em>
-<div><h1>Ваши интересы в дороге</h1><p>Подберём маршрут под ваши планы и бюджет.</p></div>
+<div><h1 id="prefsTitle">Ваши интересы в дороге</h1><p>Подберём маршрут под ваши планы и бюджет.</p></div>
 <div class="row flow">
 @foreach(config('roadai.interests') as $i=>$tag)
 <label class="choice"><input type="checkbox" name="interests[]" value="{{ $tag }}" @checked(in_array($tag,$profile->interests??[]))><span>{{ ['🏔️','🍔','🏛️','⛺','🏖️','📸'][$i] }} {{ $tag }}</span></label>

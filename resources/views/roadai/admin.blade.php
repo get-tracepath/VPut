@@ -26,7 +26,7 @@
 <div class="tableWrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Доступ</th><th>Права</th></tr></thead><tbody>
 @forelse($users as $user)
 <tr><td><strong>{{ $user->name }}</strong><br>{{ $user->email }}</td><td>{{ $user->role??'user' }}</td><td>
-@if($user->role!=='admin')<form method="post" action="{{ route('staff.block',$user->user_id) }}">@csrf<button class="soft" name="blocked" value="{{ $user->suspended_at?0:1 }}">{{ $user->suspended_at?'Разблокировать':'Заблокировать' }}</button></form>@endif</td><td>
+@if($user->role!=='admin')<form method="post" action="{{ route('staff.block',$user->user_id) }}" data-confirm="{{ $user->suspended_at?'Разблокировать пользователя?':'Заблокировать пользователя?' }}">@csrf<button class="soft" name="blocked" value="{{ $user->suspended_at?0:1 }}">{{ $user->suspended_at?'Разблокировать':'Заблокировать' }}</button></form>@endif</td><td>
 @if($user->role && !$user->suspended_at && $user->user_id!=auth()->id())
 <details><summary>Изменить роль</summary><form method="post" action="{{ route('ra.role',$user->user_id) }}">@csrf<input type="password" name="current_password" required placeholder="Пароль администратора" autocomplete="current-password"><button name="role" value="{{ $user->role==='admin'?'user':'admin' }}">{{ $user->role==='admin'?'Снять права':'Назначить администратором' }}</button></form></details>@endif
 </td></tr>
@@ -36,7 +36,7 @@
 @forelse($trips as $trip)
 <tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>
 @if($trip->status==='open')<form method="post" action="{{ route('staff.hide',$trip) }}">@csrf<button class="soft">Снять с публикации</button></form>
-@else<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}">@csrf @method('DELETE')
+@else<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}" data-confirm="Удалить поездку и связанные данные навсегда?">@csrf @method('DELETE')
 <p>Будут удалены заявки, переписка и отзывы поездки.</p><input type="password" name="current_password" required placeholder="Ваш пароль" autocomplete="current-password"><button class="danger">Удалить навсегда</button></form></details>@endif</td></tr>
 @empty<tr><td colspan="4">Поездок пока нет</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$trips->fragment('journeys')])</section>

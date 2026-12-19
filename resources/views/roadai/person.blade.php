@@ -4,9 +4,9 @@
 <div class="duo">
 <section class="card stack"><h1>Профиль</h1>
 @include('roadai.parts.person',['traveller'=>$person])
-<small>Имя и сведения указывает пользователь. Проверки отмечены отдельно. Число поездок рассчитано по прошедшим датам без отмен.</small>
+<small>Имя и сведения указывает пользователь. Проверки отмечены отдельно. Завершённые поездки подтверждены водителем.</small>
 @if($person->id!==auth()->id())
-<details><summary>Пожаловаться или заблокировать</summary>
+<details id="safety" open><summary>Пожаловаться или заблокировать</summary>
 <form method="post" class="stack" action="{{ route('ra.safety',$person) }}">@csrf
 <label>Причина жалобы<textarea name="reason" maxlength="700" required></textarea></label>
 <button name="action" value="report">Отправить модератору</button>

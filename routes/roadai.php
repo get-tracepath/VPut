@@ -40,7 +40,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::get('trips/{trip}', [TripController::class, 'show'])->name('show');
         Route::post('trips/{trip}/share', [TripController::class, 'share'])->middleware('throttle:10,1,ra-share')->name('share');
         Route::get('people', [RidesController::class, 'people'])->name('people');
-        Route::get('drivers', [RidesController::class, 'drivers'])->name('drivers');
+        Route::get('drivers', [RidesController::class, 'drivers'])->middleware('throttle:60,1,ra-search')->name('drivers');
         Route::post('trips/{trip}/withdraw', [RidesController::class, 'withdraw'])->middleware('throttle:10,1,ra-withdraw')->name('withdraw');
         Route::post('account/name', [CabinetController::class, 'name'])->middleware('throttle:6,1,ra-name')->name('name');
         Route::post('account/password', [CabinetController::class, 'password'])->middleware('throttle:5,1,ra-password')->name('password');

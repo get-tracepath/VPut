@@ -10,6 +10,7 @@
 @if($chat->writable() || $chat->status==='accepted' || $chat->trip->user_id==auth()->id())
 <a class="rideBack" href="{{ route('ra.show',$chat->trip_id) }}">К поездке →</a>
 @endif
+<a class="chatSafety" href="{{ route('ra.person',$chat->peer()) }}#safety">Пожаловаться или заблокировать</a>
 </div>
 <div class="context"><strong>{{ $chat->trip->title() }}</strong><small>Договоритесь о встрече в общественном месте. Не отправляйте коды, документы и банковские данные.</small></div>
 <div id="threadScroll"><button class="soft" id="earlier" hidden>Предыдущие сообщения</button>

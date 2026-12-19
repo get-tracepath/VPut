@@ -11,3 +11,35 @@ if (tabs.length) {
     select();
     window.addEventListener("hashchange", select);
 }
+
+for (const form of document.querySelectorAll("form[data-confirm]")) {
+    form.addEventListener("submit", event => {
+        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+}
+
+const preferences = document.querySelector("#prefs");
+if (preferences) {
+    // Native dialog handles keyboard focus and Escape. Do not lose edits silently.
+    const form = preferences.querySelector("form");
+    let dirty = false;
+    form.addEventListener("input", () => { dirty = true; });
+    const canClose = () => !dirty || window.confirm("Закрыть без сохранения изменений?");
+    preferences.addEventListener("close", () => { form.reset(); dirty = false; });
+    preferences.addEventListener("cancel", event => {
+        if (!canClose()) event.preventDefault();
+    });
+    preferences.addEventListener("click", event => {
+        if (event.target.closest("[data-close]") && !canClose()) {
+            event.stopImmediatePropagation();
+            event.preventDefault();
+        }
+        if (event.target === preferences) {
+            const rect = preferences.getBoundingClientRect();
+            if ((event.clientX < rect.left || event.clientX > rect.right ||
+                 event.clientY < rect.top || event.clientY > rect.bottom) && canClose()) {
+                preferences.close();
+            }
+        }
+    });
+}
