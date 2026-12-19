@@ -6,24 +6,33 @@
 $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')),true);
 @endphp
 <div class="front">
-<section class="opening">
-<div class="origin">
-<span class="overline">✦ &nbsp; Умный планировщик</span><h1>Куда едем?</h1>
-<p>Проложите маршрут, выберите остановки и разделите расходы на дорогу с попутчиками.</p>
+<section class="landingHero">
+<div><h1>Планируйте маршруты, делите расходы и находите попутчиков</h1>
+<p>VPut — планировщик автопутешествий, поиск поездок, смета и ИИ-помощник.</p></div>
+</section>
+<section class="landingSearch card" aria-label="Поиск поездок">
+<h2>Куда едем?</h2>
 <form id="departure" action="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}">
-<div class="stations">
-@foreach(['from'=>'Откуда','to'=>'Куда'] as $id=>$selected)
-<label>{{ $id==='from'?'Откуда':'Куда' }}
-<input required list="towns" id="{{ $id }}" name="{{ $id }}" placeholder="{{ $id==='from'?'Например, Тюмень':'Например, Екатеринбург' }}" autocomplete="off"></label>
-@endforeach
+<label>Откуда<input required list="towns" id="from" name="from" placeholder="Например, Тюмень" autocomplete="off"></label>
+<button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
+<label>Куда<input required list="towns" id="to" name="to" placeholder="Например, Екатеринбург" autocomplete="off"></label>
+<label>Дата выезда<input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
+<label>Мест<input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
+<button type="submit">Найти поездку →</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
-<button type="button" id="reverse" aria-label="Поменять города местами">⇅</button>
-</div>
-<label class="dateField">Дата выезда<input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
-<button>Найти поездку <span>→</span></button>
 </form>
-<div class="row spread flow originActions"><a href="{{ route('ra.plan') }}" data-own>＋ Создать свой маршрут</a><a href="{{ route('ra.ai') }}">✦ Спросить ИИ</a></div>
+<div class="row spread flow originActions"><a href="{{ route('ra.plan') }}" data-own>Создать свой маршрут →</a><a href="{{ route('ra.ai') }}">Спросить ИИ →</a></div>
+</section>
+<section class="landingDestinations stack">
+<div class="row spread flow"><h2>Идеи для поездок</h2><a href="{{ route('ra.drivers') }}">Все направления →</a></div>
+<div class="destinationGrid">
+@foreach(['Екатеринбург'=>'Тюмень','Тобольск'=>'Тюмень','Челябинск'=>'Екатеринбург','Пермь'=>'Екатеринбург'] as $to=>$from)
+<a class="card destination" href="{{ route('ra.drivers',compact('from','to')) }}"><small>{{ $from }}</small><strong>{{ $to }} →</strong><span>Найти поездки</span></a>
+@endforeach
 </div>
+</section>
+<section class="opening landingPreview">
+<div class="origin"><h2>Подготовьте маршрут заранее</h2><p>Проверьте дорогу, посмотрите остановки, рассчитайте расходы и сохраните поездку.</p><a class="btn" href="{{ route('ra.plan') }}" data-own>Открыть планировщик →</a></div>
 <figure id="routeDemo" data-router="{{ rtrim(config('roadai.osrm'),'/') }}" data-towns="{{ json_encode($atlasCities) }}">
 <svg viewBox="0 0 690 520" id="routeArt" role="img" aria-label="Схема выбранного направления" class="routePreview">
 <defs><pattern id="routeGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
@@ -34,16 +43,23 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 </svg>
 <figcaption><a href="{{ route('ra.plan') }}" data-own>Открыть карту ↗</a> · Схема OSRM · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></figcaption></figure>
 </section>
-@isset($rides)
-@include('roadai.parts.rail')
-@endisset
+<section class="card howItWorks" id="how-it-works"><h2>Как это работает</h2><div class="howGrid">
+@foreach([['Проложите маршрут','Выберите города, остановки и подходящий вариант дороги.'],['Рассчитайте расходы','Укажите автомобиль и стоимость топлива.'],['Найдите попутчиков','Опубликуйте поездку или подайте заявку водителю.']] as [$title,$detail])
+<div><h3>{{ $title }}</h3><p>{{ $detail }}</p></div>
+@endforeach
+</div></section>
 <section class="fuelDemo" id="split">
 <div><h2>Калькулятор топлива</h2><p>Разделите стоимость топлива на всех участников, включая водителя.</p></div>
+<label>Топливо<select name="fuelGrade" id="fuelGrade">@foreach(['92'=>'АИ-92','95'=>'АИ-95','98'=>'АИ-98','100'=>'АИ-100','diesel'=>'Дизель','other'=>'Другое'] as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
 @foreach(['distance'=>'Км','rate'=>'Л/100 км','cost'=>'₽/л','pax'=>'Человек'] as $id=>$title)
 <label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" name="{{ $id }}" placeholder="0" required></label>
 @endforeach
 <div><output id="part"></output><small>с человека</small></div>
+@include('roadai.parts.fuel-quote',['fuelField'=>'fuelGrade','priceField'=>'cost'])
 </section>
+@isset($rides)
+@include('roadai.parts.rail')
+@endisset
 <section class="contents" id="features">
 <h2>Дорога начинается<br>с плана</h2>
 <div>
@@ -61,4 +77,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="row spread"><a href="https://www.geonames.org/">© GeoNames</a><strong>V<em>Put</em></strong><a href="{{ route('ra.plan') }}">Открыть планировщик →</a></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=design2') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=final') }}"></script>@endpush

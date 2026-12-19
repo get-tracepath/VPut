@@ -190,11 +190,13 @@ class TrustController
         $d = $r->validate(['id' => 'required|integer', 'kind' => 'required|in:license,report', 'decision' => 'required|in:approved,rejected,resolved']);
         if ($d['kind'] === 'report') {
             abort_unless($d['decision'] === 'resolved', 422);
-            DB::table('ra_reports')->where('id', $d['id'])->update(['resolved_at' => now()]);
+            abort_unless(DB::table('ra_reports')->where('id', $d['id'])->whereNull('resolved_at')->update(['resolved_at' => now()]), 409);
         } else {
             abort_if($d['id'] == auth()->id() || $d['decision'] === 'resolved', 403);
             abort_unless(Identity::whereKey($d['id'])->where($d['kind'], 'pending')->update([$d['kind'] => $d['decision']]), 409);
         }
+
+        logger()->notice('VPut staff moderation', ['actor' => auth()->id(), 'kind' => $d['kind'], 'target' => $d['id'], 'decision' => $d['decision']]);
 
         return to_route('ra.admin')->with('ok', 'Решение сохранено.');
     }

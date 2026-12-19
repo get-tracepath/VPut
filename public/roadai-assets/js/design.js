@@ -1,4 +1,4 @@
-const tabs = [...document.querySelectorAll(".staff > nav a[href^='#']")];
+const tabs = [...document.querySelectorAll(".staffNav a[href^='#']")];
 if (tabs.length) {
     const select = () => {
         const selected = tabs.find(a => a.hash === location.hash) || tabs[0];

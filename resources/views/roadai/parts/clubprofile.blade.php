@@ -1,6 +1,5 @@
 <section class="card stack" id="profile">
 <div class="row spread flow"><h1>О себе</h1>
-@if($profile->role==='admin')<a href="{{ route('staff.home') }}">Админ-панель →</a>@endif
 @if(config('roadai.auth'))<form method="post" action="{{ route('ra.logout') }}">@csrf<button class="soft">Выйти</button></form>@endif</div>
 
 <div class="row flow"><button class="soft" data-open="prefs">Интересы в дороге</button><button class="soft" data-open="settings">Сменить пароль</button>

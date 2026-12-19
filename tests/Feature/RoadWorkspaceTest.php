@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Member;
 use App\Models\Profile;
 use App\Models\Trip;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\RoadAI\Models\Identity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -60,10 +62,46 @@ class RoadWorkspaceTest extends TestCase
             ->expectsConfirmation('Назначить пользователю №'.$user->id.' права администратора?', 'yes')
             ->assertExitCode(0);
         $this->assertDatabaseHas('ra_profiles', ['user_id' => $user->id, 'role' => 'admin']);
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('aria-label="Администрирование"', false);
+        $this->actingAs($user)->get('/')->assertOk()->assertDontSee('aria-label="Администрирование"', false);
         $this->get('/admin')->assertRedirect(route('staff.login'));
         $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
         $this->get('/admin')->assertOk();
+    }
+
+    public function test_staff_filters_and_private_navigation(): void
+    {
+        $admin = $this->admin();
+        $driver = User::factory()->create(['name' => 'Маршрутный Водитель']);
+        $passenger = User::factory()->create(['name' => 'Пассажир Проверка']);
+        $trip = $this->ride($driver);
+        Member::create(['trip_id' => $trip->id, 'user_id' => $passenger->id, 'status' => 'pending']);
+        $this->actingAs($admin)->withSession(['staff_id' => $admin->id])
+            ->get('/admin?trip_q='.urlencode('Маршрутный').'&request_state=pending&role_filter=user')
+            ->assertOk()->assertSee('Заявки пассажиров')->assertSee('Пассажир Проверка')->assertSee('Маршрутный Водитель');
+        $this->get('/admin?request_state=accepted')->assertOk()->assertSee('Нет заявок');
+        $this->get('/roadai')->assertOk()->assertDontSee('Участок для поиска')->assertSee('по всему маршруту');
+        $this->get('/roadai/account')->assertOk()->assertDontSee('Админ-панель →');
+    }
+
+    public function test_fuel_quotes_use_dated_source_and_cache(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-19 12:00:00'));
+        Cache::forget('vput:fuel:v1:tyumen');
+        Cache::forget('vput:fuel:v1:tyumen:checked');
+        Http::fake(['https://wherefuel.ru/news/ceny/tyumen' => Http::response('<html><body><p>Данные проверены 19 декабря 2026.</p><table><tr><th>Марка</th><th>Средняя</th></tr><tr><td>АИ-92</td><td>61,23 ₽</td></tr><tr><td>АИ-95</td><td>65,40 ₽</td></tr></table></body></html>')]);
+        $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('date', '2026-12-19')->assertJsonPath('prices.92', 61.23)->assertJsonMissingPath('prices.98');
+        $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('prices.95', 65.4);
+        Http::assertSentCount(1);
+        $this->getJson('/fuel-prices?region=../../invalid')->assertUnprocessable();
+        $this->travelBack();
+    }
+
+    public function test_fuel_unavailable_never_uses_invented_price(): void
+    {
+        Cache::forget('vput:fuel:v1:perm');
+        Cache::forget('vput:fuel:v1:perm:checked');
+        Http::fake(['https://wherefuel.ru/news/ceny/perm' => Http::response('unavailable', 503)]);
+        $this->getJson('/fuel-prices?region=perm')->assertOk()->assertJsonPath('date', null)->assertJsonCount(0, 'prices');
     }
 
     public function test_moderation_and_sos()

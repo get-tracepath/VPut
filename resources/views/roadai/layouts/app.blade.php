@@ -17,8 +17,8 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
-<script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=2"></script>
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=2">
+<script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=3"></script>
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=3">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="wrap bar row">
@@ -33,9 +33,6 @@
 @if(auth()->check() && !request()->routeIs('ra.shared'))
 <div class="row inboxTools">
 @include('roadai.inbox.tools',['inbox'=>$inbox??\App\RoadAI\Models\InboxItem::totals()])
-@if(isset($profile) && $profile->role==='admin')
-<a class="mailButton adminEntry" href="{{ route('staff.home') }}" title="Администрирование" aria-label="Администрирование"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M9 12l2 2 4-5"/></svg></a>
-@endif
 <a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span>
 @php($headerPhoto = \App\RoadAI\Models\Identity::whereKey(auth()->id())->value('photo'))
 @if($headerPhoto && \Illuminate\Support\Facades\Storage::disk('local')->exists($headerPhoto))
@@ -62,5 +59,6 @@
 @if(auth()->check() && !request()->routeIs('ra.shared'))
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js') }}"></script>
 @endif
+<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=1"></script>
 @stack('scripts')
 </body></html>

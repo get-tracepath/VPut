@@ -105,7 +105,6 @@ function invalidate(reset = true) {
     revision++;
     search++;
     key = null;
-    $("#section").disabled = true;
     line = [];
     if (reset) {
         fields.km.value = "";
@@ -283,7 +282,6 @@ function setRoute(data, keep = false, index = null) {
         setRoute(variants[i], false, i);
     });
     $("#pickMode").hidden = true;
-    const prior = $("#section").value;
     key = data.key;
     $("#altLegend").hidden = variants.length < 2;
     $("#trafficLegend").hidden = !data.segments?.some(
@@ -293,25 +291,6 @@ function setRoute(data, keep = false, index = null) {
     if (!$("#paidLegend").hidden) $("#manual").open = true;
     if (data.avoid) fields.toll.value = "";
     line = data.line;
-    const section = $("#section"),
-        km = data.meters / 1000;
-    section.disabled = false;
-    section.replaceChildren();
-    section.add(new Option("Весь путь", ""));
-    if (km > 50) {
-        for (let i = 0; i < km / 50; i++)
-            section.add(
-                new Option(
-                    i * 50 +
-                        " – " +
-                        Math.min(Math.ceil(km), i * 50 + 50) +
-                        " км",
-                    String(i),
-                ),
-            );
-        if (keep && [...section.options].some((o) => o.value === prior))
-            section.value = prior;
-    }
     fields.km.value = data.meters / 1000;
     fields.minutes.value = data.minutes;
 
@@ -322,7 +301,7 @@ function setRoute(data, keep = false, index = null) {
     text(
         "borderNote",
         crossings
-            ? "⚠ Маршрут пересекает границу. Не забудьте загранпаспорт и необходимые документы/визы."
+            ? "⚠ Маршрут пересекает государственную границу. Проверьте требования к паспорту (в том числе загранпаспорту), визе и документам на автомобиль до выезда."
             : "Границы проверить не удалось. Уточните требования перед выездом.",
     );
     draw(
@@ -380,7 +359,7 @@ function reflect() {
     }
 }
 function spread(items) {
-    if ($("#order").value === "km" || $("#section").value !== "") return items;
+    if ($("#order").value === "km") return items;
     const groups = Array.from({ length: 10 }, () => []);
     for (const p of items)
         groups[
@@ -491,7 +470,6 @@ function showPlaces(keep = false) {
 }
 $("#placeQuery").oninput = () => showPlaces();
 $("#order").onchange = () => showPlaces();
-$("#section").onchange = () => scan();
 $("#retryPlaces").onclick = () => scan();
 $("#filters").onclick = (e) => {
     const b = e.target.closest("button");
@@ -514,9 +492,8 @@ async function scan() {
     if (!key) return;
     const id = ++search,
         token = key,
-        section = $("#section").value,
         km = n("km");
-    const parts = scanParts(km, section);
+    const parts = scanParts(km, "");
     const seen = new Map(),
         failed = [];
     found = [];

@@ -5,3 +5,10 @@ use App\RoadAI\Http\Privacy;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->middleware(Privacy::class)->name('ra.home');
+
+
+Route::get('/fuel-prices', function (\Illuminate\Http\Request $request, \App\RoadAI\Services\FuelPrices $fuel) {
+    $data = $request->validate(['region' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\RoadAI\Services\FuelPrices::REGIONS))]]);
+
+    return response()->json($fuel->quote($data['region'] ?? 'ru'));
+})->middleware([Privacy::class, 'throttle:30,1,vput-fuel'])->name('ra.fuel-prices');

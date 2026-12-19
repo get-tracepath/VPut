@@ -4,6 +4,7 @@
 <div class="staff stack">
 <div class="row spread flow"><h1>Управление VPut</h1><form action="{{ route('staff.logout') }}" method="post">@csrf<button class="soft">Выйти</button></form></div>
 
+<div class="staffShell"><nav class="staffNav card stack" aria-label="Разделы управления">@foreach(['overview'=>'Обзор','members'=>'Пользователи','journeys'=>'Поездки','bookings'=>'Заявки','signals'=>'SOS','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)<a href="#{{ $id }}">{{ $text }}</a>@endforeach</nav><div class="staffContent stack"><div class="stack" id="overview">
 <div class="stats">@foreach($stats as $label=>$n)<div @class(['card','urgent'=>$label==='Открытые SOS' && $n])><small>{{ $label }}</small><h2>{{ $n }}</h2></div>@endforeach</div>
 <div class="charts"><section class="card stack"><div class="row spread flow"><h2>Регистрации</h2><small>За последние 30 дней</small></div>
 <div class="bars">@foreach($series as $day=>$n)<div tabindex="0" aria-label="{{ $day }} · {{ $n }}"><span style="height:{{ max(3,round(100*$n/max(1,$series->max()))) }}%"></span><b>{{ substr($day,8) }}.{{ substr($day,5,2) }} · {{ $n }}</b></div>@endforeach</div>
@@ -13,8 +14,9 @@
 <div><div class="row spread"><span>{{ $label }}</span><strong>{{ $requests[$state]??0 }}</strong></div>
 <progress aria-label="{{ $label }}" value="{{ $requests[$state]??0 }}" max="{{ max(1,$requests->sum()) }}"></progress></div>
 @endforeach</section></div>
-<nav class="row flow">@foreach(['signals'=>'SOS','members'=>'Люди','journeys'=>'Поездки','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)<a class="btn soft" href="#{{ $id }}">{{ $text }}</a>@endforeach</nav>
+</div>
 <section class="card stack" id="signals"><h2>Сигналы SOS</h2>
+<form class="row flow" action="{{ route('staff.home') }}#signals"><label>Статус<select name="sos_state"><option value="">Все сигналы</option>@foreach(['open'=>'Открытые','resolved'=>'Обработанные'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['sos_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Показать</button></form>
 <div class="tableWrap"><table><thead><tr><th>Отправитель</th><th>Время сервера</th><th>Поездка</th><th>Статус</th></tr></thead><tbody>
 @forelse($alerts as $alert)
 <tr><td>{{ $alert->name }}</td><td>{{ $alert->created_at }}</td><td>{{ $alert->trip_id?'№ '.$alert->trip_id:'Удалена' }}</td><td>
@@ -22,28 +24,35 @@
 @empty<tr><td colspan="4">Сигналов нет</td></tr>@endforelse
 </tbody></table></div>@include('roadai.parts.pages',['list'=>$alerts->fragment('signals')])</section>
 <section class="card stack" id="members"><h2>Пользователи</h2>
-<form class="row" action="{{ route('staff.home') }}#members"><input name="q" type="search" aria-label="Поиск пользователей" placeholder="Имя или почта" maxlength="100" value="{{ $q }}"><button>Найти</button></form>
-<div class="tableWrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Доступ</th><th>Права</th></tr></thead><tbody>
+<form class="row" action="{{ route('staff.home') }}#members"><input name="q" type="search" aria-label="Поиск пользователей" placeholder="Имя или почта" maxlength="100" value="{{ $q }}"><label>Доступ<select name="role_filter"><option value="">Все</option>@foreach(['user'=>'Пользователи','admin'=>'Администраторы','blocked'=>'Заблокированные'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['role_filter']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form>
+<div class="tableWrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Поездки</th><th>Доступ</th><th>Права</th></tr></thead><tbody>
 @forelse($users as $user)
-<tr><td><strong>{{ $user->name }}</strong><br>{{ $user->email }}</td><td>{{ $user->role??'user' }}</td><td>
+<tr><td><strong>{{ $user->name }}</strong><br>{{ $user->email }}</td><td>{{ $user->role??'user' }}</td><td>{{ $user->trip_count }}<br><small>{{ $user->created_at }}</small></td><td>
 @if($user->role!=='admin')<form method="post" action="{{ route('staff.block',$user->user_id) }}" data-confirm="{{ $user->suspended_at?'Разблокировать пользователя?':'Заблокировать пользователя?' }}">@csrf<button class="soft" name="blocked" value="{{ $user->suspended_at?0:1 }}">{{ $user->suspended_at?'Разблокировать':'Заблокировать' }}</button></form>@endif</td><td>
 @if($user->role && !$user->suspended_at && $user->user_id!=auth()->id())
 <details><summary>Изменить роль</summary><form method="post" action="{{ route('ra.role',$user->user_id) }}">@csrf<input type="password" name="current_password" required placeholder="Пароль администратора" autocomplete="current-password"><button name="role" value="{{ $user->role==='admin'?'user':'admin' }}">{{ $user->role==='admin'?'Снять права':'Назначить администратором' }}</button></form></details>@endif
 </td></tr>
-@empty<tr><td colspan="4">Никого не нашли</td></tr>@endforelse</tbody></table></div>
+@empty<tr><td colspan="5">Никого не нашли</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$users->fragment('members')])</section>
-<section class="card stack" id="journeys"><h2>Поездки</h2><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Действие</th></tr></thead><tbody>
+<section class="card stack" id="journeys"><h2>Поездки</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['open'=>'Открыт набор','closed'=>'Набор закрыт','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
 @forelse($trips as $trip)
-<tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>
+<tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>{{ match($trip->state()){'cancelled'=>'Отменена','done'=>'Завершена',default=>$trip->status==='open'?'Открыт набор':'Набор закрыт'} }} · {{ $trip->members_count }}</td><td>
 @if($trip->status==='open')<form method="post" action="{{ route('staff.hide',$trip) }}">@csrf<button class="soft">Снять с публикации</button></form>
 @else<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}" data-confirm="Удалить поездку и связанные данные навсегда?">@csrf @method('DELETE')
 <p>Будут удалены заявки, переписка и отзывы поездки.</p><input type="password" name="current_password" required placeholder="Ваш пароль" autocomplete="current-password"><button class="danger">Удалить навсегда</button></form></details>@endif</td></tr>
-@empty<tr><td colspan="4">Поездок пока нет</td></tr>@endforelse</tbody></table></div>
+@empty<tr><td colspan="5">Поездок пока нет</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$trips->fragment('journeys')])</section>
+<section class="card stack" id="bookings"><h2>Заявки пассажиров</h2>
+<form class="row flow" action="{{ route('staff.home') }}#bookings"><label>Статус<select name="request_state"><option value="">Все</option>@foreach(['pending'=>'На рассмотрении','accepted'=>'Приняты','declined'=>'Отклонены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['request_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Показать</button></form>
+<div class="tableWrap"><table><thead><tr><th>Поездка</th><th>Пассажир</th><th>Водитель</th><th>Статус</th><th>Дата заявки</th></tr></thead><tbody>
+@forelse($bookings as $booking)
+<tr><td><a href="{{ route('ra.show',$booking->trip_id) }}">№ {{ $booking->trip_id }} · {{ $booking->trip->title() }}</a></td><td>{{ $booking->user?->name??'Удалён' }}</td><td>{{ $booking->trip->owner?->name??'Удалён' }}</td><td>{{ match($booking->status){'pending'=>'На рассмотрении','accepted'=>'Принята','declined'=>'Отклонена',default=>$booking->status} }}</td><td>{{ $booking->created_at }}</td></tr>
+@empty<tr><td colspan="5">Нет заявок</td></tr>@endforelse
+</tbody></table></div>@include('roadai.parts.pages',['list'=>$bookings->fragment('bookings')])</section>
 <div id="checks">@include('roadai.parts.moderation')</div>
 <section id="reviews" class="card stack"><h2>Отзывы</h2>
-@forelse($reviews as $review)<form method="post" action="{{ route('ra.delete',$review) }}" class="row spread flow">@csrf @method('DELETE')
+@forelse($reviews as $review)<form method="post" action="{{ route('ra.delete',$review) }}" data-confirm="Удалить отзыв?" class="row spread flow">@csrf @method('DELETE')
 <a href="{{ route('ra.show',$review->trip_id) }}">№ {{ $review->trip_id }}</a><span>{{ $review->rating }} ★ · {{ $review->comment }}</span><button class="soft">Удалить</button></form>
 @empty<p>Отзывов пока нет</p>@endforelse
-@include('roadai.parts.pages',['list'=>$reviews->fragment('reviews')])</section></div>
+@include('roadai.parts.pages',['list'=>$reviews->fragment('reviews')])</section></div></div></div>
 @endsection

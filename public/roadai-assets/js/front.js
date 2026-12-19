@@ -43,6 +43,7 @@ $("#departure").onsubmit = (e) => {
     const link=new URL(e.target.action);
     link.searchParams.set("from",a.value); link.searchParams.set("to",b.value);
     if(date)link.searchParams.set("date",date);
+    if($("#heroSeats").value)link.searchParams.set("seats",$("#heroSeats").value);
     location.assign(link);return;
   }
   sessionStorage.setItem(

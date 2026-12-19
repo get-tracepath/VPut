@@ -39,11 +39,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 @include('roadai.parts.catalog')
 <label>Марка и модель<input name="vehicle" maxlength="100" placeholder="Марка и модель" required></label>
 <div class="two">
-<label>Тип топлива<input name="fuel" placeholder="Тип топлива" required maxlength="30"></label>
+<label>Тип топлива<input name="fuel" list="fuelTypes" placeholder="Выберите марку" required maxlength="30"></label><datalist id="fuelTypes">@foreach(['АИ-92','АИ-95','АИ-98','АИ-100','Дизель','Газ','Электро'] as $fuel)<option value="{{ $fuel }}"></option>@endforeach</datalist>
 @foreach(['price'=>['Цена литра, ₽',0.01,500],'consumption'=>['Литров на 100 км',0.1,60],'factor'=>['Коэффициент (обычно 1)',0.5,2]] as $key=>[$title,$min,$max])
 <label>{{ $title }}<input type="number" name="{{ $key }}" step=".01" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" @required($key!=='factor')></label>
 @endforeach
-</div></section>
+</div>@include('roadai.parts.fuel-quote',['fuelField'=>'fuel','priceField'=>'price'])</section>
 <section class="card stack"><h2>Проживание и участники</h2><small>Укажите дни и число участников. Пустые расходы считаются нулевыми.</small><div class="two">
 @foreach(['days'=>['Дней',1,365],'nights'=>['Ночей',0,365],'rooms'=>['Номеров',1,20],'crew'=>['Всего человек (с водителем)',1,20],'night'=>['За номер в сутки, ₽',0,1000000],'food'=>['Еда в день на 1 чел., ₽',0,1000000],'extra'=>['Прочее, ₽',0,1000000]] as $key=>[$title,$min,$max])
 <label>{{ $title }}<input type="number" name="{{ $key }}" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" step="{{ $max>365?0.01:1 }}" @required(in_array($key,['days','crew']))></label>
@@ -56,8 +56,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 </div></form>
 <aside class="stack">
 <section class="card mapcard">
-<div class="stack pad"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. На длинных маршрутах участки загружаются по очереди.</p></div>
-<label>Участок для поиска<select id="section" disabled><option value="">Весь путь</option></select></label>
+<div class="stack pad"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. Ищем по всему маршруту; на длинных маршрутах данные загружаются по частям.</p></div>
+
 <div class="row flow" id="filters">@foreach(['Все'=>'','Еда'=>'🍴','АЗС'=>'⛽','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 <div id="borderNote" class="borderWarning" role="alert" hidden></div>
@@ -103,4 +103,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=design') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=final2') }}"></script>@endpush

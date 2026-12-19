@@ -36,9 +36,45 @@ class AdminController
 
     public function index(Request $r)
     {
-        $q = $r->validate(['q' => 'nullable|string|max:100'])['q'] ?? '';
-        $users = User::leftJoin('ra_profiles as p', 'users.id', '=', 'p.user_id')->select('users.id as user_id', 'name', 'email', 'p.role', 'p.suspended_at')->when($q !== '', fn ($s) => $s->where(fn ($v) => $v->where('name', 'like', "%$q%")->orWhere('email', 'like', "%$q%")))->orderByDesc('users.id')->paginate(15)->withQueryString();
-        $trips = Trip::with(['points', 'owner'])->where('status', '!=', 'private')->latest('id')->paginate(15, ['*'], 'trips')->withQueryString();
+        $filters = $r->validate([
+            'q' => 'nullable|string|max:100',
+            'role_filter' => 'nullable|in:user,admin,blocked',
+            'trip_q' => 'nullable|string|max:100',
+            'trip_state' => 'nullable|in:open,closed,done,cancelled',
+            'request_state' => 'nullable|in:pending,accepted,declined',
+            'sos_state' => 'nullable|in:open,resolved',
+            'report_state' => 'nullable|in:open,resolved',
+        ]);
+        $q = $filters['q'] ?? '';
+        $users = User::leftJoin('ra_profiles as p', 'users.id', '=', 'p.user_id')
+            ->select('users.id as user_id', 'name', 'email', 'p.role', 'p.suspended_at', 'users.created_at')
+            ->selectSub(Trip::selectRaw('count(*)')->whereColumn('ra_trips.user_id', 'users.id')->where('status', '!=', 'private'), 'trip_count')
+            ->when($q !== '', fn ($s) => $s->where(fn ($v) => $v->where('name', 'like', "%$q%")->orWhere('email', 'like', "%$q%")));
+        match ($filters['role_filter'] ?? '') {
+            'admin' => $users->where('p.role', 'admin'),
+            'user' => $users->where(fn ($s) => $s->where('p.role', 'user')->orWhereNull('p.role'))->whereNull('p.suspended_at'),
+            'blocked' => $users->whereNotNull('p.suspended_at'),
+            default => null,
+        };
+        $users = $users->orderByDesc('users.id')->paginate(15)->withQueryString();
+        $trips = Trip::with(['points', 'owner'])->withCount('members')->where('status', '!=', 'private');
+        $tripQ = $filters['trip_q'] ?? '';
+        if ($tripQ !== '') {
+            $trips->where(function ($s) use ($tripQ) {
+                $s->whereHas('points', fn ($p) => $p->where('name', 'like', "%$tripQ%"))
+                    ->orWhereHas('owner', fn ($u) => $u->where('name', 'like', "%$tripQ%"));
+            });
+        }
+        match ($filters['trip_state'] ?? '') {
+            'open', 'closed' => $trips->where('status', $filters['trip_state'])->whereNull('cancelled_at')->whereNull('completed_at'),
+            'done' => $trips->whereNotNull('completed_at')->whereNull('cancelled_at'),
+            'cancelled' => $trips->whereNotNull('cancelled_at'),
+            default => null,
+        };
+        $trips = $trips->latest('id')->paginate(15, ['*'], 'trips')->withQueryString();
+        $bookings = Member::with(['user', 'trip.points', 'trip.owner'])->whereHas('trip', fn ($q) => $q->where('status', '!=', 'private'))
+            ->when(isset($filters['request_state']), fn ($q) => $q->where('status', $filters['request_state']))
+            ->latest('id')->paginate(15, ['*'], 'bookings')->withQueryString();
         $today = today();
         $groups = User::where('created_at', '>=', $today->copy()->subDays(29))->selectRaw('date(created_at) as day, count(*) as n')->groupByRaw('date(created_at)')->pluck('n', 'day');
         $series = collect(range(29, 0))->mapWithKeys(function ($n) use ($groups) {
@@ -47,12 +83,18 @@ class AdminController
             return [$day => (int) ($groups[$day] ?? 0)];
         });
         $active = Trip::whereNull('cancelled_at')->whereNull('completed_at')->where('status', '!=', 'private');
-        $alerts = DB::table('ra_distress')->join('users', 'users.id', '=', 'ra_distress.user_id')->select('ra_distress.*', 'users.name')->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')->orderByDesc('ra_distress.id')->paginate(12, ['*'], 'alerts')->withQueryString();
-        $stats = ['Пользователи' => User::count(), 'Активные поездки' => (clone $active)->count(), 'Открыт набор' => $active->where('status', 'open')->count(), 'Завершены' => Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereNotNull('completed_at')->count(), 'Все заявки' => Member::count(), 'Регистрации · 7 дней' => $series->slice(-7)->sum(), 'Регистрации · 30 дней' => $series->sum(), 'Открытые SOS' => DB::table('ra_distress')->whereNull('resolved_at')->count()];
+        $alerts = DB::table('ra_distress')->join('users', 'users.id', '=', 'ra_distress.user_id')->select('ra_distress.*', 'users.name')
+            ->when(($filters['sos_state'] ?? '') === 'open', fn ($q) => $q->whereNull('resolved_at'))
+            ->when(($filters['sos_state'] ?? '') === 'resolved', fn ($q) => $q->whereNotNull('resolved_at'))
+            ->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')->orderByDesc('ra_distress.id')->paginate(12, ['*'], 'alerts')->withQueryString();
+        $stats = ['Пользователи' => User::count(), 'Активные поездки' => (clone $active)->count(), 'Открыт набор' => $active->where('status', 'open')->count(), 'Завершены' => Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereNotNull('completed_at')->count(), 'Все заявки' => Member::count(), 'Регистрации · 7 дней' => $series->slice(-7)->sum(), 'Регистрации · 30 дней' => $series->sum(), 'Открытые SOS' => DB::table('ra_distress')->whereNull('resolved_at')->count(), 'Открытые жалобы' => DB::table('ra_reports')->whereNull('resolved_at')->count(), 'Заблокированы' => Profile::whereNotNull('suspended_at')->count(), 'Заявки · 30 дней' => Member::where('created_at', '>=', $today->copy()->subDays(29))->count(), 'Администраторы' => Profile::where('role', 'admin')->count()];
         $requests = Member::selectRaw('status,count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $reports = DB::table('ra_reports')
+            ->when(($filters['report_state'] ?? 'open') === 'open', fn ($q) => $q->whereNull('resolved_at'), fn ($q) => $q->whereNotNull('resolved_at'))
+            ->latest('id')->paginate(15, ['*'], 'reports')->withQueryString();
         $reviews = Review::latest('id')->paginate(15, ['*'], 'reviews');
 
-        return view('roadai.admin', compact('requests', 'stats', 'series', 'alerts', 'q', 'users', 'trips', 'reviews'));
+        return view('roadai.admin', compact('requests', 'stats', 'series', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports'));
     }
 
     public function block(Request $r, User $user)
@@ -67,12 +109,17 @@ class AdminController
             $p->update(['suspended_at' => $r->boolean('blocked') ? now() : null]);
         });
 
+        logger()->notice('VPut staff access changed', ['actor' => auth()->id(), 'target' => $user->id, 'blocked' => $r->boolean('blocked')]);
+
         return back()->with('ok', 'Доступ обновлён.');
     }
 
     public function hide(Trip $trip)
     {
-        return app(CommunityController::class)->close($trip);
+        $response = app(CommunityController::class)->close($trip);
+        logger()->notice('VPut staff trip closed', ['actor' => auth()->id(), 'trip' => $trip->id]);
+
+        return $response;
     }
 
     public function destroy(Request $r, Trip $trip)
@@ -83,6 +130,8 @@ class AdminController
             abort_if($t->status !== 'closed' || DB::table('ra_distress')->where('trip_id', $t->id)->whereNull('resolved_at')->exists(), 409);
             $t->delete();
         });
+
+        logger()->notice('VPut staff trip deleted', ['actor' => auth()->id(), 'trip' => $trip->id]);
 
         return to_route('staff.home')->with('ok', 'Поездка удалена.');
     }
@@ -105,6 +154,8 @@ class AdminController
     {
         abort_unless(DB::table('ra_distress')->where('id', $id)->whereNull('resolved_at')->update(['resolved_at' => now(), 'resolved_by' => auth()->id(), 'updated_at' => now()]), 404);
 
+        logger()->notice('VPut staff SOS resolved', ['actor' => auth()->id(), 'signal' => $id]);
+
         return back()->with('ok', 'Сигнал обработан.');
     }
 
@@ -113,6 +164,7 @@ class AdminController
         abort_if($profile->suspended_at || $profile->user_id == auth()->id(), 403);
         $r->validate(['current_password' => 'required|string|current_password:web'], ['current_password.current_password' => 'Пароль администратора не подошёл.']);
         $profile->update($r->validate(['role' => 'required|in:user,admin']));
+        logger()->notice('VPut staff role changed', ['actor' => auth()->id(), 'target' => $profile->user_id, 'role' => $profile->role]);
 
         return back();
     }
@@ -120,6 +172,7 @@ class AdminController
     public function delete(Review $review)
     {
         $review->delete();
+        logger()->notice('VPut staff review deleted', ['actor' => auth()->id(), 'review' => $review->id]);
 
         return back();
     }
