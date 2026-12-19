@@ -7,12 +7,16 @@ use App\RoadAI\Models\Conversation;
 use App\RoadAI\Models\InboxItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ChatController
 {
     private function conversation(int $thread): Conversation
     {
-        return Conversation::visible()->with(['trip.owner:id,name', 'user:id,name'])->findOrFail($thread);
+        $chat = Conversation::with(['trip.owner:id,name', 'user:id,name'])->findOrFail($thread);
+        Gate::authorize('view', $chat);
+
+        return $chat;
     }
 
     private function packet(InboxItem $message): array
@@ -68,7 +72,7 @@ class ChatController
             $trip = Trip::lockForUpdate()->findOrFail($chat->trip_id);
             $current = Conversation::visible()->lockForUpdate()->findOrFail($chat->id);
             $current->setRelation('trip', $trip);
-            abort_unless($current->writable(), 409, 'Диалог доступен только для чтения.');
+            Gate::authorize('send', $current);
             $current->messages()->create(['trip_id' => $trip->id, 'kind' => 'message', 'body' => $d['body'],
                 'sender_id' => auth()->id(), 'user_id' => $current->user_id == auth()->id() ? $trip->user_id : $current->user_id]);
         });

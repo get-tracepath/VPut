@@ -1,5 +1,7 @@
 import { directory } from "./directory.js";
 import { calculateBudget, money } from "./planner-budget.js";
+import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
+import { bindWizard } from "./planner-wizard.js";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=10";
 let variants = [],
     active = 0;
@@ -29,20 +31,7 @@ const defaults = {
 const n = (k) => Number(fields[k].value || defaults[k] || 0);
 const routeFields = () =>
     Array.from(document.querySelectorAll("#points input"));
-const same = () => {
-    const a = points[0],
-        b = points.at(-1),
-        norm = (v) => v.toLowerCase().replaceAll("ё", "е").replace(/\s/g, "");
-    return (
-        a.name &&
-        b.name &&
-        (norm(a.name) === norm(b.name) ||
-            (a.lat !== "" &&
-                b.lat !== "" &&
-                Math.abs(a.lat - b.lat) <= 0.000001 &&
-                Math.abs(a.lon - b.lon) <= 0.000001))
-    );
-};
+const same = () => sameEnds(points);
 
 const text = (id, value) => ($("#" + id).textContent = value);
 function calculate() {
@@ -346,20 +335,7 @@ function setRoute(data, keep = false, index = null) {
     );
     scan();
 }
-const nearest = (p) => {
-    let best = Infinity,
-        index = 0;
-    line.forEach(([lat, lon], i) => {
-        const d =
-            (lat - p.lat) ** 2 +
-            ((lon - p.lon) * Math.cos((lat * Math.PI) / 180)) ** 2;
-        if (d < best) {
-            best = d;
-            index = i;
-        }
-    });
-    return index;
-};
+const nearest = (p) => nearestPointIndex(line, p);
 let found = [];
 const palette = {
     АЗС: "#c55d00",
@@ -540,19 +516,7 @@ async function scan() {
         token = key,
         section = $("#section").value,
         km = n("km");
-    const parts = [];
-    if (section !== "") parts.push([+section, 1]);
-    else if (km <= 300) parts.push([null, 1]);
-    else {
-        for (let i = 0; i < km / 50; i += 6) parts.push([i, 6]);
-        // Start near the midpoint and alternate towards the ends.
-        const middle = (parts.length - 1) / 2;
-        parts.sort(
-            (a, b) =>
-                Math.abs(a[0] / 6 - middle) - Math.abs(b[0] / 6 - middle) ||
-                b[0] - a[0],
-        );
-    }
+    const parts = scanParts(km, section);
     const seen = new Map(),
         failed = [];
     found = [];
@@ -937,43 +901,7 @@ rows();
 draw(points);
 initMap(fromMap);
 if (!copy && points.every((p) => p.name)) build();
-const steps = [...form.querySelectorAll("[data-stage]")];
-let current = 0;
-function step(i, scroll = true) {
-    current = i;
-    steps.forEach((s, j) => (s.hidden = i !== j));
-    form.querySelectorAll(".stepNav button").forEach((b, j) =>
-        b.setAttribute("aria-current", i === j ? "step" : "false"),
-    );
-    if (scroll) form.scrollIntoView({ block: "start" });
-}
-form.addEventListener("road:show", (e) => {
-    const el = e.target.closest("[data-stage]");
-    if (el) step(+el.dataset.stage, false);
-});
-function move(target) {
-    for (let j = 0; j < target; j++) {
-        if (j === 0 && !validPoints()) {
-            step(0);
-            return;
-        }
-        const bad = steps[j].querySelector(
-            "input:invalid, select:invalid, textarea:invalid",
-        );
-        if (bad) {
-            step(j);
-            bad.reportValidity();
-            return;
-        }
-    }
-    step(target);
-}
-form.querySelectorAll("[data-step-to]").forEach(
-    (b) => (b.onclick = () => move(+b.dataset.stepTo)),
-);
-form.querySelectorAll("[data-next]").forEach(
-    (b) => (b.onclick = () => move(current + 1)),
-);
+bindWizard(form, validPoints);
 function stay() {
     fields.nights.setCustomValidity(
         n("nights") > n("days") ? "Ночей больше, чем дней поездки." : "",
@@ -982,4 +910,3 @@ function stay() {
 }
 form.addEventListener("input", stay);
 stay();
-step(0, false);

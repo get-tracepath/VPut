@@ -1,19 +1,33 @@
 export const $ = (s) => document.querySelector(s);
 export const root = document.body.dataset.root;
 export async function post(url, data) {
-  const res = await fetch(root + "/" + url, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-CSRF-TOKEN": $("meta[name=csrf-token]").content,
-    },
-    body: JSON.stringify(data),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw Object.assign(Error(json.message || "Ошибка соединения. Обновите страницу."),{fields:json.errors});
-  return json;
+  const controller = new AbortController();
+  // Never retry POST automatically: the server may already have saved a trip.
+  const timer = setTimeout(() => controller.abort(), url === "ai" ? 150000 : 90000);
+  try {
+    const res = await fetch(root + "/" + url, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": $("meta[name=csrf-token]").content,
+      },
+      body: JSON.stringify(data),
+      signal: controller.signal,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok)
+      throw Object.assign(Error(json?.message || "Ошибка соединения. Обновите страницу."), { fields: json?.errors });
+    if (!json || typeof json !== "object")
+      throw Error("Сервер вернул неполный ответ. Проверьте результат перед повтором.");
+    return json;
+  } catch (error) {
+    if (error.name === "AbortError")
+      throw Error("Сервер не ответил вовремя. Проверьте результат перед повтором.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");

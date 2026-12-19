@@ -5,6 +5,7 @@ return [
     'osrm' => env('ROADAI_OSRM', 'https://router.project-osrm.org'),
     'overpass' => env('ROADAI_OVERPASS', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'),
     'key' => env('ROADAI_GEMINI_KEY'),
+    'gemini_timeout' => (int) env('ROADAI_GEMINI_TIMEOUT', 25),
     'model' => env('ROADAI_GEMINI_MODEL', 'gemini-3.8-flash'),
     'auth' => env('ROADAI_AUTH', false),
     'login' => env('ROADAI_LOGIN', '/login'),

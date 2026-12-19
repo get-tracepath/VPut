@@ -11,6 +11,7 @@ use App\RoadAI\Models\Identity;
 use App\RoadAI\Services\Photo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -69,7 +70,7 @@ class AccountController
 
     public function style(Request $r, Car $car)
     {
-        abort_unless($car->user_id == auth()->id(), 403);
+        Gate::authorize('manage', $car);
 
         return $this->persistCar($r, $car);
     }
@@ -101,14 +102,15 @@ class AccountController
 
     public function image(Car $car)
     {
-        abort_unless($car->user_id == auth()->id() && $car->image_path, 404);
+        Gate::authorize('image', $car);
+        abort_unless(Storage::disk('local')->exists($car->image_path), 404);
 
         return Storage::disk('local')->response($car->image_path);
     }
 
     public function remove(Car $car)
     {
-        abort_unless($car->user_id == auth()->id(), 403);
+        Gate::authorize('manage', $car);
         $car->delete();
         if ($car->image_path) {
             Storage::disk('local')->delete($car->image_path);

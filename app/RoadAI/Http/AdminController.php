@@ -9,6 +9,7 @@ use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class AdminController
 {
@@ -90,7 +91,7 @@ class AdminController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless(! $t->cancelled_at && ! $t->completed_at && ($t->user_id == auth()->id() || $t->members()->where('user_id', auth()->id())->where('status', 'accepted')->exists()), 403);
+            Gate::authorize('signal', $t);
             $keys = ['user_id' => auth()->id(), 'trip_id' => $t->id];
             if (! DB::table('ra_distress')->where($keys)->whereNull('resolved_at')->exists()) {
                 DB::table('ra_distress')->insert($keys + ['created_at' => now(), 'updated_at' => now()]);

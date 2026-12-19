@@ -12,16 +12,16 @@ class Trust
 {
     private array $cards = [];
 
-    public static function excluded()
+    public static function excluded(?int $viewer = null)
     {
-        $id = auth()->id();
+        $id = $viewer ?? auth()->id();
 
         return DB::table('ra_blocks')->where('user_id', $id)->pluck('target_id')->merge(DB::table('ra_blocks')->where('target_id', $id)->pluck('user_id'))->merge(Profile::whereNotNull('suspended_at')->pluck('user_id'))->unique()->all();
     }
 
-    public static function blocked($id)
+    public static function blocked($id, ?int $viewer = null)
     {
-        return in_array($id, self::excluded());
+        return in_array($id, self::excluded($viewer));
     }
 
     public function load($users): void

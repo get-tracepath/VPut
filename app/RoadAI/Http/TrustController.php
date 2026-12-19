@@ -10,7 +10,6 @@ use App\RoadAI\Services\PersonName;
 use App\RoadAI\Services\PhoneCode;
 use App\RoadAI\Services\Photo;
 use App\RoadAI\Services\TripEvents;
-use App\RoadAI\Services\Trust;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +124,7 @@ class TrustController
 
     public function avatar(User $person)
     {
-        abort_if(Trust::blocked($person->id), 404);
+        Gate::authorize('view', $person);
         $path = Identity::findOrFail($person->id)->photo;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
@@ -146,14 +145,14 @@ class TrustController
 
     public function person(User $person)
     {
-        abort_if(Trust::blocked($person->id), 404);
+        Gate::authorize('view', $person);
 
         return view('roadai.person', ['person' => $person, 'reviews' => Review::where('target_id', $person->id)->latest()->paginate(15)]);
     }
 
     public function safety(Request $r, User $person)
     {
-        abort_if(auth()->id() == $person->id, 403);
+        Gate::authorize('safety', $person);
         $d = $r->validate(['action' => 'required|in:report,block,unblock', 'reason' => 'nullable|required_if:action,report|string|max:700']);
         $ids = ['user_id' => auth()->id(), 'target_id' => $person->id];
         if ($d['action'] === 'report') {

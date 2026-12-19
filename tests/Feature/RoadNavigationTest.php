@@ -97,6 +97,8 @@ class RoadNavigationTest extends TestCase
         $url = '/roadai/cars/'.$car->id;
         $this->get($url.'/image')->assertOk();
         $this->actingAs($b)->get($url.'/image')->assertNotFound();
+        $this->post($url.'/style', ['body_type' => 'suv'])->assertForbidden();
+        $this->delete($url)->assertForbidden();
         $this->post($url.'/style', ['body_type' => 'sedan'])->assertForbidden();
         $this->actingAs($a)->post($url.'/style', ['body_type' => 'bad'])->assertSessionHasErrors('body_type');
         $this->post($url.'/style', ['body_type' => 'suv', 'remove_image' => 1])->assertSessionHasNoErrors();

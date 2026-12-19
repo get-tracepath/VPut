@@ -18,11 +18,11 @@ class Conversation extends Member
         return $this->hasMany(InboxItem::class, 'member_id')->where('kind', 'message');
     }
 
-    public function scopeVisible($q)
+    public function scopeVisible($q, ?int $viewer = null)
     {
-        $id = auth()->id();
+        $id = $viewer ?? auth()->id();
 
-        $ids = Trust::excluded();
+        $ids = Trust::excluded($id);
 
         return $q->whereNotIn('user_id', $ids)->whereHas('trip', fn ($t) => $t->whereNotIn('user_id', $ids))->where(fn ($w) => $w->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id)));
     }

@@ -63,6 +63,9 @@ class TripController
 
         return view('roadai.trip', compact('trip', 'own', 'me') + [
             'reviewed' => Review::where('trip_id', $trip->id)->where('author_id', auth()->id())->pluck('target_id'),
+            'distress' => ($own || $me?->status === 'accepted')
+                ? DB::table('ra_distress')->where('trip_id', $trip->id)->where('user_id', auth()->id())->latest('id')->first()
+                : null,
         ]);
     }
 

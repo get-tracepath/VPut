@@ -121,4 +121,19 @@ class RoadAtlasTest extends TestCase
         $this->postJson('/roadai/path', ['points' => [['name' => 'А', 'lat' => 55, 'lon' => 60], ['name' => 'Б', 'lat' => 55.1, 'lon' => 61]]])->assertStatus(503);
         $this->postJson('/roadai/places', ['key' => (string) Str::uuid(), 'category' => 'АЗС'])->assertStatus(422);
     }
+    public function test_gemini_timeout_does_not_retry_an_ambiguous_request(): void
+    {
+        $this->loginUser();
+        config(['roadai.gemini_timeout' => 17]);
+        $calls = 0;
+        Http::fake(function ($request, $options) use (&$calls) {
+            $calls++;
+            $this->assertSame(17, $options['timeout']);
+            throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: timed out');
+        });
+        $this->postJson('/roadai/ai', ['prompt' => 'Как собраться?'])->assertOk()
+            ->assertJsonPath('failure', 'network')->assertJsonCount(0, 'points');
+        $this->assertSame(1, $calls);
+    }
+
 }

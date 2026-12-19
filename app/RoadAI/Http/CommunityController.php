@@ -63,9 +63,8 @@ class CommunityController
         $d = $r->validate(['passenger_note' => 'nullable|string|max:350']);
 
         return $this->change($trip, function ($t) use ($d) {
-            abort_if(Trust::blocked($t->user_id), 403);
+            Gate::authorize('join', $t);
             abort_if($t->ambiguous(), 409);
-            abort_if($t->user_id == auth()->id(), 403);
             abort_if($t->accepted()->count() >= $t->seats, 409);
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
             if ($m->wasRecentlyCreated) {
@@ -112,9 +111,7 @@ class CommunityController
     public function review(Request $r, Trip $trip)
     {
         $d = $r->validate(['target_id' => 'required|integer', 'rating' => 'required|integer|between:1,5', 'comment' => 'required|string|max:500']);
-        $group = $trip->accepted()->pluck('user_id')->push($trip->user_id);
-        abort_unless(! $trip->cancelled_at && $trip->completed_at && $group->contains(auth()->id())
-            && $group->contains($d['target_id']) && $d['target_id'] != auth()->id(), 403);
+        Gate::authorize('review', [$trip, (int) $d['target_id']]);
         DB::transaction(function () use ($trip, $d) {
             $review = Review::firstOrCreate(['trip_id' => $trip->id, 'author_id' => auth()->id(), 'target_id' => $d['target_id']], $d);
             if ($review->wasRecentlyCreated) {

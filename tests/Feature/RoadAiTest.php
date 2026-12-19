@@ -88,7 +88,11 @@ class RoadAiTest extends TestCase
         $this->postJson($url.'/decide', $decision)->assertUnprocessable();
         $this->assertSame(3, $t->refresh()->cost()['people']);
         $this->get('/roadai/account')->assertOk();
-        $this->post($url.'/close')->assertRedirect();
+        $this->post($url.'/sos')->assertRedirect();
+        $this->get($url)->assertOk()->assertSee('Сигнал зарегистрирован');
+        $this->actingAs($guest)->get($url)->assertOk()->assertDontSee('Сигнал зарегистрирован');
+        $this->actingAs($third)->post($url.'/sos')->assertForbidden();
+        $this->actingAs($owner)->post($url.'/close')->assertRedirect();
         $t->update(['departure' => today()->subDay()->toDateString()]);
         $this->actingAs($guest)->get($url)->assertOk();
         $review = ['target_id' => $owner->id, 'rating' => 5, 'comment' => 'Спасибо'];

@@ -21,7 +21,7 @@ final class SmsRu
             $options['force_ip_resolve'] = 'v4';
         }
         try {
-            $r = Http::withOptions($options)->asForm()->acceptJson()->withoutRedirecting()->connectTimeout(6)->timeout(16)
+            $r = Http::withOptions($options)->asForm()->acceptJson()->withoutRedirecting()->connectTimeout(5)->timeout(max(5, min(30, (int) config('roadclub.sms_timeout', 15))))
                 ->post('https://sms.ru/'.$path, ['api_id' => $key, 'json' => 1] + $body);
         } catch (ConnectionException $e) {
             $why = match (true) {
