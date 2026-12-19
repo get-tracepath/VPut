@@ -7,6 +7,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\RoadAI\Models\Identity;
 use App\RoadAI\Services\PhoneCode;
+use App\RoadAI\Services\Photo;
 use App\RoadAI\Services\TripEvents;
 use App\RoadAI\Services\Trust;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -42,7 +43,7 @@ class TrustController
     {
         $phone = PhoneCode::normalize($r->input('phone'));
         if (! $phone || ! PhoneCode::valid($phone, $r->input('otp'))) {
-            return $this->account('Код недействителен. Проверьте номер и код.');
+            throw ValidationException::withMessages([$phone ? 'otp' : 'phone' => 'Проверьте телефон и код подтверждения.']);
         }
         try {
             DB::transaction(function () use ($phone) {
@@ -80,12 +81,11 @@ class TrustController
 
     public function edit(Request $r)
     {
-        $d = $r->validate(['birthday' => 'nullable|date_format:Y-m-d|before:today|after:1900-01-01', 'gender' => 'nullable|in:Мужской,Женский', 'bio' => 'nullable|string|max:350', 'picture' => 'nullable|file|mimes:jpeg,png,webp|max:3072|dimensions:max_width=4096,max_height=4096']);
+        $d = $r->validate(['birthday' => 'nullable|date_format:Y-m-d|before:today|after:1900-01-01', 'gender' => 'nullable|in:Мужской,Женский', 'bio' => 'nullable|string|max:350', 'picture' => Photo::RULE, 'remove_photo' => 'sometimes|boolean']);
         $i = Identity::mine();
         $old = $i->photo;
         if ($r->hasFile('picture')) {
-            $path = $r->file('picture')->store('road-avatars', 'local');
-            abort_unless($path, 500);
+            $path = Photo::store($r->file('picture'), 'picture');
             $i->photo = $path;
         } elseif ($r->boolean('remove_photo')) {
             $i->photo = null;
@@ -94,11 +94,20 @@ class TrustController
         if ($i->isDirty(['birthday', 'gender', 'photo'])) {
             $i->passport = $i->license = 'none';
         }
-        $i->save();
+        try {
+            DB::transaction(function () use ($i, $r, $d) {
+                $i->saveOrFail();
+                $r->attributes->get('raProfile')->update(['bio' => $d['bio'] ?? null]);
+            });
+        } catch (\Throwable $e) {
+            if (isset($path)) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $e;
+        }
         if ($old && $old !== $i->photo) {
             Storage::disk('local')->delete($old);
         }
-        $r->attributes->get('raProfile')->update(['bio' => $d['bio'] ?? null]);
 
         return to_route('ra.account')->with('ok', 'Профиль обновлён.');
     }
@@ -114,7 +123,7 @@ class TrustController
 
     public function settings(Request $r)
     {
-        $d = $r->validate(['contact_name' => 'nullable|string|max:60|required_with:contact_number', 'contact_number' => 'nullable|string|max:24|required_with:contact_name']);
+        $d = $r->validate(['events' => 'sometimes|boolean', 'reviews' => 'sometimes|boolean', 'contact_name' => 'nullable|string|max:60|required_with:contact_number', 'contact_number' => 'nullable|string|max:24|required_with:contact_name']);
         $phone = PhoneCode::normalize($d['contact_number'] ?? null);
         if (! empty($d['contact_number']) && ! $phone) {
             throw ValidationException::withMessages(['contact_number' => 'Укажите номер с кодом страны.']);
@@ -195,6 +204,6 @@ class TrustController
             }
         });
 
-        return to_route('ra.account')->with('ok','Поездка отменена.');
+        return to_route('ra.account')->with('ok', 'Поездка отменена.');
     }
 }

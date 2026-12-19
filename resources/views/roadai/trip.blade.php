@@ -50,7 +50,7 @@
 <form method="post" class="stack" action="{{ route('ra.review',$trip) }}">@csrf
 <input type="hidden" name="target_id" value="{{ $person->id }}">
 <label>Отзыв · {{ $person->name }}<textarea name="comment" required maxlength="500"></textarea></label>
-<div class="row"><select name="rating">@foreach([5,4,3,2,1] as $i)<option value="{{ $i }}">{{ $i }} ★</option>@endforeach</select><button>Оценить</button></div>
+<div class="row"><select name="rating" required><option value="">Оценка</option>@foreach([5,4,3,2,1] as $i)<option value="{{ $i }}">{{ $i }} ★</option>@endforeach</select><button>Оценить</button></div>
 </form>
 @endif
 @endforeach

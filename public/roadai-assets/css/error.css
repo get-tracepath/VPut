@@ -1,0 +1,72 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #eff6f4;
+    color: #143b39;
+    font: 16px/1.5 system-ui;
+}
+main {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    width: min(92%, 850px);
+    border-radius: 26px;
+    overflow: hidden;
+    background: white;
+    box-shadow: 0 12px 40px #0637280a;
+}
+.land {
+    background: url(../journey.svg) center/cover;
+}
+.help {
+    padding: clamp(23px, 5vw, 56px);
+}
+a {
+    text-decoration: none;
+    color: #067163;
+    font-weight: 650;
+}
+.brand {
+    font-size: 23px;
+    display: block;
+    margin-bottom: 50px;
+}
+p {
+    color: #5d7372;
+}
+h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.07;
+    letter-spacing: -0.04em;
+    margin: 12px 0;
+}
+nav {
+    margin-top: 30px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+nav a {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #eff6f4;
+}
+nav a:first-child {
+    background: #087666;
+    color: white;
+}
+@media (max-width: 600px) {
+    main {
+        grid-template-columns: 1fr;
+    }
+    .land {
+        height: 170px;
+    }
+    .brand {
+        margin-bottom: 20px;
+    }
+}

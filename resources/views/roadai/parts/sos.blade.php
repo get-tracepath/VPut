@@ -9,5 +9,6 @@ $sms='Мне нужна помощь. Свяжитесь со мной. Поез
 <textarea readonly rows="4" aria-label="Текст SOS">{{ explode(' https://',$sms)[0] }} · Ссылка на маршрут в Яндекс Картах</textarea>
 <div class="row flow"><a class="btn danger" href="sms:{{ $contact['phone'] }}?body={{ rawurlencode($sms) }}">Открыть SMS</a><button type="button" class="soft" data-copy="{{ $sms }}">Скопировать текст</button></div>
 @else<a href="{{ route('ra.account') }}#settings-panel">Добавьте доверенный контакт в кабинете →</a>@endif
-</details>
+<hr><p>Сигнал модератору попадёт в панель сайта. Ответ не гарантирован. Это не вызов экстренных служб.</p>
+<form action="{{ route('ra.signal',$trip) }}" method="post">@csrf<button class="danger">Сообщить модератору SOS</button></form></details>
 @endif

@@ -55,3 +55,17 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         });
     });
 });
+
+Route::middleware(Privacy::class)->prefix('admin')->controller(AdminController::class)->group(function () {
+    Route::view('login', 'roadai.staff-login')->name('staff.login');
+    Route::post('login', 'authenticate')->middleware('throttle:5,1,staff-login')->name('staff.auth');
+    Route::middleware(Access::class.':admin')->group(function () {
+        Route::get('/', 'index')->name('staff.home');
+        Route::post('users/{user}/block', 'block')->name('staff.block');
+        Route::post('trips/{trip}/hide', 'hide')->name('staff.hide');
+        Route::delete('trips/{trip}', 'destroy')->name('staff.destroy');
+        Route::post('alerts/{id}', 'resolve')->name('staff.resolve');
+        Route::post('logout', 'logout')->name('staff.logout');
+    });
+});
+Route::post('roadai/trips/{trip}/sos', [AdminController::class, 'signal'])->middleware([Privacy::class, Access::class, 'throttle:3,1,ra-sos'])->name('ra.signal');

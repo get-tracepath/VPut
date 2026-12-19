@@ -3,6 +3,7 @@
 namespace App\RoadAI\Http;
 
 use App\Models\Trip;
+use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripEvents;
 use App\RoadAI\Services\Trust;
 use Illuminate\Http\Request;
@@ -20,10 +21,14 @@ class RidesController
 
     public function drivers(Request $r)
     {
-        $filters = $r->validate(['from' => 'nullable|string|max:100', 'to' => 'nullable|string|max:100',
+        $filters = $r->validate(['from' => ['nullable', 'string', 'max:100', 'regex:/\p{L}/u'], 'to' => ['nullable', 'string', 'max:100', 'regex:/\p{L}/u', function ($key, $v, $fail) use ($r) {
+            if (RouteEnds::same($r->input('from'), $v)) {
+                $fail('Укажите другой город назначения.');
+            }
+        }],
             'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
-        $query = Trip::with(['owner', 'points', 'estimate', 'members'])->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
+        $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
             ->where('status', 'open')->whereDate('departure', '>=', today())
             ->whereRaw("seats - (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted') >= ?", [(int) ($filters['seats'] ?? 1)]);
         if (! empty($filters['date'])) {

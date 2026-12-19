@@ -12,7 +12,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @endif
 <section class="card stack estimate">
 <div><b class="chip">Смета · {{ $trip->source }}</b><h1>{{ $trip->title() }}</h1>
-<p>{{ implode(' → ',$trip->points->pluck('name')->all()) }}</p>
+@if($trip->points->count()>2)<p>Остановки · {{ $trip->points->slice(1,-1)->pluck('name')->implode(' → ') }}</p>@endif
 <p>{{ $trip->departure }} {{ $trip->leave_time }} · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p></div>
 <div class="two"><div class="tile"><small>Бюджет поездки</small><h2>{{ $rub($c['total']) }}</h2></div>
 <div class="tile blue"><small>На человека · {{ $c['people'] }} чел.</small><h2>{{ $rub(min($c['shares'])) }}@if(max($c['shares'])!==min($c['shares'])) – {{ $rub(max($c['shares'])) }}@endif</h2></div></div>

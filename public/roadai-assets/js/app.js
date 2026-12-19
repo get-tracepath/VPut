@@ -12,7 +12,7 @@ export async function post(url, data) {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok)
-    throw Error(json.message || "Ошибка соединения. Обновите страницу.");
+    throw Object.assign(Error(json.message || "Ошибка соединения. Обновите страницу."),{fields:json.errors});
   return json;
 }
 document.addEventListener("click", (e) => {

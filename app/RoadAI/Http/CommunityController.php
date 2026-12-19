@@ -30,6 +30,9 @@ class CommunityController
     {
         abort_unless($trip->user_id == auth()->id(), 403);
         Identity::requirePhone();
+        if ($trip->ambiguous()) {
+            throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
+        }
         $d = $r->validate(['seats' => 'required|integer|between:1,12']);
         abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->whereDate('departure', '>=', today())
             ->update($d + ['status' => 'open']), 409);
@@ -39,7 +42,7 @@ class CommunityController
 
     public function close(Trip $trip)
     {
-        abort_unless($trip->user_id == auth()->id() || request()->attributes->get('raProfile')->role === 'admin', 403);
+        abort_unless($trip->user_id == auth()->id() || (request()->attributes->get('raProfile')->role === 'admin' && session('staff_id') === auth()->id()), 403);
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             abort_unless($t->status === 'open', 409);
@@ -50,7 +53,7 @@ class CommunityController
             $t->members()->where('status', 'pending')->update(['status' => 'declined']);
         });
 
-        return to_route('ra.show', $trip);
+        return request()->routeIs('staff.hide') ? to_route('staff.home')->with('ok', 'Набор закрыт.') : to_route('ra.show', $trip);
     }
 
     public function join(Request $r, Trip $trip)
@@ -60,6 +63,7 @@ class CommunityController
 
         return $this->change($trip, function ($t) use ($d) {
             abort_if(Trust::blocked($t->user_id), 403);
+            abort_if($t->ambiguous(), 409);
             abort_if($t->user_id == auth()->id(), 403);
             abort_if($t->accepted()->count() >= $t->seats, 409);
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);

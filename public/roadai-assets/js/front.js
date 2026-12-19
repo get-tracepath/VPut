@@ -139,6 +139,7 @@ function preview() {
   const names = [a, b].map((el) =>
     lookup.get(el.value.trim().toLowerCase().replaceAll("ё", "е")),
   );
+  $("#demoEmpty").style.display=names.every(Boolean)&&names[0]!==names[1]?"none":"";
   if (!names.every(Boolean) || names[0] === names[1]) {
     drawing.replaceChildren();
     status.textContent = "Выберите два разных города";

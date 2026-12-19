@@ -17,7 +17,7 @@ class RoadIdentityTest extends TestCase
     public function test_registration_and_login(): void
     {
         $password = bin2hex(random_bytes(12));
-        $data = ['name' => 'Мария', 'email' => 'maria@example.test', 'password' => $password, 'password_confirmation' => $password];
+        $data = ['name' => 'Мария', 'surname' => 'Соколова', 'email' => 'maria@example.test', 'password' => $password, 'password_confirmation' => $password];
         $this->get('/roadai/login')->assertOk()->assertSee('Забыли пароль');
         config(['roadclub.sms' => 'smsru', 'roadclub.sms_key' => 'fake']);
         $data['phone'] = '+79991234567';
@@ -30,6 +30,7 @@ class RoadIdentityTest extends TestCase
         $this->postJson('/roadai/sms', ['phone' => $data['phone']])->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->post('/roadai/register', $data)->assertRedirect(route('ra.account', ['setup' => 1]));
+        $this->assertSame('Мария Соколова', auth()->user()->name);
         $this->assertAuthenticated();
         $this->post('/roadai/logout')->assertRedirect();
         $this->post('/roadai/register', $data)->assertSessionHasErrorsIn('register', 'email');

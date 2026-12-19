@@ -23,6 +23,7 @@ class RoadAiTest extends TestCase
     {
         return [
             'points' => [['name' => 'Тюмень', 'lat' => 57.153, 'lon' => 65.534], ['name' => 'Екатеринбург', 'lat' => 56.838, 'lon' => 60.605]],
+            'leave_time' => '11:23', 'pets' => 'Можно с животными', 'smoke' => 'Не курить', 'luggage' => 'Средний багаж', 'talk' => 'По настроению', 'music' => 'С музыкой', 'ac' => 'Есть кондиционер', 'seat' => 'Нет детского кресла', 'company' => 'Без предпочтений',
             'vehicle' => 'Lexus', 'fuel' => 'АИ-95', 'km' => 325, 'minutes' => 255, 'price' => 60.2, 'crew' => 2, 'days' => 2,
             'factor' => 1, 'consumption' => 9.8, 'nights' => 1, 'rooms' => 1, 'night' => 4500, 'food' => 700, 'toll' => 450, 'extra' => 0,
             'departure' => today()->addDay()->toDateString(),
@@ -56,7 +57,7 @@ class RoadAiTest extends TestCase
         $this->post('/roadai/profile', ['role' => 'admin', 'city' => 'Пермь', 'budget' => 8000, 'lodging' => 'Отель', 'pace' => 'Активный'])->assertSessionHasNoErrors();
         $this->get('/roadai/admin')->assertForbidden();
         Profile::whereKey($user->id)->update(['role' => 'admin']);
-        $this->get('/roadai/admin')->assertOk();
+        $this->withSession(['staff_id' => $user->id])->get('/roadai/admin')->assertOk();
     }
 
     public function test_trip_lifecycle(): void
@@ -178,14 +179,14 @@ class RoadAiTest extends TestCase
         $this->actingAs($other)->get('/roadai/ai')->assertDontSee('Как выбрать отель');
         $this->actingAs($user)->post('/roadai/ai/clear')->assertRedirect();
         $this->get('/roadai/ai')->assertDontSee('Как выбрать отель');
-        $this->post('/roadai/account/name', ['name' => 'Олег', 'role' => 'admin'])->assertRedirect();
-        $this->assertSame('Олег', $user->fresh()->name);
+        $this->post('/roadai/account/name', ['name' => 'Олег', 'surname' => 'Лесков', 'role' => 'admin'])->assertRedirect();
+        $this->assertSame('Олег Лесков', $user->fresh()->name);
         $this->get('/roadai/admin')->assertForbidden();
         $this->postJson('/roadai/account/password', ['current_password' => 'wrong', 'password' => 'newpassword5', 'password_confirmation' => 'newpassword5'])->assertUnprocessable();
         $this->postJson('/roadai/trips', $this->data())->assertCreated();
         Profile::whereKey($other->id)->update(['role' => 'admin']);
         $this->actingAs($other)->get('/roadai/trips/'.Trip::firstOrFail()->id)->assertForbidden();
-        $this->postJson('/roadai/admin/'.$user->id, ['role' => 'admin'])->assertUnprocessable();
+        $this->withSession(['staff_id' => $other->id])->postJson('/roadai/admin/'.$user->id, ['role' => 'admin'])->assertUnprocessable();
     }
 
     public function test_club_lifecycle()

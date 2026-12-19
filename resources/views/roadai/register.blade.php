@@ -4,7 +4,10 @@
 @section('fields')
 <form method="post" action="{{ route('ra.register') }}" class="entryForm">
     @csrf
+    <div class="entryPair">
     @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'name','title'=>'Имя'])
+    @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'surname','title'=>'Фамилия'])
+    </div>
     @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'email','title'=>'Почта'])
     <div class="entryPair">
         @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'password','title'=>'Пароль'])

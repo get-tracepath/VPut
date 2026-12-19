@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\RoadAI\Services\Budget;
+use App\RoadAI\Services\RouteEnds;
 use Illuminate\Database\Eloquent\Model;
 
 class Trip extends Model
@@ -40,7 +41,23 @@ class Trip extends Model
 
     public function title(): string
     {
+        if ($this->ambiguous()) {
+            return 'Маршрут требует уточнения';
+        }
+
         return $this->points->first()->name.' → '.$this->points->last()->name;
+    }
+
+    public function ambiguous(): bool
+    {
+        return $this->points->count() < 2 || RouteEnds::repeated($this->points->all());
+    }
+
+    public function scopeDistinctEnds($query)
+    {
+        return $query->whereExists(function ($q) {
+            $q->selectRaw('1')->from('ra_points as a')->join('ra_points as b', 'a.trip_id', '=', 'b.trip_id')->whereColumn('a.trip_id', 'ra_trips.id')->where('a.position', 0)->whereRaw('b.position=(select max(z.position) from ra_points z where z.trip_id=a.trip_id)')->whereRaw('lower(trim(a.name)) <> lower(trim(b.name))')->whereRaw('(a.lat<>b.lat OR a.lon<>b.lon)');
+        });
     }
 
     public function accepted()

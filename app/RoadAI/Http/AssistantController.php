@@ -4,6 +4,7 @@ namespace App\RoadAI\Http;
 
 use App\RoadAI\Services\CityPair;
 use App\RoadAI\Services\Gemini;
+use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripWeather;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
@@ -51,6 +52,10 @@ class AssistantController
                 }
             }
             $answer = $weather->enrich($answer, $ctx);
+        }
+        if (RouteEnds::repeated($answer['points'] ?? [])) {
+            $answer['points'] = [];
+            $answer['answer'] = 'Начало и конец маршрута совпадают. Куда хотите поехать?';
         }
         if (isset($answer['failure'])) {
             return $answer;

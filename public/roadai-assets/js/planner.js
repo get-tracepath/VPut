@@ -10,10 +10,7 @@ const form = $("#budget"),
 const cities = JSON.parse(config.cities),
     copy = JSON.parse(config.copy);
 const city = (name) => ({ name, lat: cities[name][0], lon: cities[name][1] });
-let points = [
-    city(Object.hasOwn(cities, config.city) ? config.city : "Тюмень"),
-    city(config.city === "Екатеринбург" ? "Тюмень" : "Екатеринбург"),
-];
+let points = Array.from({ length: 2 }, () => ({ name: "", lat: "", lon: "" }));
 let key = null,
     selected = -1,
     revision = 0,
@@ -21,7 +18,33 @@ let key = null,
     line = [];
 const money = (n) =>
     (n / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
-const n = (k) => +fields[k].value;
+const defaults = {
+    factor: 1,
+    nights: 0,
+    rooms: 1,
+    night: 0,
+    food: 0,
+    toll: 0,
+    extra: 0,
+};
+const n = (k) => Number(fields[k].value || defaults[k] || 0);
+const routeFields = () =>
+    Array.from(document.querySelectorAll("#points input"));
+const same = () => {
+    const a = points[0],
+        b = points.at(-1),
+        norm = (v) => v.toLowerCase().replaceAll("ё", "е").replace(/\s/g, "");
+    return (
+        a.name &&
+        b.name &&
+        (norm(a.name) === norm(b.name) ||
+            (a.lat !== "" &&
+                b.lat !== "" &&
+                Math.abs(a.lat - b.lat) <= 0.000001 &&
+                Math.abs(a.lon - b.lon) <= 0.000001))
+    );
+};
+
 const text = (id, value) => ($("#" + id).textContent = value);
 function calculate() {
     const litres = (n("km") * n("consumption") * n("factor")) / 100;
@@ -30,7 +53,10 @@ function calculate() {
     const meals = n("days") * n("crew") * Math.round(100 * n("food")),
         toll = Math.round(n("toll") * 100);
     const total = fuel + hotel + meals + toll + Math.round(n("extra") * 100);
-    text("gasLabel", "Топливо (" + litres.toFixed(1) + " л)");
+    text(
+        "gasLabel",
+        litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо",
+    );
     for (const [id, value] of Object.entries({
         gas: fuel,
         roads: toll,
@@ -41,28 +67,37 @@ function calculate() {
     })) {
         text(
             id,
-            !n("km") && ["total", "share", "gas"].includes(id)
+            (!n("km") ||
+                !n("consumption") ||
+                !n("price") ||
+                ((!n("crew") || !n("days")) && id !== "gas")) &&
+                ["total", "share", "gas"].includes(id)
                 ? "—"
                 : money(value),
         );
     }
-    text("direction", points[0].name + " → " + points.at(-1).name);
+    text(
+        "direction",
+        points[0].name && points.at(-1).name && !same()
+            ? points[0].name + " → " + points.at(-1).name
+            : "Новая поездка",
+    );
     text(
         "summary",
-        (n("km")
-            ? n("km") +
-              " км  ·  " +
-              Math.floor(n("minutes") / 60) +
-              " ч " +
-              (n("minutes") % 60) +
-              " мин  ·  "
-            : "") +
-            fields.vehicle.value +
-            " (" +
-            n("consumption") +
-            " л/100 км)",
+        [
+            n("km") ? n("km") + " км" : "",
+            n("minutes")
+                ? Math.floor(n("minutes") / 60) +
+                  " ч " +
+                  (n("minutes") % 60) +
+                  " мин"
+                : "",
+            fields.vehicle.value,
+        ]
+            .filter(Boolean)
+            .join(" · "),
     );
-    text("crew", "На " + n("crew") + " чел. · верхняя доля");
+    text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
     text(
         "limit",
         +config.limit && total > config.limit * 100
@@ -118,6 +153,8 @@ function rows() {
         name.required = true;
         name.maxLength = 140;
         name.value = p.name;
+        name.placeholder = label.textContent;
+        name.dataset.routeIndex = i;
         name.setAttribute("list", "cities");
         label.append(name);
         row.append(label);
@@ -184,7 +221,22 @@ function validPoints() {
             !Number.isFinite(+p.lat) ||
             !Number.isFinite(+p.lon),
     );
-    if (idx < 0) return true;
+    if (idx < 0) {
+        if (!same()) return true;
+        window.roadError(
+            routeFields().at(-1),
+            "Выберите другой пункт назначения.",
+        );
+        return false;
+    }
+    window.roadError(
+        routeFields()[idx],
+        !points[idx].name
+            ? idx === 0
+                ? "Укажите город отправления"
+                : "Укажите пункт назначения"
+            : "Выберите город из списка или на карте.",
+    );
     text("routeState", "Выберите город из списка или укажите точку на карте.");
     $("#points").querySelectorAll("input")[idx]?.focus();
     return false;
@@ -222,7 +274,10 @@ async function build() {
         if (version !== revision) return;
         setRoute(data);
     } catch (err) {
-        if (version === revision) text("routeState", err.message);
+        if (version === revision) {
+            text("routeState", err.message);
+            if (err.fields) window.roadErrors(form, err.fields);
+        }
     }
 }
 function setRoute(data, keep = false, index = null) {
@@ -253,7 +308,7 @@ function setRoute(data, keep = false, index = null) {
     );
     $("#paidLegend").hidden = !data.segments?.some((s) => s.type !== "traffic");
     if (!$("#paidLegend").hidden) $("#manual").open = true;
-    if (data.avoid) fields.toll.value = 0;
+    if (data.avoid) fields.toll.value = "";
     line = data.line;
     const section = $("#section"),
         km = data.meters / 1000;
@@ -652,12 +707,14 @@ form.onsubmit = async (e) => {
     try {
         const result = await post("trips", {
             ...Object.fromEntries(new FormData(form)),
+            ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
             points,
             key,
         });
         location.href = result.url;
     } catch (err) {
         text("error", err.message);
+        if (err.fields) window.roadErrors(form, err.fields);
         $("#save").disabled = false;
     }
 };
@@ -885,4 +942,50 @@ form.addEventListener(
 rows();
 draw(points);
 initMap(fromMap);
-if (!copy) build();
+if (!copy && points.every((p) => p.name)) build();
+const steps = [...form.querySelectorAll("[data-stage]")];
+let current = 0;
+function step(i, scroll = true) {
+    current = i;
+    steps.forEach((s, j) => (s.hidden = i !== j));
+    form.querySelectorAll(".stepNav button").forEach((b, j) =>
+        b.setAttribute("aria-current", i === j ? "step" : "false"),
+    );
+    if (scroll) form.scrollIntoView({ block: "start" });
+}
+form.addEventListener("road:show", (e) => {
+    const el = e.target.closest("[data-stage]");
+    if (el) step(+el.dataset.stage, false);
+});
+function move(target) {
+    for (let j = 0; j < target; j++) {
+        if (j === 0 && !validPoints()) {
+            step(0);
+            return;
+        }
+        const bad = steps[j].querySelector(
+            "input:invalid, select:invalid, textarea:invalid",
+        );
+        if (bad) {
+            step(j);
+            bad.reportValidity();
+            return;
+        }
+    }
+    step(target);
+}
+form.querySelectorAll("[data-step-to]").forEach(
+    (b) => (b.onclick = () => move(+b.dataset.stepTo)),
+);
+form.querySelectorAll("[data-next]").forEach(
+    (b) => (b.onclick = () => move(current + 1)),
+);
+function stay() {
+    fields.nights.setCustomValidity(
+        n("nights") > n("days") ? "Ночей больше, чем дней поездки." : "",
+    );
+    fields.rooms.required = fields.night.required = n("nights") > 0;
+}
+form.addEventListener("input", stay);
+stay();
+step(0, false);

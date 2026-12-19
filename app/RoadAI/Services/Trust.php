@@ -16,7 +16,7 @@ class Trust
     {
         $id = auth()->id();
 
-        return DB::table('ra_blocks')->where('user_id', $id)->pluck('target_id')->merge(DB::table('ra_blocks')->where('target_id', $id)->pluck('user_id'))->unique()->all();
+        return DB::table('ra_blocks')->where('user_id', $id)->pluck('target_id')->merge(DB::table('ra_blocks')->where('target_id', $id)->pluck('user_id'))->merge(Profile::whereNotNull('suspended_at')->pluck('user_id'))->unique()->all();
     }
 
     public static function blocked($id)

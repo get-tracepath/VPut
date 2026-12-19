@@ -1,0 +1,359 @@
+body.club :is(input, textarea)::placeholder {
+    color: #8c9f9e !important;
+    font-weight: 400 !important;
+    opacity: 1;
+}
+.club select:required:invalid,
+.club input[type="date"]:required:invalid,
+.club input[type="time"]:required:invalid {
+    color: #859b98;
+}
+.club [aria-invalid="true"]:is(input, textarea, select),
+.club .photoBox.hasIssue,
+.club .choice.hasIssue span {
+    border: 1.5px solid #c33b4d !important;
+    box-shadow: 0 0 0 3px #c33b4d12;
+}
+.fieldIssue,
+.club .auth-error {
+    display: block;
+    color: #a52740;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    margin-top: 5px;
+}
+.headerName {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.club .photoBox {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    border: 1.5px dashed #97bdb6;
+    background: #f6faf8;
+    padding: 18px;
+    border-radius: 17px;
+}
+.photoBox img {
+    object-fit: cover;
+    border-radius: 21px;
+}
+.photoBox small {
+    display: block;
+    margin: 6px 0;
+}
+.photoBox:not(:has(img:not([hidden])))::before {
+    content: "＋";
+    color: #087666;
+    background: #dff3ea;
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+    font-size: 32px;
+    border-radius: 50%;
+}
+.club .photoBox.over {
+    background: #dff5e8;
+    border-color: #087666;
+}
+.club .photoBox [hidden],
+#budget [data-stage][hidden] {
+    display: none !important;
+}
+.club #prefs {
+    padding: 0;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow: hidden;
+}
+.club #prefs form {
+    max-height: 89vh;
+    max-height: 89dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+}
+.club #prefs .prefsBody {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 28px 24px 18px;
+    gap: 16px;
+}
+.club #prefs form > button {
+    margin: 12px 20px max(16px, env(safe-area-inset-bottom));
+    position: static;
+    flex-shrink: 0;
+    width: auto;
+}
+#prefs .kicker {
+    padding-right: 40px;
+}
+#prefs .x {
+    z-index: 2;
+    top: 10px;
+    right: 10px;
+}
+#planner #budget {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 17px;
+    scroll-margin-top: 14px;
+}
+#budget > div,
+#budget .card {
+    min-width: 0;
+}
+#budget .stepNav {
+    display: flex;
+    padding: 5px;
+    background: white;
+    border-radius: 18px;
+    border: var(--stroke);
+    gap: 3px;
+}
+#budget .stepNav button {
+    flex: 1 1 auto;
+    padding: 10px 6px;
+    font-size: 14px;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #52706a;
+    background: white;
+    white-space: normal;
+}
+#budget .stepNav b {
+    border-radius: 50%;
+    background: #e5f6ef;
+    color: #006c5a;
+    min-width: 22px;
+    line-height: 22px;
+}
+#budget .stepNav button[aria-current="step"] {
+    background: #087666;
+    color: white;
+}
+#budget .hero {
+    order: 5;
+}
+#budget .hero h1 {
+    overflow-wrap: anywhere;
+}
+.club .rail .ride {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 13px;
+    overflow-wrap: anywhere;
+    padding: 22px;
+}
+.ride .flightTop,
+.ride .rideCost {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.ride .flightTop time {
+    font-weight: 700;
+    font-size: 17px;
+}
+.club .rail .ride h2 {
+    font-size: clamp(21px, 1.8vw, 25px);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+}
+.ride .vehicleLine {
+    color: #57706e;
+}
+.ride .byline {
+    border-block: var(--stroke);
+    padding: 14px 0;
+}
+.ride .byline p,
+.ride .byline > small {
+    display: none;
+}
+.ride .rideCost {
+    margin-top: auto;
+    background: #edf8f3;
+    padding: 14px;
+    border-radius: 14px;
+}
+.ride .rideCost small {
+    max-width: 128px;
+}
+.ride .tripLink {
+    text-align: center;
+    font-size: 14px;
+}
+.ride .book summary {
+    background: #087666;
+    color: #fff;
+    text-align: center;
+    padding: 13px;
+    border-radius: 13px;
+}
+.staff,
+.staff > * {
+    min-width: 0;
+    max-width: 100%;
+}
+.staff section {
+    scroll-margin: 20px;
+}
+.staff .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.staff .stats .card {
+    padding: 20px;
+}
+.staff .stats h2 {
+    font-size: 32px;
+    letter-spacing: -0.05em;
+}
+.staff .stats .urgent {
+    background: #ffe5e5;
+}
+.staff .bars {
+    height: 150px;
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    padding-top: 20px;
+}
+.bars > div {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+}
+.bars span {
+    width: 100%;
+    border-radius: 6px 6px 2px 2px;
+    background: #15967f;
+}
+.bars b {
+    display: none;
+    position: absolute;
+    top: -20px;
+    background: #183c37;
+    color: white;
+    padding: 6px;
+    white-space: nowrap;
+    z-index: 1;
+    border-radius: 7px;
+}
+.bars > div:nth-child(n + 16) b {
+    right: 0;
+}
+.bars > div:is(:hover, :focus) b {
+    display: block;
+}
+.staff .tableWrap {
+    overflow: auto;
+    min-width: 0;
+    width: 100%;
+}
+.staff table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    min-width: 610px;
+}
+.staff th,
+.staff td {
+    padding: 14px 10px;
+    border-bottom: var(--stroke);
+    overflow-wrap: anywhere;
+    max-width: 340px;
+}
+.staff th {
+    color: #47635e;
+    background: #f3f8f6;
+    font-size: 14px;
+}
+.staff button {
+    font-size: 14px;
+    padding: 10px 14px;
+}
+@media (max-width: 850px) {
+    .staff .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .staff .stats .card {
+        padding: 14px;
+    }
+    .club #prefs .prefsBody {
+        padding: 25px 16px 15px;
+    }
+    .club #prefs .seg {
+        flex-wrap: wrap;
+    }
+    .club #prefs .seg label {
+        min-width: 90px;
+    }
+    #budget .stepNav button {
+        flex-direction: column;
+        font-size: 13px;
+    }
+    .club .rail .ride {
+        padding: 17px;
+    }
+}
+.club .entryForm .otp label .auth-error {
+    color: #aa2941;
+}
+#planner #map:has(canvas) {
+    background: linear-gradient(130deg, #d9eee6, #edf3f4);
+}
+#planner:has(#points input:placeholder-shown) #map:has(canvas) {
+    background: #e2f1e9 url(../contours.svg) center/cover;
+}
+#planner:has(#points input:placeholder-shown) #map:has(canvas):after {
+    content: "Выберите две точки, чтобы увидеть путь";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 24px;
+    color: white;
+    font-size: 18px;
+    font-weight: 650;
+    pointer-events: none;
+}
+#planner #map {
+    position: relative;
+}
+.charts {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 16px;
+}
+.charts > section {
+    min-width: 0;
+}
+.charts progress {
+    width: 100%;
+    height: 10px;
+    accent-color: #07826c;
+}
+@media (max-width: 800px) {
+    .charts {
+        grid-template-columns: 100%;
+    }
+}

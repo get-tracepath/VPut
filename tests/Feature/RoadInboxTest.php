@@ -20,6 +20,7 @@ class RoadInboxTest extends TestCase
         [$driver,$passenger,$other] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
         $data = [
             'points' => [['name' => 'Тюмень', 'lat' => 57.153, 'lon' => 65.534], ['name' => 'Екатеринбург', 'lat' => 56.838, 'lon' => 60.605]],
+            'leave_time' => '11:23', 'pets' => 'Можно с животными', 'smoke' => 'Не курить', 'luggage' => 'Средний багаж', 'talk' => 'По настроению', 'music' => 'С музыкой', 'ac' => 'Есть кондиционер', 'seat' => 'Нет детского кресла', 'company' => 'Без предпочтений',
             'vehicle' => 'Lexus', 'fuel' => 'АИ-95', 'km' => 325, 'minutes' => 255, 'price' => 60.2, 'crew' => 2, 'days' => 2,
             'factor' => 1, 'consumption' => 9.8, 'nights' => 1, 'rooms' => 1, 'night' => 4500, 'food' => 700, 'toll' => 450, 'extra' => 0,
             'departure' => today()->addDay()->toDateString(),

@@ -2,6 +2,7 @@
 
 namespace App\RoadAI\Http;
 
+use App\RoadAI\Services\RouteEnds;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,12 +16,17 @@ class TripRequest extends FormRequest
     public static function points(): array
     {
         return [
-            'points' => 'required|array|list|min:2|max:12',
+            'points' => ['required', 'array', 'list', 'min:2', 'max:12', RouteEnds::check(...)],
             'points.*' => 'array:name,lat,lon',
             'points.*.name' => 'required|string|max:140',
             'points.*.lat' => 'required|numeric|between:-85,85',
             'points.*.lon' => 'required|numeric|between:-180,180',
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['points.0.name.required' => 'Укажите город отправления.', 'points.*.name.required' => 'Укажите название точки.', 'points.*.lat.required' => 'Выберите точку на карте или город из списка.', 'points.*.lon.required' => 'Выберите точку на карте или город из списка.', 'leave_time.date_format' => 'Проверьте время выезда.', 'departure.required' => 'Укажите дату выезда.'];
     }
 
     public function rules(): array
@@ -29,11 +35,11 @@ class TripRequest extends FormRequest
 
         $options = [];
         foreach (config('roadclub.options') as $k => $option) {
-            $options[$k] = ['sometimes', 'string', Rule::in($option[1])];
+            $options[$k] = ['required', 'string', Rule::in($option[1])];
         }
 
         return self::points() + $options + [
-            'leave_time' => 'nullable|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
+            'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'key' => 'nullable|uuid', 'km' => 'required|numeric|between:0.01,20000',
             'minutes' => 'required|integer|between:1,60000', 'crew' => 'required|integer|between:1,20',
             'departure' => 'required|date_format:Y-m-d|after_or_equal:today',

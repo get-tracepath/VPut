@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Profile;
+use App\Models\Trip;
+use App\Models\User;
+use App\RoadAI\Models\Identity;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RoadWorkspaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin()
+    {
+        $a = User::factory()->create(['password' => Hash::make('sample-password')]);
+        Profile::create(['user_id' => $a->id, 'role' => 'admin']);
+
+        return $a;
+    }
+
+    private function ride($user)
+    {
+        $t = Trip::create(['user_id' => $user->id, 'status' => 'open', 'vehicle' => 'Rio', 'fuel' => 'АИ-95', 'meters' => 10000, 'minutes' => 25, 'source' => 'OSRM', 'crew' => 2, 'seats' => 1, 'departure' => today()->addDay()->toDateString()]);
+
+        return $t;
+    }
+
+    public function test_admin_gate_and_role_revocation()
+    {
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $u = User::factory()->create(['password' => Hash::make('sample-password')]);
+        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($u)->get('/admin')->assertForbidden();
+        $a = $this->admin();
+        $this->actingAs($a)->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
+        $this->get('/admin?q='.urlencode($u->email))->assertOk()->assertSee($u->email)->assertSee('Регистрации');
+        $this->post('/admin/users/'.$a->id.'/block', ['blocked' => 1])->assertForbidden();
+        $this->post('/admin/users/'.$u->id.'/block', ['blocked' => 1])->assertRedirect();
+        Profile::whereKey($a->id)->update(['role' => 'user']);
+        $this->get('/admin')->assertForbidden();
+        $this->actingAs($u)->get('/roadai')->assertForbidden();
+        $this->assertGuest();
+        $this->post('/roadai/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrorsIn('login', 'email');
+    }
+
+    public function test_moderation_and_sos()
+    {
+        $a = $this->admin();
+        $u = User::factory()->create();
+        $trip = $this->ride($u);
+        $url = '/roadai/trips/'.$trip->id.'/sos';
+        $this->actingAs(User::factory()->create())->post($url)->assertForbidden();
+        $this->actingAs($u)->post($url)->assertRedirect();
+        $this->post($url)->assertRedirect();
+        $this->assertDatabaseCount('ra_distress', 1);
+        $path = '/admin/trips/'.$trip->id;
+        $this->post($path.'/hide')->assertForbidden();
+        $this->actingAs($a)->withSession(['staff_id' => $a->id])->post($path.'/hide')->assertRedirect();
+        $this->assertSame('closed', $trip->fresh()->status);
+        $this->deleteJson($path, ['current_password' => 'sample-password'])->assertStatus(409);
+        $this->post('/admin/alerts/'.DB::table('ra_distress')->value('id'))->assertRedirect();
+        $this->deleteJson($path, ['current_password' => 'wrong'])->assertUnprocessable();
+        $this->delete($path, ['current_password' => 'sample-password'])->assertRedirect();
+        $this->assertDatabaseMissing('ra_trips', ['id' => $trip->id]);
+    }
+
+    public function test_repeat_city_is_rejected_before_provider()
+    {
+        Http::fake();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $points = [['name' => 'Тюмень', 'lat' => 57, 'lon' => 65], ['name' => ' тЮМЕНЬ ', 'lat' => 58, 'lon' => 66]];
+        foreach (['path', 'trips'] as $url) {
+            $this->postJson('/roadai/'.$url, compact('points'))->assertJsonValidationErrors('points');
+        }
+        $points[1] = ['name' => 'Дубль', 'lat' => 57, 'lon' => 65];
+        $this->postJson('/roadai/path', compact('points'))->assertJsonValidationErrors('points');
+        $this->getJson('/roadai/drivers?'.http_build_query(['from' => 'Тюмень', 'to' => 'тюмень']))->assertJsonValidationErrors('to');
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('ra_trips', 0);
+        $trip = $this->ride($user);
+        foreach ($points as $i => $point) {
+            $trip->points()->create($point + ['position' => $i]);
+        }
+        $this->assertSame('Маршрут требует уточнения', $trip->title());
+    }
+
+    public function test_registration_fields_and_budget_errors()
+    {
+        $this->post('/roadai/register', ['name' => '123', 'surname' => '!!'])->assertSessionHasErrorsIn('register', ['name', 'surname']);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/trips', ['price' => -1, 'days' => 0, 'departure' => '2026-99-99', 'ac' => 'x'])->assertJsonValidationErrors(['price', 'days', 'departure', 'ac', 'leave_time']);
+        $this->postJson('/roadai/profile', ['budget' => -1])->assertJsonValidationErrors(['budget', 'city']);
+        $this->get('/roadai')->assertDontSee('Lexus IS 250')->assertSee('Авто и бюджет');
+    }
+
+    public function test_avatar_mime_size_and_removal()
+    {
+        Storage::fake('local');
+        $this->actingAs(User::factory()->create());
+        $url = '/roadai/account/edit';
+        $this->post($url, ['picture' => UploadedFile::fake()->createWithContent('wrong.jpg', 'no')])->assertSessionHasErrors('picture');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $this->post($url, ['picture' => UploadedFile::fake()->createWithContent('big.png', $png)->size(3073)])->assertSessionHasErrors('picture');
+        $this->post($url, ['picture' => UploadedFile::fake()->createWithContent('image.png', $png)->size(3072)])->assertRedirect();
+        $path = Identity::mine()->photo;
+        $this->assertNotNull($path);
+        Storage::disk('local')->assertExists($path);
+        $this->post($url, ['remove_photo' => 1])->assertRedirect();
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_branded_errors()
+    {
+        config(['app.debug' => false]);
+        $this->get('/missing-ux')->assertNotFound()->assertSee('Здесь нет страницы');
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden()->assertSee('Доступ ограничен');
+        $this->view('errors.500')->assertSee('Сервис временно недоступен');
+    }
+}

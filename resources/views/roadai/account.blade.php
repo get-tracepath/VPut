@@ -18,7 +18,9 @@
 <dialog id="settings"><button data-close class="x" aria-label="Закрыть">×</button>
 <h2>Настройки аккаунта</h2><hr>
 <form method="post" class="stack" action="{{ route('ra.name') }}">@csrf
-<label>Публичное имя<input name="name" maxlength="50" required value="{{ auth()->user()->name }}"></label><button>Сохранить имя</button></form>
+@php([$given,$family]=array_pad(explode(' ', auth()->user()->name,2),2,''))
+<div class="two"><label>Имя<input name="name" maxlength="39" required value="{{ old('name',$given) }}"></label>
+<label>Фамилия<input name="surname" maxlength="39" required value="{{ old('surname',$family) }}"></label></div><button>Сохранить имя</button></form>
 <hr><form method="post" class="stack" action="{{ route('ra.password') }}">@csrf
 <h2>Смена пароля</h2>
 <label>Текущий пароль<input name="current_password" type="password" autocomplete="current-password" required></label>

@@ -8,6 +8,7 @@ use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
 use App\RoadAI\Models\Identity;
+use App\RoadAI\Services\Photo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -50,12 +51,12 @@ class AccountController
 
     public function profile(Request $r)
     {
-        $data = $r->validate(['city' => 'required|string|max:100', 'pace' => 'required|in:Спокойный,Комфортный,Активный',
+        $data = $r->validate(['accessible' => 'sometimes|boolean', 'city' => ['required', 'string', 'max:100', 'regex:/\p{L}/u'], 'pace' => 'required|in:Спокойный,Комфортный,Активный',
             'budget' => 'required|integer|min:0|max:10000000', 'lodging' => 'required|in:Отель,Кемпинг,Апартаменты,Без ночёвки',
             'bio' => 'nullable|string|max:350', 'interests' => 'array|max:6', 'interests.*' => ['string', 'distinct', Rule::in(config('roadai.interests'))]]);
-        $r->attributes->get('raProfile')->update($data + ['interests' => [], 'accessible' => $r->boolean('accessible')]);
+        $r->attributes->get('raProfile')->update($data + ['preferences_saved' => true, 'interests' => [], 'accessible' => $r->boolean('accessible')]);
 
-        return ($r->boolean('setup') ? to_route('ra.account') : to_route('ra.account'))->with('ok', 'Анкета сохранена');
+        return to_route('ra.account')->with('ok', 'Анкета сохранена');
     }
 
     public function car(Request $r)
@@ -74,12 +75,11 @@ class AccountController
 
     private function persistCar(Request $r, Car $car)
     {
-        $d = $r->validate(['body_type' => ['nullable', Rule::in(array_keys(config('navigation.bodies')))], 'image' => 'nullable|file|mimes:jpeg,png,webp|max:4096|dimensions:max_width=5000,max_height=5000']);
+        $d = $r->validate(['body_type' => ['nullable', Rule::in(array_keys(config('navigation.bodies')))], 'image' => Photo::RULE, 'remove_image' => 'sometimes|boolean']);
         $old = $car->image_path;
         $car->body_type = $d['body_type'] ?? 'sedan';
         if ($r->hasFile('image')) {
-            $name = $r->file('image')->store('road-cars', 'local');
-            abort_unless($name, 500);
+            $name = Photo::store($r->file('image'), 'image');
             $car->image_path = $name;
         } elseif ($r->boolean('remove_image')) {
             $car->image_path = null;

@@ -15,14 +15,29 @@ class Access
     public function handle(Request $request, \Closure $next, string $role = 'user')
     {
         if (! auth()->check()) {
+            if ($role === 'admin') {
+                return to_route('staff.login');
+            }
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Войдите снова.'], 401);
             }
 
             return redirect()->guest(config('roadai.auth') ? route('ra.login') : config('roadai.login'));
         }
-        $profile = Profile::firstOrCreate(['user_id' => auth()->id()])->refresh();
+        $profile = Profile::firstOrCreate(['user_id' => auth()->id()], ['city' => '', 'budget' => 0, 'pace' => '', 'lodging' => '', 'preferences_saved' => false])->refresh();
+        if ($profile->suspended_at) {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            abort(403);
+        }
         abort_if($role === 'admin' && $profile->role !== 'admin', 403);
+        if ($role === 'admin' && $request->session()->get('staff_id') !== auth()->id()) {
+            if ($request->isMethod('GET')) {
+                return to_route('staff.login');
+            }
+            abort(403);
+        }
         $request->attributes->set('raProfile', $profile);
         if ($request->routeIs('ra.counts', 'ra.feed', 'ra.seen', 'ra.message')) {
             return $next($request);
@@ -33,7 +48,6 @@ class Access
         View::share('inbox', InboxItem::totals());
         View::share('pending', Member::where('status', 'pending')->whereIn('trip_id',
             Trip::select('id')->where('user_id', auth()->id())->where('status', 'open')->whereDate('departure', '>=', today()))->count());
-        $request->attributes->set('raProfile', $profile);
 
         return $next($request);
     }

@@ -3,6 +3,7 @@
 namespace App\RoadAI\Http;
 
 use App\Models\Car;
+use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Trip;
 use App\RoadAI\Services\Trust;
@@ -57,7 +58,7 @@ class TripController
         abort_if(Trust::blocked($trip->user_id), 404);
         $own = $trip->user_id == auth()->id();
         $me = $trip->members->firstWhere('user_id', auth()->id());
-        abort_unless($own || $me?->status === 'accepted' || ($trip->status === 'open' && $trip->departure >= today()->toDateString()) || ($trip->status !== 'private' && request()->attributes->get('raProfile')->role === 'admin'), 403);
+        abort_unless($own || $me?->status === 'accepted' || ($trip->status === 'open' && $trip->departure >= today()->toDateString()) || ($trip->status !== 'private' && request()->attributes->get('raProfile')->role === 'admin' && session('staff_id') === auth()->id()), 403);
 
         return view('roadai.trip', compact('trip', 'own', 'me') + [
             'reviewed' => Review::where('trip_id', $trip->id)->where('author_id', auth()->id())->pluck('target_id'),
@@ -75,7 +76,7 @@ class TripController
 
     public function shared(string $token)
     {
-        return response()->view('roadai.shared', ['trip' => Trip::where('share', $token)->firstOrFail()])
+        return response()->view('roadai.shared', ['trip' => Trip::where('share', $token)->whereNotIn('user_id', Profile::whereNotNull('suspended_at')->select('user_id'))->firstOrFail()])
             ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\RoadAI\Http;
 
 use App\RoadAI\Models\Identity;
+use App\RoadAI\Services\PersonName;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -11,7 +12,9 @@ final class CabinetController
 {
     public function name(Request $r)
     {
-        $data = $r->validate(['name' => 'required|string|max:50'], ['name.required' => 'Введите имя.', 'name.max' => 'Укажите имя до 50 символов.']);
+        $rules = PersonName::rules();
+        $input = $r->validate(['name' => $rules, 'surname' => $rules], PersonName::messages());
+        $data = ['name' => PersonName::join($input)];
         if ($r->user()->name !== $data['name']) {
             DB::transaction(function () use ($r, $data) {
                 $r->user()->update($data);

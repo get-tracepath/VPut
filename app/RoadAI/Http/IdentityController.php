@@ -2,7 +2,9 @@
 
 namespace App\RoadAI\Http;
 
+use App\Models\Profile;
 use App\Models\User;
+use App\RoadAI\Services\PersonName;
 use App\RoadAI\Services\PhoneCode;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -50,7 +52,7 @@ final class IdentityController
             $rules['password'] = 'required|string';
         }
         if ($form === 'register') {
-            $rules['name'] = 'required|string|max:80';
+            $rules['name'] = $rules['surname'] = PersonName::rules();
             $rules['email'] .= '|unique:users,email';
         }
         if (in_array($form, ['register', 'reset'], true)) {
@@ -65,9 +67,9 @@ final class IdentityController
             $rules['token'] = 'required|string|max:256';
         }
 
-        return Validator::make($r->only(array_merge(array_keys($rules), ['password_confirmation'])), $rules, [
+        return Validator::make($r->only(array_merge(array_keys($rules), ['password_confirmation'])), $rules, PersonName::messages() + [
             'name.required' => 'Укажите имя.',
-            'name.max' => 'В имени допускается до 80 символов.',
+
             'email.required' => 'Введите почту.',
             'email.email' => 'Проверьте адрес почты, например name@example.com.',
             'email.max' => 'Сократите адрес до 200 символов.',
@@ -83,7 +85,7 @@ final class IdentityController
     private function error(Request $r, string $form, $errors)
     {
         $input = [];
-        foreach (['name', 'email', 'phone'] as $key) {
+        foreach (['name', 'surname', 'email', 'phone'] as $key) {
             if (is_string($r->input($key))) {
                 $input[$key] = mb_substr($r->input($key), 0, 200);
             }
@@ -104,9 +106,10 @@ final class IdentityController
         if ($v->fails()) {
             return $this->error($r, 'login', $v);
         }
-        if (! Auth::attempt($v->validated())) {
+        if (! Auth::attemptWhen($v->validated(), fn ($user) => ! Profile::whereKey($user->id)->whereNotNull('suspended_at')->exists())) {
             return $this->error($r, 'login', ['email' => 'Почта или пароль не подошли. Проверьте данные или восстановите пароль.']);
         }
+        $r->session()->forget('staff_id');
         $r->session()->regenerate();
 
         $wanted = $r->session()->pull('url.intended');
@@ -127,12 +130,18 @@ final class IdentityController
         }
         abort_if(auth()->check(), 403);
         $phone = PhoneCode::normalize($r->input('phone'));
-        if (! $phone || ! PhoneCode::valid($phone, $r->input('otp'))) {
-            return $this->error($r, 'register', ['phone' => 'Введите номер и действующий код из SMS.']);
+        if (! $phone) {
+            return $this->error($r, 'register', ['phone' => 'Введите телефон с кодом страны.']);
+        }
+        if (! PhoneCode::valid($phone, $r->input('otp'))) {
+            return $this->error($r, 'register', ['otp' => 'Код неверный или устарел. Проверьте шесть цифр.']);
         }
         try {
             $user = DB::transaction(function () use ($v, $phone) {
-                $user = User::create($v->validated());
+                $values = $v->validated();
+                $values['name'] = PersonName::join($values);
+                unset($values['surname']);
+                $user = User::create($values);
                 PhoneCode::bind($user->id, $phone);
 
                 return $user;

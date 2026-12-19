@@ -12,9 +12,9 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <p>Проложите путь, выберите остановки и узнайте, во сколько обойдётся дорога каждому.</p>
 <form id="departure" action="{{ route('ra.plan') }}">
 <div class="stations">
-@foreach(['from'=>'Тюмень','to'=>'Екатеринбург'] as $id=>$selected)
+@foreach(['from'=>'Откуда','to'=>'Куда'] as $id=>$selected)
 <label>{{ $id==='from'?'Откуда':'Куда' }}
-<input required list="towns" id="{{ $id }}" value="{{ $selected }}" autocomplete="off"></label>
+<input required list="towns" id="{{ $id }}" placeholder="{{ $selected }}" autocomplete="off"></label>
 @endforeach
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <button type="button" id="reverse" aria-label="Поменять города местами">⇅</button>
@@ -28,7 +28,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <image href="{{ asset('roadai-assets/contours.svg') }}?v=guide1" width="690" height="520"/>
 <g fill="white" font-size="21"><text x="34" y="46" letter-spacing="3">ROAD AI</text><text x="654" y="46" text-anchor="end">С ↑</text>
 <text x="34" y="466" id="previewStatus" aria-live="polite"></text></g>
-<g id="demoLine"></g>
+<g id="demoLine"></g><g id="demoEmpty" fill="#d2f6dd" text-anchor="middle"><path d="M92 310C200 120 260 400 555 180" stroke="#baf995" stroke-width="6" stroke-dasharray="9 12" fill="none"/><circle cx="92" cy="310" r="13"/><circle cx="555" cy="180" r="13"/><text x="345" y="375" font-size="26">Здесь появится ваш маршрут</text></g>
 </svg>
 <figcaption>Схема · OSRM · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></figcaption></figure>
 </section>
@@ -37,8 +37,8 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endisset
 <section class="fuelDemo" id="split">
 <div><h2>Сколько на бензин?</h2><p>Разделите стоимость топлива поровну.</p></div>
-@foreach(['distance'=>['Км',344],'rate'=>['Л/100 км',8],'cost'=>['₽/л',60],'pax'=>['Человек',2]] as $id=>[$title,$value])
-<label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0 }}" max="20000" id="{{ $id }}" value="{{ $value }}" required></label>
+@foreach(['distance'=>'Км','rate'=>'Л/100 км','cost'=>'₽/л','pax'=>'Человек'] as $id=>$title)
+<label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" placeholder="0" required></label>
 @endforeach
 <div><output id="part"></output><small>с человека</small></div>
 </section>
@@ -59,4 +59,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="row spread"><a href="https://www.geonames.org/">© GeoNames</a><strong>Road<em>AI</em></strong><a href="{{ route('ra.plan') }}">Открыть планировщик →</a></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=guide1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=workspace') }}"></script>@endpush

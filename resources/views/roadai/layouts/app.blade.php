@@ -14,6 +14,8 @@
 <script type="module" src="{{ asset('roadai-assets/js/club.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/navigation.css') }}?v=guide1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/guide.css') }}">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
+<script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="wrap bar row">
@@ -24,7 +26,7 @@
 <a class="{{ request()->routeIs('ra.'.$key)?'active':'' }}" @if(request()->routeIs('ra.'.$key)) aria-current="page" @endif href="{{ route('ra.'.$key) }}">{{ $label }}</a>
 @endforeach
 </nav>
-<div class="row inboxTools">@include('roadai.inbox.tools')<a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span>Кабинет</span><b class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</b></a></div>
+<div class="row inboxTools">@include('roadai.inbox.tools')<a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span><b class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</b></a></div>
 @else
 @if(request()->routeIs('ra.home'))
 <div class="landnav row"><a href="#features">Возможности</a><a href="#split">Бюджет</a><a href="#faq">Вопросы</a></div>
@@ -32,7 +34,7 @@
 @if(auth()->check() && request()->routeIs('ra.home'))
 <div class="row inboxTools">@include('roadai.inbox.tools',['inbox'=>\App\RoadAI\Models\InboxItem::totals()])</div>
 @endif
-@if(request()->routeIs('ra.login','ra.signup'))
+@if(request()->routeIs('ra.login','ra.signup','staff.login'))
 <a class="entryBack" href="{{ route('ra.home') }}">← На главную</a>
 @else
 <a class="btn" href="{{ auth()->check()?route('ra.account'):(config('roadai.auth')?route('ra.login'):config('roadai.login')) }}">{{ auth()->check()?'Личный кабинет':'Войти' }}</a>
@@ -45,6 +47,7 @@
 <main class="wrap stack">
 @if($errors->any())<div class="notice trouble" role="alert">{{ $errors->first() }}</div>@endif
 @if(session('ok'))<div class="notice">{{ session('ok') }}</div>@endif
+@if($errors->any())<div hidden id="fieldErrors" data-fields="{{ json_encode($errors->getBag('default')->messages()) }}" data-action="{{ session('failedAction') }}"></div>@endif
 @yield('content')
 </main>
 @if(auth()->check() && !request()->routeIs('ra.shared'))

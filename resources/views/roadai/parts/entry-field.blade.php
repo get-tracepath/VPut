@@ -1,7 +1,7 @@
 @php
     $secret = str_starts_with($field, 'password');
     $hint = match($field) {
-        'name'=>'Как вас зовут?',
+        'name'=>'Имя','surname'=>'Фамилия',
         'email'=>'name@example.ru',
         'password_confirmation'=>'Ещё раз',
         default=>$bag==='login'?'Введите пароль':'От 10 символов'
@@ -14,7 +14,7 @@
         @if($secret)
             type="password" autocomplete="{{ $bag==='login'?'current-password':'new-password' }}" @if($bag==='register') minlength="10" @endif
         @else
-            type="{{ $field==='email'?'email':'text' }}" autocomplete="{{ $field }}" maxlength="{{ $field==='email'?200:80 }}" value="{{ session('form')===$bag ? old($field) : '' }}"
+            type="{{ $field==='email'?'email':'text' }}" autocomplete="{{ ['name'=>'given-name','surname'=>'family-name'][$field]??'email' }}" maxlength="{{ $field==='email'?200:39 }}" value="{{ session('form')===$bag ? old($field) : '' }}"
         @endif
         @error($field,$bag) aria-invalid="true" aria-describedby="error-{{ $field }}" @enderror>
         @if($secret)

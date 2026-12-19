@@ -12,9 +12,9 @@
 @endforeach
 @empty<p class="vacant">Ожидающих заявок нет.</p>@endforelse
 <h2>Жалобы</h2>
+<div class="tableWrap"><table><thead><tr><th>Отправитель</th><th>Получатель</th><th>Причина</th><th>Решение</th></tr></thead><tbody>
 @forelse(DB::table('ra_reports')->whereNull('resolved_at')->oldest()->limit(50)->get() as $report)
-<form class="stack tile" method="post" action="{{ route('ra.moderate') }}">@csrf
-<div><a href="{{ route('ra.person',$report->user_id) }}">От №{{ $report->user_id }}</a> → <a href="{{ route('ra.person',$report->target_id) }}">На №{{ $report->target_id }}</a></div>
-<p>{{ $report->reason }}</p>
-<input type="hidden" name="kind" value="report"><input type="hidden" name="id" value="{{ $report->id }}"><button class="soft" name="decision" value="resolved">Завершить рассмотрение</button></form>
-@empty<p class="vacant">Открытых жалоб нет.</p>@endforelse</section>
+<tr><td><a href="{{ route('ra.person',$report->user_id) }}">№ {{ $report->user_id }}</a></td><td><a href="{{ route('ra.person',$report->target_id) }}">№ {{ $report->target_id }}</a></td>
+<td>{{ $report->reason }}</td><td><form method="post" action="{{ route('ra.moderate') }}">@csrf
+<input type="hidden" name="kind" value="report"><input type="hidden" name="id" value="{{ $report->id }}"><button class="soft" name="decision" value="resolved">Завершить рассмотрение</button></form></td></tr>
+@empty<tr><td colspan="4">Открытых жалоб нет</td></tr>@endforelse</tbody></table></div></section>

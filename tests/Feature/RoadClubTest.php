@@ -19,7 +19,7 @@ class RoadClubTest extends TestCase
 
     public function test_registration_requires_otp()
     {
-        $this->post('/roadai/register', ['email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'phone');
+        $this->post('/roadai/register', ['email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');
         $this->assertDatabaseCount('users', 0);
     }
 
@@ -55,7 +55,7 @@ class RoadClubTest extends TestCase
         $this->post('/roadai/moderation', $payload)->assertForbidden();
         $this->actingAs($b)->get('/roadai/traveller/'.$a->id)->assertOk();
         Profile::whereKey($b->id)->update(['role' => 'admin']);
-        $this->get('/roadai/admin')->assertOk()->assertSee('Оригинал сверен');
+        $this->withSession(['staff_id' => $b->id])->get('/roadai/admin')->assertOk()->assertSee('Оригинал сверен');
         $this->post('/roadai/moderation', $payload)->assertRedirect();
         $this->assertSame('approved', Identity::find($a->id)->license);
         $this->actingAs($a)->post('/roadai/account/edit', ['birthday' => '1992-03-01'])->assertRedirect();

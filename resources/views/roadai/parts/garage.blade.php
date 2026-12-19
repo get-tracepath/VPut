@@ -20,7 +20,7 @@
 @include('roadai.parts.carstyle',['auto'=>null])
 @include('roadai.parts.catalog')
 <label>Марка и модель<input name="model" maxlength="100" placeholder="Например, Kia Rio" required value="{{ old('model') }}"></label>
-<div class="two"><label>Топливо<input name="fuel" value="{{ old('fuel','АИ-95') }}" required maxlength="30"></label>
-<label>Расход, л/100 км<input name="consumption" type="number" step=".01" min=".1" max="60" required value="{{ old('consumption') }}"></label></div>
+<div class="two"><label>Топливо<input name="fuel" placeholder="Тип топлива" value="{{ old('fuel') }}" required maxlength="30"></label>
+<label>Расход, л/100 км<input name="consumption" placeholder="0" type="number" step=".01" min=".1" max="60" required value="{{ old('consumption') }}"></label></div>
 <button>Добавить в гараж</button></form></details>
 </section>
