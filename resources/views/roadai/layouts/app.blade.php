@@ -18,10 +18,10 @@
 <script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=3"></script>
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
-<header class="wrap bar row">
+<header class="siteHeader"><div class="wrap bar row">
 <a class="brand row" href="{{ route('ra.home') }}"><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#087666"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span><strong>V<em>Put</em></strong></a>
 @if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
 <nav class="row primaryNav" aria-label="Основное меню">
@@ -46,7 +46,7 @@
 @else
 <a class="btn" href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти</a>
 @endif
-</header>
+</div></header>
 @if(isset($profile)&&!request()->routeIs('ra.home','ra.shared'))
 @include('roadai.parts.preferences')
 @endif
@@ -59,6 +59,7 @@
 @if(auth()->check() && !request()->routeIs('ra.shared'))
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js') }}"></script>
 @endif
-<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=1"></script>
 @stack('scripts')
+<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
 </body></html>
+

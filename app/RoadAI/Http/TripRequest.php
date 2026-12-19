@@ -48,7 +48,8 @@ class TripRequest extends FormRequest
             'price' => 'required|numeric|decimal:0,2|between:0.01,500',
             'days' => 'required|integer|between:1,365', 'rooms' => 'required|integer|between:1,20',
             'nights' => 'required|integer|min:0|lte:days',
-            'night' => $money, 'food' => $money, 'toll' => $money, 'extra' => $money,
+            'night' => $money, 'food' => $money, 'toll' => $money, 'toll_known' => 'sometimes|boolean', 'extra' => $money,
         ];
     }
 }
+

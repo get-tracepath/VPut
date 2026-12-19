@@ -236,3 +236,93 @@ body:has(dialog[open]) { overflow:hidden; }
     .club .staffContent .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .club .staffContent .charts { grid-template-columns:1fr; }
 }
+
+
+/* Full-width header and landing, matching the final design's page structure. */
+.club .siteHeader {
+    position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px solid #dce8e3;
+}
+.club .siteHeader .bar {
+    position:static; margin:0 auto; border:0; border-radius:0; box-shadow:none;
+    backdrop-filter:none; padding-inline:0; justify-content:space-between;
+}
+body.club[data-page="ra.home"] main.wrap { width:100%; max-width:none; margin-top:0; }
+.club .front .landingHero { border-radius:0; padding-bottom:clamp(90px,10vw,130px); }
+.club .front>:not(.landingHero):not(.landingSearch) { width:min(1280px,94%); margin-inline:auto; }
+.club .front .landingSearch { margin-top:-86px; }
+
+/* Planner: form and expandable budget in a stable left panel, large live map on the right. */
+body.club[data-page="ra.plan"] main.wrap { width:100%; max-width:none; margin-top:0; gap:0; }
+.club[data-page="ra.plan"] .planHeading { padding:14px clamp(14px,2vw,28px); background:#fff; border-bottom:1px solid var(--line); }
+.club[data-page="ra.plan"] .planHeading h1 { font-size:clamp(20px,2vw,26px); }
+.club[data-page="ra.plan"] .planHeading p { font-size:13px; }
+#planner>.columns { grid-template-columns:minmax(0,470px) minmax(0,1fr); gap:0; align-items:start; }
+#planner .plannerPanel {
+    min-width:0; background:#fff; border-right:1px solid var(--line);
+    position:sticky; top:65px; height:calc(100dvh - 65px); display:flex; flex-direction:column;
+}
+#planner .plannerPanel #budget { overflow:auto; flex:1 1 0; min-height:0; gap:0; scroll-margin-top:65px; }
+#planner #budget .stepNav { position:sticky; top:0; z-index:2; background:#f4f8f6; border-radius:0; border:0; border-bottom:1px solid var(--line); padding:10px; }
+#planner #budget .stepNav button { flex:1 1 0; min-width:0; font-size:12px; justify-content:center; }
+#planner #budget .stepNav b { flex:none; }
+#planner #budget>[data-stage] { padding:18px; gap:14px; }
+#planner #budget>[data-stage]>.card { padding:0; border:0; box-shadow:none; border-radius:0; gap:14px; }
+#planner #budget>[data-stage]>.card+.card { border-top:1px solid var(--line); padding-top:16px; }
+#planner .plannerPanel .hero { border-radius:0; padding:14px 18px; flex:none; box-shadow:none; max-height:40dvh; overflow:auto; }
+#planner .hero>.row { display:block; }
+#planner .hero #direction { font-size:16px; margin:0 0 3px; overflow-wrap:anywhere; }
+#planner .hero #summary { font-size:12px; font-weight:500; }
+#planner .hero .totals { margin-top:10px; }
+#planner .hero .totals .tile { min-width:0; padding:8px 10px; background:transparent; border:0; }
+#planner .hero .totals .blue { color:#b6f5cf; }
+#planner .hero .totals .blue small { color:#b6f5cf; }
+#planner .hero .totals strong { font-size:clamp(18px,2vw,25px); overflow-wrap:anywhere; }
+#planner .hero .budgetBreakdown { margin-top:8px; border-top:1px solid #ffffff30; padding-top:8px; }
+#planner .hero .budgetBreakdown summary { color:#ddf1e7; cursor:pointer; font-size:12px; }
+#planner .hero .budgetBreakdown .metrics { margin-top:8px; }
+#planner .columns>aside.plannerMap { position:relative; top:auto; max-height:none; overflow:visible; display:flex; flex-direction:column; gap:12px; min-width:0; }
+#planner .columns>aside.plannerMap>.card:last-child { display:block; margin:0 16px 16px; }
+#planner .plannerMap .mapcard { border:0; border-radius:0; box-shadow:none; min-width:0; }
+#planner .plannerMap .mapcard>.pad:first-child { display:flex; flex-direction:column; align-items:stretch; padding:14px 18px; gap:10px; }
+#planner .plannerMap #filters { gap:8px; }
+#planner .plannerMap #filters button { border-radius:999px; min-height:42px; }
+#planner .plannerMap #map { height:clamp(430px,calc(100dvh - 185px),950px); }
+#planner #budget .fuelQuote { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#planner #budget .fuelQuote select { min-width:0; }
+#planner #budget .fuelQuote .stack { grid-column:1/-1; }
+#planner #budget .fuelQuote button { grid-column:1/-1; }
+#planner .two>* { min-width:0; }
+#planner #manual>small { display:block; margin-top:10px; }
+#planner #sections:empty { display:none; }
+@media(max-width:980px) {
+    #planner>.columns { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px; }
+    #planner .plannerPanel { position:static; height:auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+    #planner .plannerPanel #budget { flex:auto; overflow:visible; }
+    #planner #budget .stepNav { position:static; }
+    #planner .plannerPanel .hero { max-height:none; overflow:visible; }
+    #planner .columns>aside.plannerMap { gap:12px; }
+    #planner .plannerMap .mapcard { border:1px solid var(--line); border-radius:18px; }
+    #planner .plannerMap #map { height:clamp(350px,60dvh,580px); }
+    #planner .columns>aside.plannerMap>.card:last-child { margin:0; }
+}
+@media(max-width:560px) {
+    .club[data-page="ra.plan"] .planHeading { align-items:start; gap:8px; }
+    #planner>.columns { padding:8px; }
+    #planner #budget>[data-stage] { padding:14px; }
+    #planner #budget .stepNav { padding:6px; gap:4px; }
+    #planner #budget .stepNav button { flex-direction:column; gap:3px; padding:6px 3px; font-size:11px; }
+    #planner .plannerMap .mapcard>.pad { padding:12px; }
+    #planner .plannerMap #filters button { font-size:12px; padding:8px 10px; }
+    #planner .plannerPanel .hero { padding:12px; }
+    #planner #budget .fuelQuote { grid-template-columns:minmax(0,1fr); }
+    .club .front .landingSearch { width:94%; padding:14px; }
+    .club .landingSearch form { grid-template-columns:minmax(0,1fr) auto; }
+    .club .landingSearch form>label:nth-of-type(3) { min-width:0; }
+    .club .landingSearch form>label:nth-of-type(4) { width:70px; }
+    .club .front .fuelDemo { gap:10px; }
+}
+@media(max-width:360px) {
+    #planner .two { grid-template-columns:minmax(0,1fr); }
+    .club .bar .inboxTools { gap:3px; }
+    .club .bar .mailButton { width:40px; }
+}

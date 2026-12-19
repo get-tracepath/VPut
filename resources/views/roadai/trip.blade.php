@@ -10,7 +10,7 @@
 <div class="row spread flow"><h2>{{ $trip->owner->name }} · {{ $trip->completed_at ? 'Поездка завершена' : ['open'=>'Опубликовано','private'=>'Личная поездка','closed'=>'Набор закрыт'][$trip->status] }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && $trip->status==='open' && !$me)
-<div class="bookingCost"><small>С человека при вашем участии</small><h2>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽</h2>Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</div>
+<div class="bookingCost"><small>С человека при вашем участии@if(!$trip->tollKnown()) · без платных дорог@endif</small><h2>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽</h2>Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</div>
 @endif
 @include('roadai.parts.sos')
 @if(!$own)
@@ -67,3 +67,4 @@
 </section>
 </div>
 @endsection
+

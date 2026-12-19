@@ -7,7 +7,10 @@ export function bindWizard(form, validPoints) {
         form.querySelectorAll(".stepNav button").forEach((b, j) =>
             b.setAttribute("aria-current", i === j ? "step" : "false"),
         );
-        if (scroll) form.scrollIntoView({ block: "start" });
+        if (scroll) {
+            form.scrollTop = 0;
+            form.scrollIntoView({ block: "nearest" });
+        }
     }
     form.addEventListener("road:show", (e) => {
         const el = e.target.closest("[data-stage]");
@@ -38,3 +41,4 @@ export function bindWizard(form, validPoints) {
     );
     step(0, false);
 }
+

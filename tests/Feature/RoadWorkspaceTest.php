@@ -104,6 +104,38 @@ class RoadWorkspaceTest extends TestCase
         $this->getJson('/fuel-prices?region=perm')->assertOk()->assertJsonPath('date', null)->assertJsonCount(0, 'prices');
     }
 
+    public function test_unknown_toll_is_not_displayed_as_zero_and_survives_copy(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $payload = [
+            'points' => [['name' => 'Тюмень', 'lat' => 57, 'lon' => 65], ['name' => 'Казань', 'lat' => 55, 'lon' => 49]],
+            'departure' => today()->addDay()->toDateString(), 'leave_time' => '09:00',
+            'km' => 1000, 'minutes' => 600, 'vehicle' => 'Rio', 'fuel' => 'АИ-95',
+            'crew' => 2, 'consumption' => 7, 'factor' => 1, 'price' => 60,
+            'days' => 1, 'rooms' => 1, 'nights' => 0, 'night' => 0, 'food' => 0, 'extra' => 0,
+            'toll' => 0, 'toll_known' => false,
+        ];
+        foreach (config('roadclub.options') as $key => $option) {
+            $payload[$key] = $option[1][0];
+        }
+        $url = $this->postJson('/roadai/trips', $payload)->assertCreated()->json('url');
+        $trip = Trip::where('user_id', $user->id)->latest('id')->firstOrFail();
+        $this->assertFalse($trip->tollKnown());
+        $this->get($url)->assertOk()->assertSee('Бюджет без платных дорог')->assertSee('Не учтены')->assertDontSee('Платный участок ·');
+        $this->get('/roadai?copy='.$trip->id)->assertOk()->assertSee('toll_known&quot;:false', false);
+        $trip->update(['navigation' => [
+            'provider' => 'TomTom', 'asof' => now()->toIso8601String(), 'delay' => 3,
+            'segments' => [['type' => 'toll', 'from' => 298, 'to' => 419.8]],
+            'toll_known' => false,
+        ]]);
+        $this->get($url)->assertOk()->assertSee('На маршруте есть платные участки')->assertDontSee('298–419.8');
+
+        $payload['toll_known'] = true;
+        $url = $this->postJson('/roadai/trips', $payload)->assertCreated()->json('url');
+        $this->get($url)->assertOk()->assertSee('Бюджет поездки')->assertDontSee('Не учтены');
+    }
+
     public function test_moderation_and_sos()
     {
         $a = $this->admin();
@@ -183,3 +215,4 @@ class RoadWorkspaceTest extends TestCase
         $this->view('errors.500')->assertSee('Сервис временно недоступен');
     }
 }
+

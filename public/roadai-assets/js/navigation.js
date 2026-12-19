@@ -71,30 +71,13 @@ export function navigation(routes, active, choose) {
                   hour: "2-digit",
                   minute: "2-digit",
               }) +
-              ". Цена проезда вводится вручную."
+              "."
             : "OSRM · без данных о пробках и платных участках.") +
         (routes.length === 1 ? " Других путей не найдено." : "");
     const box = $("#sections");
     box.replaceChildren();
-    for (const s of current.segments ?? []) {
-        const traffic = s.type === "traffic";
-        box.append(
-            tag(
-                "div",
-                (traffic
-                    ? "Затруднение"
-                    : s.type === "vignette"
-                      ? "Виньетка"
-                      : "Платный участок") +
-                    " · " +
-                    s.from +
-                    "–" +
-                    s.to +
-                    " км" +
-                    (traffic && s.delay ? " · +" + s.delay + " мин" : ""),
-                traffic ? "traffic" : "paid",
-            ),
-        );
+    if (tt && current.segments?.some((s) => s.type !== "traffic")) {
+        box.append(tag("small", "Платные участки отмечены на карте. Тарифы недоступны.", "paid"));
     }
 }
 export function details(p) {
@@ -207,3 +190,4 @@ export function clearNearby() {
     sequence++;
     $("#neighbors").replaceChildren();
 }
+

@@ -33,11 +33,15 @@ class TripController
             if (! empty($d['car_id'])) {
                 Car::where('user_id', auth()->id())->findOrFail($d['car_id']);
             }
+            $navigation = $path ? Arr::only($path, ['segments', 'asof', 'delay', 'avoid', 'provider']) : null;
+            if (array_key_exists('toll_known', $d)) {
+                $navigation = ($navigation ?? []) + ['toll_known' => (bool) $d['toll_known'] || $d['toll'] > 0];
+            }
             $trip = Trip::create(Arr::only($d, ['car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
                 'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
                 'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
-                'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $path ? Arr::only($path, ['segments', 'asof', 'delay', 'avoid', 'provider']) : null,
+                'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
             ]);
             foreach ($d['points'] as $i => $point) {
                 $trip->points()->create($point + ['position' => $i]);
@@ -84,3 +88,4 @@ class TripController
             ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 }
+

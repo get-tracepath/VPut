@@ -1,8 +1,9 @@
 import { directory } from "./directory.js";
 import { calculateBudget, money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
-import { bindWizard } from "./planner-wizard.js";
-import { navigation, details, nearby, clearNearby } from "./navigation.js?v=10";
+import { bindWizard } from "./planner-wizard.js?v=2";
+import { navigation, details, nearby, clearNearby } from "./navigation.js?v=11";
+import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
@@ -50,6 +51,7 @@ function calculate() {
     })) {
         text(
             id,
+            id === "roads" && !tollKnown(fields.toll.value) ? "Не учтены" :
             (!n("km") ||
                 !n("consumption") ||
                 !n("price") ||
@@ -81,11 +83,12 @@ function calculate() {
             .join(" · "),
     );
     text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
+    text("totalLabel", tollKnown(fields.toll.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
     text(
         "limit",
         +config.limit && total > config.limit * 100
             ? "Выше бюджета"
-            : "С учётом прочих трат",
+            : tollKnown(fields.toll.value) ? "С учётом прочих трат" : "Тариф не включён",
     );
 }
 function invalidate(reset = true) {
@@ -104,6 +107,7 @@ function invalidate(reset = true) {
     $("#pickMode").hidden = true;
     revision++;
     search++;
+    if (reset || key) fields.toll.value = "";
     key = null;
     line = [];
     if (reset) {
@@ -288,8 +292,7 @@ function setRoute(data, keep = false, index = null) {
         (s) => s.type === "traffic",
     );
     $("#paidLegend").hidden = !data.segments?.some((s) => s.type !== "traffic");
-    if (!$("#paidLegend").hidden) $("#manual").open = true;
-    if (data.avoid) fields.toll.value = "";
+    fields.toll.value = routeToll(data);
     line = data.line;
     fields.km.value = data.meters / 1000;
     fields.minutes.value = data.minutes;
@@ -645,6 +648,7 @@ form.onsubmit = async (e) => {
             ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
             points,
             key,
+            toll_known: tollKnown(fields.toll.value),
         });
         location.href = result.url;
     } catch (err) {
@@ -667,6 +671,7 @@ if (copy) {
                 ? v / 100
                 : (v ?? "");
     }
+    if (!copy.toll_known) fields.toll.value = "";
     text(
         "routeState",
         "Копия сохранённого расчёта. Обновите путь для поиска мест.",
@@ -887,3 +892,4 @@ function stay() {
 }
 form.addEventListener("input", stay);
 stay();
+

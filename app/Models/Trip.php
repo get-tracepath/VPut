@@ -65,6 +65,19 @@ class Trip extends Model
         return $this->members->where('status', 'accepted');
     }
 
+    public function tollKnown(): bool
+    {
+        if ((int) $this->estimate?->toll > 0) {
+            return true;
+        }
+
+        return $this->navigation['toll_known'] ?? (
+            ($this->navigation['provider'] ?? null) === 'TomTom'
+            && is_array($this->navigation['segments'] ?? null)
+            && collect($this->navigation['segments'])->every(fn ($segment) => $segment['type'] === 'traffic')
+        );
+    }
+
     public function cost(int $extra = 0): array
     {
         return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->count() + $extra);
