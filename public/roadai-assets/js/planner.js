@@ -749,7 +749,7 @@ if (
     sessionStorage.getItem("atlas.start")
 ) {
     try {
-        const [from, to, expires] = JSON.parse(
+        const [from, to, expires, date] = JSON.parse(
             sessionStorage.getItem("atlas.start"),
         );
         if (
@@ -757,7 +757,7 @@ if (
             Object.hasOwn(cities, from) &&
             Object.hasOwn(cities, to)
         )
-            points = [city(from), city(to)];
+            {points = [city(from), city(to)]; if(date && date>=fields.departure.min)fields.departure.value=date;}
     } finally {
         sessionStorage.removeItem("atlas.start");
     }

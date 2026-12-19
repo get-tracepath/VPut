@@ -1,5 +1,4 @@
-<hr><h2>Время и условия поездки</h2>
-<label>Выезд по местному времени<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label>
+<h2>Шаг 3 · Условия поездки</h2>
 <div class="two">
 @foreach(config('roadclub.options') as $key=>[$label,$choices])
 <label>{{ $label }}<select name="{{ $key }}" required><option value="">Выберите условие</option>@foreach($choices as $choice)<option @selected(($copy?->conditions[$key]??null)===$choice)>{{ $choice }}</option>@endforeach</select></label>

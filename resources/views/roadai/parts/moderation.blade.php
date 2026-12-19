@@ -1,7 +1,7 @@
-<section class="card stack"><h2>Очная проверка</h2>
+<section class="card stack"><h2>Проверка водительских прав</h2>
 <p>Сверьте оригинал документа с человеком, именем, датой рождения и фото в профиле. Не запрашивайте сканы или номера документов в чате.</p>
-@forelse(\App\RoadAI\Models\Identity::with('user')->where('passport','pending')->orWhere('license','pending')->limit(50)->get() as $idn)
-@foreach(['passport'=>'Паспорт','license'=>'Водительское удостоверение'] as $kind=>$label)
+@forelse(\App\RoadAI\Models\Identity::with('user')->where('license','pending')->limit(50)->get() as $idn)
+@foreach(['license'=>'Водительское удостоверение'] as $kind=>$label)
 @if($idn->$kind==='pending')
 <form class="row flow tile" method="post" action="{{ route('ra.moderate') }}">@csrf
 <a href="{{ route('ra.person',$idn->user_id) }}">{{ $idn->user->name }} · {{ $idn->birthday?->format('d.m.Y') }}</a><b>{{ $label }}</b>

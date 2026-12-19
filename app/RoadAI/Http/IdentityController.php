@@ -114,7 +114,7 @@ final class IdentityController
 
         $wanted = $r->session()->pull('url.intended');
         foreach (['drivers', 'people', 'ai', 'plan'] as $page) {
-            if ($wanted === route('ra.'.$page)) {
+            if ($wanted === route('ra.'.$page) || ($page === 'drivers' && is_string($wanted) && str_starts_with($wanted, route('ra.drivers').'?'))) {
                 return to_route('ra.'.$page);
             }
         }

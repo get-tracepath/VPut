@@ -14,7 +14,6 @@ $who=$card['check'];$stars=$card['rating'];$public=$card['profile'];
 <div class="row flow"><a href="{{ route('ra.person',$traveller) }}#feedback">{{ $stars?'★ '.number_format($stars->score,1).' · отзывов '.$stars->votes:'Пока без отзывов' }}</a><small>Завершено · {{ $card['completed'] }}</small></div>
 <div class="row flow">
 @if($who?->verified_at)<b class="chip green">Телефон подтверждён</b>@else<small>Телефон не подтверждён</small>@endif
-@if($who?->passport==='approved')<b class="chip green">Личность подтверждена</b>@endif
 @if($who?->license==='approved')<b class="chip">Права проверены</b>@endif
 @if($who?->verified_email && $who->verified_email===$traveller->email)<b class="chip">Почта подтверждена</b>@endif
 </div>

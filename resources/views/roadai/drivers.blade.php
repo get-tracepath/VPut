@@ -8,7 +8,9 @@
 <label>Куда<input name="to" maxlength="100" placeholder="Куда" value="{{ old('to',$filters['to']??'') }}"></label>
 <label>Дата выезда<input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date',$filters['date']??'') }}"></label>
 <label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="Мест" value="{{ old('seats',$filters['seats']??'') }}"></label>
-<button>Найти поездку</button>
+<label>Сортировка<select name="sort">
+@foreach(['time'=>'По времени','price'=>'Сначала дешевле','rating'=>'По рейтингу'] as $mode=>$text)<option value="{{ $mode }}" @selected(($filters['sort']??'time')===$mode)>{{ $text }}</option>@endforeach
+</select></label><button>Найти</button>
 </form>
 </section>
 

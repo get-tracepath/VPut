@@ -1,10 +1,15 @@
-@extends('roadai.layouts.entry')
+@extends('roadai.layouts.app')
 @section('title','Вход администратора')
-@section('intro','Используйте почту и пароль аккаунта с правами администратора.')
-@section('fields')
-<form class="entryForm" action="{{ route('staff.auth') }}" method="post">@csrf
-<label>Электронная почта<input type="email" name="email" value="{{ is_string(old('email'))?old('email'):'' }}" required maxlength="200" autocomplete="username"></label>
-<label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
-<button type="submit">Войти в управление</button></form>
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/entry.js') }}"></script>@endpush
+@section('content')
+<section class="staffGate card stack">
+<div class="guardIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/></svg></div>
+<div><small>ROADAI · УПРАВЛЕНИЕ</small><h1>Вход в админ-панель</h1><p>Используйте учётную запись администратора.</p></div>
+<form method="post" class="entryForm stack" action="{{ route('staff.auth') }}">@csrf
+<label>Почта администратора<input type="email" name="email" required maxlength="200" value="{{ is_string(old('email'))?old('email'):'' }}" placeholder="name@example.ru" autocomplete="username"></label>
+<div class="entryField"><label for="staffSecret">Пароль</label><div><input id="staffSecret" type="password" name="password" placeholder="Введите пароль" required maxlength="256" autocomplete="current-password">
+<button type="button" class="eye" aria-controls="staffSecret" aria-label="Показать пароль" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div></div>
+<button type="submit">Войти в управление →</button></form>
+<a href="{{ route('ra.login') }}">Вход для путешественников</a>
+</section>
 @endsection
-@section('switch')<a href="{{ route('ra.login') }}">Вход для путешественников</a>@endsection

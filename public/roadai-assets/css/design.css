@@ -1,0 +1,74 @@
+:root {
+ --blue:#066b51; --deep:#0c2b24; --ink:#132a24; --muted:#4a635c;
+ --fog:#f4f8f6; --line:#dce8e3; --mint:#e4f2ed; --faint:#eef6f3;
+ --radius:22px; --control:12px; --shadow:0 6px 24px #102e2206;
+}
+.club [hidden]{display:none!important}
+body.club{background:var(--fog)}
+.club .wrap,body.club[data-page="ra.plan"] .wrap{width:min(1280px,95vw)}
+.club .bar{background:white;border-radius:22px;box-shadow:0 4px 20px #163c3010}
+.club .bar .logo{background:var(--blue);border-radius:13px}
+.club .card{border-radius:var(--radius)}
+.club h1{letter-spacing:-.043em}
+.club .front .opening{gap:clamp(22px,4vw,70px);align-items:center;grid-template-columns:46fr 54fr}
+.club .origin .overline,.staffGate small{display:inline-block;background:var(--mint);color:var(--blue);border-radius:30px;font-weight:700;font-size:12px;padding:7px 13px}
+.club .origin h1{font-size:clamp(40px,5vw,72px);line-height:1.04;margin:16px 0}
+.club .originActions{margin-top:14px;font-size:14px}
+.club .origin .dateField{margin:12px 0}
+.club .origin #departure>button{width:100%;padding:15px}
+.club #routeDemo figcaption{font-size:12px}
+.club .finder{display:grid;grid-template-columns:repeat(2,minmax(0,1.15fr)) 1fr .9fr 1.15fr auto;align-items:end;gap:12px}
+.club .finder>*{min-width:0}
+.club .finder :is(select,input,button){min-height:48px;width:100%}
+.club .filtersHead h1{margin-top:9px}
+.club .ride{border:var(--stroke);border-radius:22px;box-shadow:var(--shadow)}
+.club .planHeading h1{font-size:clamp(26px,3vw,40px);margin-bottom:4px}
+#planner>.columns{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:20px}
+#planner .columns>aside{min-width:0;gap:18px}
+#planner .hero{background:linear-gradient(115deg,#0c3028,#105740);color:#fff;padding:22px;border:none}
+#planner .hero .tile{background:#ffffff12;border:1px solid #ffffff20;color:white;padding:13px}
+#planner .hero .blue{background:#c9f4d8;color:#0c3028}
+#planner .hero :is(small,strong,#direction){color:inherit}
+#planner .hero small{opacity:.86;font-size:12px}
+#planner #direction{font-size:23px;margin:12px 0 3px}
+#planner .hero .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#planner .hero hr{border-color:#ffffff30;margin:16px 0}
+#planner .hero .totals{flex-wrap:wrap;flex:1 1 300px}
+#planner .hero .totals .tile{flex:1;min-width:125px}
+#planner .hero .totals strong{font-size:24px}
+.club .itinerary{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start;gap:22px}
+.club .itinerary .bookingCost{position:sticky;top:106px}
+.club .staffGate{width:min(100%,440px);margin:clamp(22px,8vh,96px) auto;padding:clamp(22px,4vw,38px);text-align:center;gap:23px;box-shadow:0 20px 60px #0e412e10}
+.club .staffGate h1{margin:14px 0 6px;font-size:28px}
+.club .staffGate .guardIcon{align-self:center;justify-self:center;display:grid;place-items:center;margin:auto;width:64px;height:64px;background:var(--deep);color:#a7f2c8;border-radius:21px}
+.guardIcon svg{width:36px}
+.staffGate .entryForm{text-align:left}
+.staffGate .entryField>div{position:relative}
+.staffGate #staffSecret{padding-right:52px}
+.club .staffGate .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:10px;background:transparent;color:var(--muted);display:flex}
+.staffGate .eye svg{width:21px}
+.staffGate .eye:not(.revealed) .slash{display:none}
+.club .staffGate [type=submit]{padding:15px;background:var(--deep)}
+.club .staff>nav a[aria-current]{background:var(--blue);color:white}
+.staff>[id]{scroll-margin-top:106px}
+.threadDock{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2.4fr);gap:18px;align-items:start}
+.threadDock aside{padding:18px;overflow:auto;max-height:76vh}
+.threadDock .mailRow[aria-current]{background:var(--mint);border-radius:15px}
+.threadDock #thread{width:100%;margin:0}
+@media(max-width:1060px){
+.club .finder{grid-template-columns:repeat(3,minmax(0,1fr))}
+#planner>.columns{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+}
+@media(max-width:880px){
+.club .front .opening,#planner>.columns,.club .itinerary,.threadDock{grid-template-columns:minmax(0,1fr)}
+.threadDock aside{display:none}
+.club .itinerary .bookingCost{position:static}
+}
+@media(max-width:580px){
+.club .finder{grid-template-columns:repeat(2,minmax(0,1fr))}
+.club .finder label:nth-child(5),.club .finder button{grid-column:1/-1}
+.club .finder label{font-size:12px}
+#planner .hero{padding:16px}
+#planner .metrics .icon{display:none}
+.club .bar{border-radius:16px}
+}

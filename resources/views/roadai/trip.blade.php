@@ -1,11 +1,17 @@
 @extends('roadai.layouts.app')
 @section('title','Поездка')
 @section('content')
+<a href="{{ route('ra.drivers') }}">← Назад к списку поездок</a>
+<div class="itinerary"><div class="stack">
 @include('roadai.parts.estimate')
+@include('roadai.parts.rules')
+</div>
 <section class="card stack side" id="crew">
 <div class="row spread flow"><h2>{{ $trip->owner->name }} · {{ ['open'=>'Опубликовано','private'=>'Личная поездка','closed'=>'Набор закрыт'][$trip->status] }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
-@include('roadai.parts.rules')
+@if(!$own && $trip->status==='open' && !$me)
+<div class="bookingCost"><small>С человека при вашем участии</small><h2>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽</h2>Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</div>
+@endif
 @include('roadai.parts.sos')
 @if(!$own)
 @include('roadai.parts.person',['traveller'=>$trip->owner])
@@ -56,4 +62,5 @@
 @endforeach
 @endif
 </section>
+</div>
 @endsection

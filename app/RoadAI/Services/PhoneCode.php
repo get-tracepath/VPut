@@ -4,7 +4,6 @@ namespace App\RoadAI\Services;
 
 use App\RoadAI\Models\Identity;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -51,16 +50,16 @@ class PhoneCode
                 }
                 chmod($file, 0600);
             } elseif ($driver === 'smsru' && filled(config('roadclub.sms_key'))) {
-                $number = substr($phone, 1);
-                $data = Http::asForm()->timeout(12)->connectTimeout(5)->post('https://sms.ru/sms/send', ['api_id' => config('roadclub.sms_key'), 'to' => $number, 'msg' => "RoadAI. Код $otp на 5 минут. Никому не сообщайте.", 'json' => 1])->throw()->json();
-                if (($data['sms'][$number]['status'] ?? null) !== 'OK') {
-                    throw new \RuntimeException;
-                }
+                SmsRu::send($phone, $otp);
             } else {
                 throw new \RuntimeException;
             }
         } catch (\Throwable $e) {
-            logger()->warning('RoadAI SMS', ['type' => $e::class]);
+            logger()->warning('RoadAI SMS', ['type' => $e::class, 'code' => (int) $e->getCode()]);
+            if (app()->environment('local') && $driver === 'smsru') {
+                $why = $e::class === \RuntimeException::class && str_starts_with($e->getMessage(), 'SMS.RU') ? $e->getMessage() : 'Проверьте ключ и драйвер через sail artisan roadai:sms.';
+                throw ValidationException::withMessages(['phone' => $why]);
+            }
             throw ValidationException::withMessages(['phone' => 'SMS не отправлено. Проверьте настройку провайдера или повторите позже.']);
         }
         Cache::put('otp:'.$seed, ['hash' => self::key($seed.$otp), 'until' => time() + 300, 'tries' => 5], 300);
@@ -93,6 +92,6 @@ class PhoneCode
 
     public static function bind(int $user, string $phone)
     {
-        Identity::updateOrCreate(['user_id' => $user],['phone_key' => self::key($phone), 'phone' => $phone, 'verified_at' => now()]);
+        Identity::updateOrCreate(['user_id' => $user], ['phone_key' => self::key($phone), 'phone' => $phone, 'verified_at' => now()]);
     }
 }

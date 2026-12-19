@@ -3,7 +3,7 @@
 @section('content')
 <div class="staff stack">
 <div class="row spread flow"><h1>Управление RoadAI</h1><form action="{{ route('staff.logout') }}" method="post">@csrf<button class="soft">Выйти</button></form></div>
-<nav class="row flow">@foreach(['signals'=>'SOS','members'=>'Люди','journeys'=>'Поездки','checks'=>'Жалобы и документы','reviews'=>'Отзывы'] as $id=>$text)<a class="btn soft" href="#{{ $id }}">{{ $text }}</a>@endforeach</nav>
+
 <div class="stats">@foreach($stats as $label=>$n)<div @class(['card','urgent'=>$label==='Открытые SOS' && $n])><small>{{ $label }}</small><h2>{{ $n }}</h2></div>@endforeach</div>
 <div class="charts"><section class="card stack"><div class="row spread flow"><h2>Регистрации</h2><small>За последние 30 дней</small></div>
 <div class="bars">@foreach($series as $day=>$n)<div tabindex="0" aria-label="{{ $day }} · {{ $n }}"><span style="height:{{ max(3,round(100*$n/max(1,$series->max()))) }}%"></span><b>{{ substr($day,8) }}.{{ substr($day,5,2) }} · {{ $n }}</b></div>@endforeach</div>
@@ -13,6 +13,7 @@
 <div><div class="row spread"><span>{{ $label }}</span><strong>{{ $requests[$state]??0 }}</strong></div>
 <progress aria-label="{{ $label }}" value="{{ $requests[$state]??0 }}" max="{{ max(1,$requests->sum()) }}"></progress></div>
 @endforeach</section></div>
+<nav class="row flow">@foreach(['signals'=>'SOS','members'=>'Люди','journeys'=>'Поездки','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)<a class="btn soft" href="#{{ $id }}">{{ $text }}</a>@endforeach</nav>
 <section class="card stack" id="signals"><h2>Сигналы SOS</h2>
 <div class="tableWrap"><table><thead><tr><th>Отправитель</th><th>Время сервера</th><th>Поездка</th><th>Статус</th></tr></thead><tbody>
 @forelse($alerts as $alert)

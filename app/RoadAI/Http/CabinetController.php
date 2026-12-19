@@ -18,7 +18,7 @@ final class CabinetController
         if ($r->user()->name !== $data['name']) {
             DB::transaction(function () use ($r, $data) {
                 $r->user()->update($data);
-                Identity::mine()->update(['passport' => 'none', 'license' => 'none']);
+                Identity::mine()->update(['license' => 'none']);
             });
         }
 

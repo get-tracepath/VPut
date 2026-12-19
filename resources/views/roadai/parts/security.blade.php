@@ -1,6 +1,6 @@
 <section class="card stack" id="security">
-<div class="row spread flow"><h2>Верификация и безопасность</h2><button class="soft" data-open="settings">Имя и пароль</button></div>
-<p>Статус доверия · {{ $identity->passport==='approved'?'Личность подтверждена':($identity->verified_at?'Телефон подтверждён':'Ожидает проверки') }}</p>
+<div class="row spread flow"><h2>Верификация и безопасность</h2><button class="soft" data-open="settings">Сменить пароль</button></div>
+<p>Статус доверия · {{ ($identity->verified_at?'Телефон подтверждён':'Ожидает проверки') }}</p>
 <div class="duo">
 <div class="tile stack"><h3>Телефон</h3>
 @if($identity->verified_at)<strong>Подтверждён · ••• {{ substr($identity->phone,-4) }}</strong>
@@ -13,8 +13,8 @@
 @else<form method="post" action="{{ route('ra.email') }}">@csrf<button>Отправить ссылку</button></form>@endif
 </div>
 </div>
-<p>Документы проверяет администратор при личной встрече. Не присылайте сканы в чат. Изменение имени, фото, пола или даты рождения сбросит статус документов.</p>
-@foreach(['passport'=>'Паспорт','license'=>'Водительское удостоверение'] as $kind=>$label)
+<p>Водительское удостоверение проверяет администратор при личной встрече. Не присылайте сканы в чат. Изменение имени, фото, пола или даты рождения сбросит статус проверки прав.</p>
+@foreach(['license'=>'Водительское удостоверение'] as $kind=>$label)
 <form class="row spread flow" method="post" action="{{ route('ra.document') }}">@csrf
 <strong>{{ $label }}</strong><span>{{ ['none'=>'Нет проверки','pending'=>'На проверке','approved'=>'Подтверждено','rejected'=>'Отклонено'][$identity->$kind] }}</span>
 @if(in_array($identity->$kind,['none','rejected']))<button class="soft" name="kind" value="{{ $kind }}">Запросить проверку</button>@endif

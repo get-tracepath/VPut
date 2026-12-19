@@ -1,8 +1,66 @@
 <?php
 
+use App\RoadAI\Services\SmsRu;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('roadai:sms {--setup : Записать проверенный API ID в локальный .env}', function () {
+    $setup = $this->option('setup');
+    if ($setup && ! app()->environment('local')) {
+        $this->error('Настройка разрешена только в локальном окружении.');
+
+        return 1;
+    }
+    $key = (string) config('roadclub.sms_key');
+    if ($setup) {
+        $file = app()->environmentFilePath();
+        if (is_link($file) || ! is_file($file) || ! is_writable($file)) {
+            $this->error('Проверьте права на локальный .env.');
+
+            return 1;
+        }
+        $env = file_get_contents($file);
+        $key = trim((string) $this->secret('API ID из личного кабинета SMS.RU'.($key !== '' ? ' (Enter — использовать текущий)' : ''), false)) ?: $key;
+    } else {
+        $this->line('Драйвер · '.config('roadclub.sms'));
+        if (config('roadclub.sms') !== 'smsru') {
+            $this->warn('Файловый режим не отправляет SMS. Запустите roadai:sms --setup.');
+
+            return 1;
+        }
+    }
+    try {
+        if ($setup) {
+            $updated = SmsRu::settings($env, $key);
+        }
+        $balance = SmsRu::balance($key);
+        $this->info('API ID принят. Баланс · '.$balance.'. Сообщения не отправлялись.');
+        if ($balance <= 0) {
+            $this->warn('Для платных отправок пополните баланс.');
+        }
+        if ($setup) {
+            $tmp = tempnam(dirname($file), '.sms-');
+            try {
+                if (! $tmp || ! chmod($tmp, 0600) || file_put_contents($tmp, $updated, LOCK_EX) !== strlen($updated) || file_get_contents($file) !== $env || ! rename($tmp, $file)) {
+                    throw new RuntimeException('Не удалось обновить .env. Проверьте доступ и повторите.');
+                }
+            } finally {
+                if ($tmp && file_exists($tmp)) {
+                    unlink($tmp);
+                }
+            }
+            $this->call('config:clear');
+            $this->info('Настройки сохранены. Проверьте драйвер командой sail artisan roadai:sms.');
+        }
+    } catch (RuntimeException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Проверить подключение к SMS.RU без отправки кода');

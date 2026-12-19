@@ -6,6 +6,7 @@ use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
 use App\RoadAI\Models\Identity;
+use App\RoadAI\Services\PersonName;
 use App\RoadAI\Services\PhoneCode;
 use App\RoadAI\Services\Photo;
 use App\RoadAI\Services\TripEvents;
@@ -82,6 +83,11 @@ class TrustController
     public function edit(Request $r)
     {
         $d = $r->validate(['birthday' => 'nullable|date_format:Y-m-d|before:today|after:1900-01-01', 'gender' => 'nullable|in:Мужской,Женский', 'bio' => 'nullable|string|max:350', 'picture' => Photo::RULE, 'remove_photo' => 'sometimes|boolean']);
+        $name = null;
+        if ($r->hasAny(['name', 'surname'])) {
+            $rules = PersonName::rules();
+            $name = PersonName::join($r->validate(['name' => $rules, 'surname' => $rules], PersonName::messages()));
+        }
         $i = Identity::mine();
         $old = $i->photo;
         if ($r->hasFile('picture')) {
@@ -92,10 +98,14 @@ class TrustController
         }
         $i->fill(['birthday' => $d['birthday'] ?? null, 'gender' => $d['gender'] ?? null]);
         if ($i->isDirty(['birthday', 'gender', 'photo'])) {
-            $i->passport = $i->license = 'none';
+            $i->license = 'none';
         }
         try {
-            DB::transaction(function () use ($i, $r, $d) {
+            DB::transaction(function () use ($i, $r, $d, $name) {
+                if ($name !== null && $r->user()->name !== $name) {
+                    $r->user()->update(['name' => $name]);
+                    $i->license = 'none';
+                }
                 $i->saveOrFail();
                 $r->attributes->get('raProfile')->update(['bio' => $d['bio'] ?? null]);
             });
@@ -165,10 +175,10 @@ class TrustController
     public function document(Request $r)
     {
         Identity::requirePhone();
-        $kind = $r->validate(['kind' => 'required|in:passport,license'])['kind'];
+        $kind = $r->validate(['kind' => 'required|in:license'])['kind'];
         $i = Identity::mine();
         if (! $i->birthday || ! $i->photo) {
-            return $this->account('Сначала заполните дату рождения и добавьте фото.');
+            return $this->account('Для проверки прав нужны дата рождения и фото.');
         }
         Identity::whereKey(auth()->id())->whereIn($kind, ['none', 'rejected'])->update([$kind => 'pending']);
 
@@ -177,7 +187,7 @@ class TrustController
 
     public function moderate(Request $r)
     {
-        $d = $r->validate(['id' => 'required|integer', 'kind' => 'required|in:passport,license,report', 'decision' => 'required|in:approved,rejected,resolved']);
+        $d = $r->validate(['id' => 'required|integer', 'kind' => 'required|in:license,report', 'decision' => 'required|in:approved,rejected,resolved']);
         if ($d['kind'] === 'report') {
             abort_unless($d['decision'] === 'resolved', 422);
             DB::table('ra_reports')->where('id', $d['id'])->update(['resolved_at' => now()]);

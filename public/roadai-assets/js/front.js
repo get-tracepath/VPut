@@ -14,6 +14,11 @@ for (const i of [a, b]) {
     b.setCustomValidity("");
   };
 }
+let ownRoute=false;
+for(const link of document.querySelectorAll('[data-own]'))link.onclick=e=>{
+ if(!a.value&&!b.value)return;
+ e.preventDefault();ownRoute=true;$("#departure").requestSubmit();ownRoute=false;
+};
 $("#departure").onsubmit = (e) => {
   e.preventDefault();
   for (const i of [a, b]) {
@@ -33,11 +38,18 @@ $("#departure").onsubmit = (e) => {
     b.reportValidity();
     return;
   }
+  const date=$("#startDate").value;
+  if(!ownRoute){
+    const link=new URL(e.target.action);
+    link.searchParams.set("from",a.value); link.searchParams.set("to",b.value);
+    if(date)link.searchParams.set("date",date);
+    location.assign(link);return;
+  }
   sessionStorage.setItem(
     "atlas.start",
-    JSON.stringify([a.value, b.value, Date.now() + 1800000]),
+    JSON.stringify([a.value, b.value, Date.now() + 1800000,date]),
   );
-  location.assign(e.target.action);
+  location.assign(e.target.dataset.plan);
 };
 function split() {
   const inputs = [...document.querySelectorAll(".fuelDemo input")];

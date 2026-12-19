@@ -2,6 +2,7 @@
 
 namespace App\RoadAI\Http;
 
+use App\Models\Review;
 use App\Models\Trip;
 use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripEvents;
@@ -26,7 +27,7 @@ class RidesController
                 $fail('Укажите другой город назначения.');
             }
         }],
-            'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12'],
+            'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
         $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
             ->where('status', 'open')->whereDate('departure', '>=', today())
@@ -51,6 +52,13 @@ class RidesController
                         ->orWhereRaw("name LIKE ? ESCAPE '!'", [mb_convert_case($pattern, MB_CASE_TITLE)]);
                 });
             });
+        }
+        if (($filters['sort'] ?? null) === 'rating') {
+            $query->orderByDesc(Review::selectRaw('coalesce(avg(rating),0)')->whereColumn('target_id', 'ra_trips.user_id'));
+        } elseif (($filters['sort'] ?? null) === 'price') {
+            // The same per-seat estimate as the cards, including already accepted passengers.
+            $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+            $query->orderByRaw("(select (round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) * 1.0 / $people + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)", [auth()->id()]);
         }
         $trips = $query->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12)->withQueryString();
 

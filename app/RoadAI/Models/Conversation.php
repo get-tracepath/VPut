@@ -38,4 +38,13 @@ class Conversation extends Member
     {
         return $this->user_id == auth()->id() ? $this->trip->owner : $this->user;
     }
+
+    public static function sidebar()
+    {
+        return static::visible()->with(['trip.points', 'trip.owner:id,name', 'user:id,name'])
+            ->where(fn ($q) => $q->whereIn('status', ['pending', 'accepted'])->orWhereHas('messages'))
+            ->withCount(['messages as unread' => fn ($q) => $q->mine()->whereNull('read_at')])
+            ->withMax('messages', 'id')
+            ->orderByDesc('messages_max_id')->orderByDesc('id')->paginate(20);
+    }
 }

@@ -25,7 +25,7 @@ class ChatController
     {
         $chat = $this->conversation($thread);
 
-        return view('roadai.inbox.chat', compact('chat'));
+        return view('roadai.inbox.chat', ['chat' => $chat, 'threads' => Conversation::sidebar()]);
     }
 
     public function feed(Request $r, int $thread)

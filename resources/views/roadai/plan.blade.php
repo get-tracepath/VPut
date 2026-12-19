@@ -6,13 +6,14 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @php
 $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
-<div id="planner" data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
+<div class="row spread flow planHeading"><div><h1>Планировщик маршрута</h1><p>Маршрут, расходы и условия поездки за три шага</p></div><a class="btn soft" href="{{ route('ra.ai') }}">✦ Спросить ИИ</a></div>
+<div id="planner"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <form id="budget" class="stack">
 <nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}"><b>{{ $index+1 }}</b>{{ $text }}</button>@endforeach</nav>
 <div data-stage="0" class="stack">
 <section class="card stack">
-<div class="row spread flow"><h1>Маршрут</h1><a class="violet" href="{{ route('ra.ai') }}">✦ Спросить ИИ</a></div>
+<h2>Шаг 1 · Маршрут</h2>
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <div id="points" class="stack"></div>
 <small>Выберите город из <a href="https://www.geonames.org/">списка</a> или нажмите ◎ и укажите место на карте.</small>
@@ -22,7 +23,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
-<label>Дата выезда<input type="date" name="departure"  min="{{ today()->toDateString() }}" required></label>
+<div class="two"><label>Дата выезда<input type="date" name="departure" min="{{ today()->toDateString() }}" required></label>
+<label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
 <details id="manual"><summary>Стоимость дорог и ручной расчёт</summary><div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="0"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
@@ -30,7 +32,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 </div></details>
 </section>
 <button type="button" data-next>Далее · Авто и бюджет →</button></div>
-<div data-stage="1" class="stack"><section class="card stack"><h2>Автомобиль и топливо</h2>
+<div data-stage="1" class="stack"><section class="card stack"><h2>Шаг 2 · Авто и бюджет</h2>
 <label>Мои машины<select name="car_id" id="cars"><option value="">Ручной ввод</option>
 @foreach($cars as $car)<option value="{{ $car->id }}" data-fuel="{{ $car->fuel }}" data-rate="{{ $car->consumption }}">{{ $car->model }}</option>@endforeach
 </select></label>
@@ -51,19 +53,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 <button type="button" class="soft" data-step-to="1">← Авто и бюджет</button>
 <button id="save">Сохранить новую поездку</button>
 <small id="error" role="alert"></small></section>
-</div><section class="card hero">
-<div class="row spread flow">
-<div><b class="chip">Смета</b><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div>
-<div class="row totals"><div class="tile"><small>ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
-<div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
-</div>
-<hr><div class="metrics">
-@foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
-<div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
-@endforeach
-</div>
-</section>
-</form>
+</div></form>
 <aside class="stack">
 <section class="card mapcard">
 <div class="stack pad"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. На длинных маршрутах участки загружаются по очереди.</p></div>
@@ -84,6 +74,18 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 <small id="scan" role="status"></small>
 <small>Маршрут рассчитывается через {{ config('navigation.tomtom')?'TomTom или OSRM':'OSRM' }}. Поиск мест через Overpass · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Расстояние до дороги по прямой. Данные могут быть неполными.</small>
 </div></section>
+<section class="card hero">
+<div class="row spread flow">
+<div><b class="chip">Предварительный расчёт</b><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div>
+<div class="row totals"><div class="tile"><small>ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
+<div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
+</div>
+<hr><div class="metrics">
+@foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
+<div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
+@endforeach
+</div>
+</section>
 <section class="card stack"><h2>Хотите разделить расходы?</h2><p>Сохраните поездку, чтобы опубликовать её или поделиться сметой.</p><div class="row flow"><a class="btn dark" href="{{ route('ra.people') }}">Найти попутчиков</a><a href="{{ route('ra.account') }}">Мои поездки →</a></div></section>
 </aside>
 </div></div>
@@ -101,4 +103,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['k
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=staff1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=design') }}"></script>@endpush
