@@ -1,0 +1,114 @@
+<?php
+
+namespace App\RoadAI\Services;
+
+use Illuminate\Support\Facades\Http;
+
+class RoadNetwork
+{
+    public function route(array $points): array
+    {
+        return $this->options($points)[0];
+    }
+
+    public function options(array $points, bool $avoid = false): array
+    {
+        $live = filled(config('navigation.tomtom'));
+        if ($live) {
+            try {
+                $routes = $this->traffic($points, $avoid);
+                if ($routes) {
+                    return $routes;
+                }
+            } catch (\Throwable $e) {
+                logger()->warning('RoadAI routing', ['provider' => 'TomTom', 'error' => $e::class]);
+            }
+        }
+        if ($avoid) {
+            throw new \DomainException('Не удалось подтвердить объезд платных дорог. Измените точки или отключите фильтр.');
+        }
+        $coords = implode(';', array_map(fn ($p) => round($p['lon'], 6).','.round($p['lat'], 6), $points));
+        $url = rtrim(config('roadai.osrm'), '/').'/route/v1/driving/'.$coords;
+        $data = Http::timeout(18)->connectTimeout(6)->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
+        $list = [];
+        foreach (array_slice($data ?? [], 0, 4) as $r) {
+            $line = array_map(fn ($p) => [$p[1], $p[0]], $r['geometry']['coordinates'] ?? []);
+            $list[] = $this->pack($points, $line, $r['distance'] ?? 0, $r['duration'] ?? 0, 'OSRM', null, [], false, $live);
+        }
+        $list = $this->ordered($list);
+        if (! $list) {
+            throw new \RuntimeException('Route unavailable');
+        }
+
+        return $list;
+    }
+
+    private function ordered($list)
+    {
+        return collect($list)->filter()->unique(fn ($v) => hash('sha256', serialize($v['line'])))->sortBy('minutes')->take(3)->values()->all();
+    }
+
+    private function pack($points, $line, $meters, $seconds, $provider, $delay, $segments, $avoid, $fallback = false)
+    {
+        if (count($line) < 2 || $meters < 10 || $meters > 20000000 || $seconds <= 0) {
+            return null;
+        }
+        foreach ($line as $p) {
+            if (! is_numeric($p[0] ?? null) || ! is_numeric($p[1] ?? null) || abs($p[0]) > 90 || abs($p[1]) > 180) {
+                return null;
+            }
+        }
+        $borders = Frontiers::check($line);
+
+        return compact('points', 'line', 'provider', 'delay', 'segments', 'avoid', 'fallback', 'borders') + ['meters' => (int) round($meters), 'minutes' => (int) ceil($seconds / 60), 'asof' => now()->toIso8601String()];
+    }
+
+    private function traffic($points, $avoid)
+    {
+        $coords = implode(':', array_map(fn ($p) => round($p['lat'], 6).','.round($p['lon'], 6), $points));
+        $url = "https://api.tomtom.com/routing/1/calculateRoute/$coords/json?sectionType=traffic&sectionType=toll&sectionType=tollVignette&traffic=true&routeType=fastest&travelMode=car&maxAlternatives=2".($avoid ? '&avoid=tollRoads' : '').'&key='.rawurlencode(config('navigation.tomtom'));
+        $rows = Http::connectTimeout(5)->timeout(16)->get($url)->throw()->json('routes');
+        $list = [];
+        foreach (array_slice($rows ?? [], 0, 3) as $row) {
+            $s = $row['summary'];
+            $line = [];
+            foreach ($row['legs'] as $leg) {
+                foreach ($leg['points'] as $i => $p) {
+                    $xy = [$p['latitude'], $p['longitude']];
+                    if (! $i && $line && end($line) == $xy) {
+                        continue;
+                    }
+                    $line[] = $xy;
+                }
+            }
+            $distance = [0];
+            for ($i = 1; $i < count($line); $i++) {
+                [$a,$b] = $line[$i - 1];
+                [$x,$y] = $line[$i];
+                $distance[] = $distance[$i - 1] + 111.195 * hypot($x - $a, ($y - $b) * cos(deg2rad(($a + $x) / 2)));
+            }
+            $segments = [];
+            $paid = false;
+            foreach ($row['sections'] ?? [] as $section) {
+                $type = $section['sectionType'] ?? '';
+                if (! in_array($type, ['TRAFFIC', 'TOLL', 'TOLL_ROAD', 'TOLL_VIGNETTE'], true)) {
+                    continue;
+                }
+                $traffic = $type === 'TRAFFIC';
+                $paid = $paid || ! $traffic;
+                $start = $section['startPointIndex'] ?? -1;
+                $end = $section['endPointIndex'] ?? -1;
+                if (! isset($distance[$start],$distance[$end]) || $end < $start) {
+                    continue 2;
+                }
+                $segments[] = ['type' => $traffic ? 'traffic' : ($type === 'TOLL_VIGNETTE' ? 'vignette' : 'toll'), 'start' => $start, 'end' => $end, 'from' => round($distance[$start], 1), 'to' => round($distance[$end], 1), 'delay' => ceil(($section['delayInSeconds'] ?? 0) / 60)];
+            }
+            if ($avoid && $paid) {
+                continue;
+            }
+            $list[] = $this->pack($points, $line, $s['lengthInMeters'], $s['travelTimeInSeconds'], 'TomTom', isset($s['trafficDelayInSeconds']) ? (int) ceil($s['trafficDelayInSeconds'] / 60) : null, $segments, $avoid);
+        }
+
+        return $this->ordered($list);
+    }
+}

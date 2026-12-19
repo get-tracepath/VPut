@@ -1,0 +1,110 @@
+<?php
+
+namespace App\RoadAI\Http;
+
+use App\RoadAI\Services\CityPair;
+use App\RoadAI\Services\Gemini;
+use App\RoadAI\Services\TripWeather;
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Request;
+
+class AssistantController
+{
+    private function key(): string
+    {
+        return 'roadchat.'.auth()->id();
+    }
+
+    public function index(Request $r)
+    {
+        return view('roadai.ai', ['history' => $r->session()->get($this->key(), [])]);
+    }
+
+    public function clear(Request $r)
+    {
+        $r->session()->forget($this->key());
+
+        return to_route('ra.ai');
+    }
+
+    public function ask(Request $r, Gemini $gemini, TripWeather $weather)
+    {
+        $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
+        $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging']);
+        $history = $r->session()->get($this->key(), []);
+        $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180', 'weather' => 'sometimes|boolean']);
+        $ctx = compact('prompt', 'profile', 'history');
+        if ($r->boolean('weather') && (CityPair::read($prompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $prompt))) {
+            $ctx += $weather->context($d, (string) $profile['city'], $prompt);
+        }
+        $answer = $this->reply($gemini, $ctx);
+        if (isset($ctx['weather'])) {
+            if (isset($answer['failure']) && array_key_exists('Красная Поляна', $ctx['weather'])) {
+                $sochi = $ctx['weather']['Сочи'];
+                $hill = $ctx['weather']['Красная Поляна'];
+                $advice = $sochi && $hill && $sochi['temp'] > $hill['temp'] ? 'Сейчас в Сочи теплее, чем в Красной Поляне. Можно остановиться у моря и съездить в горы днём.' : 'Сравните горный маршрут в Красной Поляне с прогулкой по побережью Сочи.';
+                $answer['answer'] = 'Подсказка RoadAI · Gemini недоступен. Сейчас '.$ctx['season'].'. '.$advice.' В горах погода меняется с высотой. Перед выездом проверьте условия на перевалах.';
+                if ($ctx['origin']) {
+                    $answer['points'] = [$ctx['origin'], ['name' => 'Красная Поляна', 'lat' => 43.68, 'lon' => 40.20]];
+                }
+            }
+            $answer = $weather->enrich($answer, $ctx);
+        }
+        if (isset($answer['failure'])) {
+            return $answer;
+        }
+        $history[] = ['question' => $prompt, 'answer' => $answer['answer']];
+        $r->session()->put($this->key(), array_slice($history, -4));
+
+        return $answer;
+    }
+
+    private function reply(Gemini $gemini, array $ctx): array
+    {
+        $simple = fn ($answer) => ['answer' => $answer, 'points' => [], 'source' => 'RoadAI'];
+        $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($ctx['prompt'])));
+        if (preg_match('/^(?:(?:привет(?:ик)?|здравствуй(?:те)?|доброе утро|добрый (?:день|вечер)|хай|hello|hi|ку|салют)(?: road[аa]i)? ?)?(?:как (?:у тебя )?дела|как ты|как настроение)?$/u', $line) && $line !== '') {
+            return $simple(str_contains($line, 'как') ? 'Привет! Всё хорошо, спасибо. Как у тебя дела?' : 'Привет! Чем могу помочь?');
+        }
+        if (preg_match('/^(спасибо( большое)?|благодарю|спс)$/u', $line)) {
+            return $simple('Пожалуйста! Если появятся вопросы, я здесь.');
+        }
+        if (preg_match('/^(что ты умеешь|помощь|что умеешь|кто ты)$/u', $line)) {
+            return $simple('Я помощник RoadAI. Могу подсказать, как разделить расходы, найти водителя и выбрать остановки. Для маршрута напиши, откуда и куда хочешь поехать.');
+        }
+        if ($points = CityPair::read($ctx['prompt'])) {
+            return ['answer' => 'Оба города есть в справочнике. Открой маршрут, чтобы рассчитать время и выбрать остановки.', 'points' => $points, 'source' => 'RoadAI'];
+        }
+        $failure = 'config';
+        $reason = 'ИИ пока не подключён.';
+        if (filled(config('roadai.key'))) {
+            try {
+                return $gemini->generate($ctx) + ['source' => 'Gemini'];
+            } catch (\Throwable $e) {
+                $code = $e instanceof RequestException ? $e->response->status() : 0;
+                $errno = $e->getPrevious() instanceof ConnectException ? ($e->getPrevious()->getHandlerContext()['errno'] ?? null) : null;
+                logger()->warning('RoadAI Gemini', ['http' => $code, 'exception' => $e::class, 'curl' => $errno]);
+                $failure = $code ? 'http_'.$code : ($e instanceof ConnectionException ? 'network' : 'format');
+                $reason = match ($code) {
+                    500,502,503,504 => 'Gemini временно недоступен. Повтори запрос через минуту.',
+                    0 => $failure === 'network' ? match ($errno) {
+                        6 => 'Не удалось найти сервер Gemini через DNS.',7 => 'Не удалось подключиться к Gemini.',28 => 'Gemini не ответил вовремя.',35,60 => 'Ошибка защищённого соединения с Gemini.',default => 'Нет связи с Gemini.'
+                    } : 'Gemini не вернул подходящий текст ответа.',
+                    429 => 'Лимит запросов к ИИ исчерпан. Попробуй позже.',
+                    400,401,403,404 => 'Сервис ИИ не принял запрос. Администратору нужно проверить доступ и модель.',
+                    default => 'Сейчас не удалось получить ответ от ИИ. Попробуй позже.',
+                };
+            }
+        }
+        if (preg_match('/как .*водител|как .*попутчик/u', $line)) {
+            return $simple('Если едешь пассажиром, открой «Найти поездку», задай направление и дату, затем отправь заявку. Если за рулём ты, опубликуй сохранённую поездку в разделе «Заявки».');
+        }
+        if (preg_match('/как .*расход|как .*бюджет|как .*бензин/u', $line)) {
+            return $simple('Открой «Создать поездку». Стоимость топлива равна километрам пути × расходу на 100 км × цене литра / 100 с поправкой на коэффициент. После подтверждения попутчика доли пересчитаются.');
+        }
+
+        return $simple($reason.' Для самостоятельного планирования открой «Создать поездку».') + compact('failure');
+    }
+}

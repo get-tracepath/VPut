@@ -1,0 +1,57 @@
+<?php
+
+use App\RoadAI\Http\Access;
+use App\RoadAI\Http\AccountController;
+use App\RoadAI\Http\AdminController;
+use App\RoadAI\Http\AssistantController;
+use App\RoadAI\Http\CabinetController;
+use App\RoadAI\Http\CommunityController;
+use App\RoadAI\Http\DirectoryController;
+use App\RoadAI\Http\MapController;
+use App\RoadAI\Http\Privacy;
+use App\RoadAI\Http\RidesController;
+use App\RoadAI\Http\TripController;
+use App\RoadAI\Http\VehicleController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function () {
+    require __DIR__.'/roadclub.php';
+    Route::get('shared/{token}', [TripController::class, 'shared'])->middleware('throttle:60,1,ra-shared')->name('shared');
+    if (config('roadai.auth')) {
+        require __DIR__.'/roadai-auth.php';
+    }
+    Route::middleware(Access::class)->group(function () {
+        require __DIR__.'/roadai-inbox.php';
+        Route::get('vehicles', VehicleController::class)->middleware('throttle:60,1,ra-catalog')->name('vehicles');
+        Route::get('/', [TripController::class, 'index'])->name('plan');
+        Route::get('account', [AccountController::class, 'account'])->name('account');
+        Route::post('profile', [AccountController::class, 'profile'])->middleware('throttle:12,1,ra-profile')->name('profile');
+        Route::post('cars', [AccountController::class, 'car'])->middleware('throttle:12,1,ra-car')->name('car');
+        Route::delete('cars/{car}', [AccountController::class, 'remove'])->name('remove');
+        Route::get('ai', [AssistantController::class, 'index'])->name('ai');
+        Route::post('ai', [AssistantController::class, 'ask'])->middleware('throttle:12,1,ra-ai');
+        Route::post('directory', DirectoryController::class)->middleware('throttle:10,1,ra-directory')->name('directory');
+        Route::post('nearby', [MapController::class, 'nearby'])->middleware('throttle:20,1,ra-nearby')->name('nearby');
+        Route::get('cars/{car}/image', [AccountController::class, 'image'])->name('carimage');
+        Route::post('cars/{car}/style', [AccountController::class, 'style'])->name('carstyle');
+        Route::post('path', [MapController::class, 'path'])->middleware('throttle:10,1,ra-path')->name('path');
+        Route::post('places', [MapController::class, 'places'])->middleware('throttle:30,1,ra-places')->name('places');
+        Route::post('trips', [TripController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('trips/{trip}', [TripController::class, 'show'])->name('show');
+        Route::post('trips/{trip}/share', [TripController::class, 'share'])->middleware('throttle:10,1,ra-share')->name('share');
+        Route::get('people', [RidesController::class, 'people'])->name('people');
+        Route::get('drivers', [RidesController::class, 'drivers'])->name('drivers');
+        Route::post('trips/{trip}/withdraw', [RidesController::class, 'withdraw'])->middleware('throttle:10,1,ra-withdraw')->name('withdraw');
+        Route::post('account/name', [CabinetController::class, 'name'])->middleware('throttle:6,1,ra-name')->name('name');
+        Route::post('account/password', [CabinetController::class, 'password'])->middleware('throttle:5,1,ra-password')->name('password');
+        Route::post('ai/clear', [AssistantController::class, 'clear'])->middleware('throttle:10,1,ra-clear')->name('clear');
+        foreach (['publish', 'join', 'decide', 'review', 'close'] as $action) {
+            Route::post('trips/{trip}/'.$action, [CommunityController::class, $action])->middleware('throttle:20,1')->name($action);
+        }
+        Route::middleware(Access::class.':admin')->group(function () {
+            Route::get('admin', [AdminController::class, 'index'])->name('admin');
+            Route::post('admin/{profile}', [AdminController::class, 'role'])->middleware('throttle:6,1,ra-role')->name('role');
+            Route::delete('admin/reviews/{review}', [AdminController::class, 'delete'])->name('delete');
+        });
+    });
+});

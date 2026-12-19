@@ -1,0 +1,55 @@
+.inboxTools [hidden],.mailbox [hidden]{display:none!important}
+.mailButtons{gap:9px}
+.mailButton{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#f1f3f6;color:#242733}
+.mailButton:hover,.mailButton.selected{background:#e1f5ed;color:#087666}
+.mailButton svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.counter{background:#ef3159;color:#fff;font-size:12px;padding:2px 6px;border-radius:40px;margin-left:7px;line-height:1.35;font-weight:700}
+.mailButton .counter{position:absolute;right:-5px;top:-5px;border:2px solid white}
+.mailbox{max-width:850px;width:100%;margin:auto}
+.mailRow{display:flex;width:100%;text-align:left;color:#1d2129;align-items:center;justify-content:flex-start;gap:15px;border-radius:20px;padding:18px;margin-bottom:6px;background:#fff;font-weight:400}
+.mailRow.isNew{background:#e1f5ed}
+.mailRow:hover{background:#f0f3f7}
+.mailRow.isNew .avatar:after{content:'';position:absolute;right:-2px;bottom:0;background:#087666;border:2px solid white;border-radius:50%;width:10px;height:10px}
+.mailText{display:grid;gap:4px;flex:1;min-width:0}
+.mailText strong{font-size:17px}
+.mailText small,.mailRow time{font-size:13px;color:#58657a}
+.pill{color:#565960;padding:8px 14px;border-radius:25px;background:#f4f4f7;font-size:14px}
+.pill.on{background:#212228;color:white}
+.mailEmpty{text-align:center;padding:46px 8px}
+.mailEmpty a{margin-top:20px}
+.fresh,.chatLink{background:#e1f5ed;padding:10px 15px;border-radius:18px;font-size:14px}
+.requestRow{padding:10px;border-radius:20px}
+.requestRow:target{background:#e1f5ed;outline:2px solid #90c9ff;scroll-margin-top:72px}
+.conversation{padding:0;overflow:hidden}
+.threadTop{padding:20px 25px;background:linear-gradient(110deg,#f1f8ff,#faf4ff)}
+.threadTop .rideBack{margin-left:auto}
+.context{padding:14px 24px;border-bottom:1px solid #ebedf3}
+.context small{display:block;margin-top:3px}
+#threadScroll{height:clamp(260px,48dvh,620px);padding:20px;overflow:auto;overflow-anchor:none;background:#f7f8fb;overscroll-behavior:contain}
+#threadLog{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:80%;background:white;color:#1d2027;font-size:16px;box-shadow:0 2px 8px #101f3509;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;border-radius:20px 20px 20px 5px;padding:11px 16px}
+.msg.own{align-self:flex-end;background:#087666;color:white;border-radius:20px 20px 5px 20px}
+.msg time{display:block;margin-top:5px;font-size:11px;text-align:right;opacity:.81}
+#earlier,#jump{display:block;margin:10px auto}
+#blank,#archive{text-align:center;padding:22px}
+#chatNote:not(:empty){padding:12px 20px;color:#a31532}
+#writer{padding:15px 20px}
+#writer textarea{margin:0;resize:vertical;font-weight:400;height:60px;min-height:54px}
+#writer button{flex-shrink:0}
+@media(min-width:821px) and (max-width:1000px){.myAccount span{display:none}.bar{gap:6px}.mailButtons{gap:6px}}
+@media(max-width:550px){
+.bar .mailButton{width:34px;height:34px}
+.inboxTools,.mailButtons{gap:7px}
+.inboxTools .myAccount span{display:none}
+.bar:has(.landnav) .inboxTools:after{content:none}
+.mailRow{padding:13px 10px;gap:8px;flex-wrap:wrap}
+.mailRow time{font-size:11px}
+.mailText{flex-basis:60%}
+.mailRow .avatar{width:34px;height:34px}
+.pill{font-size:13px;padding:7px 10px}
+.threadTop,.context,#writer{padding:14px}
+#writer button{padding:12px;font-size:13px}
+#threadScroll{height:42dvh;padding:14px}
+.msg{max-width:92%}
+}
+@media print{.mailbox,.inboxTools{display:none}}

@@ -1,0 +1,691 @@
+/* Shared Navigator surfaces, used by all Blade screens */
+:root {
+    --surface: #fff;
+    --faint: #f4f8f7;
+    --mint: #e1f5ed;
+    --deep: #143b39;
+    --danger: #a52740;
+    --radius: 20px;
+    --control: 13px;
+    --stroke: 1px solid var(--line);
+    --shadow: 0 6px 24px #0f332d04;
+}
+html {
+    background: var(--fog);
+    color: var(--ink);
+}
+body.club {
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        "Segoe UI",
+        sans-serif;
+    font-size: 15px;
+    line-height: 1.48;
+}
+.club .wrap {
+    width: min(1280px, 95vw);
+}
+.club[data-page="ra.plan"] .wrap {
+    width: min(1460px, 95vw);
+}
+.club main.wrap {
+    margin-top: 24px;
+}
+.club[data-page="ra.account"] main.wrap {
+    margin-top: 14px;
+}
+.club:is(
+        [data-page="ra.admin"],
+        [data-page="ra.people"],
+        [data-page="ra.person"]
+    )
+    main.wrap {
+    max-width: 1080px;
+}
+.club:is(
+        [data-page="ra.ai"],
+        [data-page="ra.show"],
+        [data-page="ra.shared"],
+        [data-page="ra.chat"],
+        [data-page="ra.chats"],
+        [data-page="ra.notifications"]
+    )
+    main.wrap {
+    max-width: 940px;
+}
+.club main :where(h1, h2, h3) {
+    text-wrap: balance;
+    letter-spacing: -0.03em;
+}
+.club .bar {
+    border: var(--stroke);
+    border-radius: var(--radius);
+    background: #fffffffa;
+    box-shadow: var(--shadow);
+}
+.club .bar nav a,
+.club .landnav a,
+.club .myAccount {
+    color: #375451;
+}
+.club .bar nav a:hover,
+.club .mailButton.selected,
+.club .mailButton:hover,
+.club .bar nav a.active {
+    background: var(--mint);
+    color: #006456;
+}
+.club .mailButton {
+    background: var(--faint);
+    color: var(--deep);
+}
+.club .counter {
+    background: var(--danger);
+    font-variant-numeric: tabular-nums;
+}
+.club .avatar,
+.club .logo {
+    background: linear-gradient(145deg, #07987b, #096257);
+    color: white;
+}
+.club .card,
+.club dialog {
+    border: var(--stroke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+}
+.club .tile {
+    background: var(--faint);
+    border-radius: 16px;
+}
+.club .tile.blue {
+    background: var(--deep);
+    color: #fff;
+}
+.club .tile.blue small {
+    color: #d8fff1;
+}
+.club :where(button, .btn, input, select, textarea) {
+    font: inherit;
+    border-radius: var(--control);
+}
+.club button,
+.club .btn {
+    font-weight: 620;
+    letter-spacing: -0.01em;
+}
+.club :is(button, .btn):hover {
+    filter: brightness(0.96);
+}
+.club .link,
+.club .violet,
+#budget .violet {
+    color: var(--blue);
+}
+.club .link:hover,
+.club summary:hover,
+.club .directoryLink:hover {
+    text-decoration: underline;
+}
+.club summary {
+    cursor: pointer;
+    color: var(--blue);
+    font-weight: 630;
+}
+.club .soft,
+.club .fresh,
+.club .chatLink,
+.club .pill,
+.club #filters button.soft,
+.club .choice span,
+.club .railControls button {
+    background: #edf5f3;
+    color: #28564e;
+    border-radius: var(--control);
+}
+.club .pill.on,
+.club #filters button.dark,
+.club .choice input:checked + span {
+    background: var(--blue);
+    color: white;
+}
+.club .chip {
+    color: #145c53;
+    background: #e6f4f1;
+    white-space: normal;
+    line-height: 1.35;
+}
+.club .chip.green {
+    background: #def6e6;
+    color: #146336;
+}
+.club .chip.gold {
+    background: #fff1d9;
+    color: #87460e;
+}
+.club .danger {
+    color: white;
+    background: var(--danger);
+}
+.club .notice,
+.club .fresh {
+    border-radius: 14px;
+    padding: 14px 18px;
+    background: var(--mint);
+    color: #115a48;
+}
+.club .trouble,
+.club .auth-error {
+    color: var(--danger);
+    background: #fff1f4;
+}
+.club .sky {
+    background: white;
+}
+.club .sky h1,
+.club .identity h1,
+.club .estimate h1,
+.club .mailbox h1 {
+    margin-top: 12px;
+}
+.club .identity {
+    width: min(490px, 100%);
+    margin: clamp(4px, 4vh, 54px) auto;
+    padding: clamp(20px, 3vw, 38px);
+}
+.identity label,
+.club .finder label {
+    font-weight: 560;
+}
+.club .identity summary {
+    font-size: 17px;
+}
+.club .otp {
+    background: var(--faint);
+    padding: 16px;
+    border-radius: 16px;
+}
+.club dialog {
+    max-width: min(94vw, 630px);
+    padding: clamp(18px, 3vw, 34px);
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+}
+.club dialog::backdrop {
+    background: #102a3377;
+    backdrop-filter: blur(4px);
+}
+.club dialog .x {
+    background: var(--fog);
+    color: var(--deep);
+}
+.club dialog .seg {
+    background: #edf4f1;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
+}
+.club dialog .seg input:checked + span {
+    background: white;
+    color: var(--blue);
+}
+.club .choice input:focus-visible + span {
+    outline: 2px solid var(--blue);
+}
+.club .choice {
+    cursor: pointer;
+}
+.club .sky form.finder {
+    gap: 14px;
+}
+.club .railControls button {
+    border: var(--stroke);
+}
+.club .railTrack {
+    scrollbar-color: #b1cec5 transparent;
+}
+.club .rail .ride {
+    background: white;
+    border: var(--stroke);
+    border-radius: var(--radius);
+}
+.club .rail .price {
+    color: var(--blue);
+    font-variant-numeric: tabular-nums;
+}
+.club .ride .book summary {
+    border-radius: var(--control);
+}
+.club .book[open] summary,
+.club .rules span,
+.club .driverNote {
+    color: var(--deep);
+    background: var(--faint);
+}
+.club .driverNote {
+    border-color: #72bda5;
+}
+.club .requestRow:target {
+    background: var(--mint);
+    outline-color: #65c5a5;
+}
+.club .mailbox,
+.club .chat {
+    width: 100%;
+    margin: 0 auto;
+}
+.club .mailText,
+.club .mailRow {
+    color: var(--ink);
+}
+.club .mailText small,
+.club .mailRow time {
+    color: var(--muted);
+}
+.club .mailRow:hover,
+.club .mailRow.isNew {
+    background: var(--mint);
+}
+.club .mailRow.isNew .avatar:after {
+    background: var(--blue);
+}
+.club .chathead,
+.club .threadTop {
+    padding: 20px var(--pad);
+    background: var(--surface);
+    border-bottom: var(--stroke);
+}
+.club .threadTop .rideBack {
+    color: var(--blue);
+}
+.club .context {
+    background: #e8f4ee;
+    padding: 12px var(--pad);
+}
+.club #threadScroll,
+.club #messages {
+    background: #eef5f2;
+}
+.club .msg,
+.club .bubble {
+    color: var(--ink);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+    box-shadow: none;
+    border-radius: 6px 18px 18px 18px;
+}
+.club .msg.own,
+.club .bubble.me {
+    background: var(--blue);
+    color: white;
+    border-radius: 18px 6px 18px 18px;
+}
+.club .bubble:not(.me):before {
+    background: var(--deep);
+}
+.club .hints {
+    border-block: var(--stroke);
+}
+.club #ask button {
+    width: 48px;
+    height: 48px;
+}
+.club .weatherBar p {
+    font-size: 13px;
+}
+.club .mailEmpty,
+.club .vacant,
+.club .railTrack > .empty {
+    border: 1px dashed #bbd5cc;
+    background: #f8fcfa;
+    border-radius: 17px;
+    padding: 30px 18px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    color: var(--muted);
+}
+.club :is(.mailEmpty, .vacant, .railTrack > .empty):before {
+    content: "";
+    width: 48px;
+    height: 48px;
+    background: var(--mint)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097763' stroke-width='1.8'%3E%3Cpath d='M4 19h11a4 4 0 0 0 0-8H9a3 3 0 1 1 0-6h10M16 2l3 3-3 3'/%3E%3C/svg%3E")
+        center/25px no-repeat;
+    border-radius: 50%;
+}
+.club .mailEmpty h2,
+.club .vacant h3 {
+    color: var(--deep);
+}
+.club .estimate .two .tile {
+    padding: 22px;
+}
+.club .estimate .two h2 {
+    margin-top: 6px;
+    font-size: clamp(22px, 2.4vw, 30px);
+}
+.club .estimate > .row {
+    padding-block: 5px;
+    border-bottom: var(--stroke);
+}
+.club .estimate .two .tile:first-child {
+    background: var(--mint);
+}
+.club[data-page="ra.admin"] main form {
+    padding: 16px;
+    background: var(--faint);
+    border-radius: 14px;
+}
+.club[data-page="ra.admin"] main form > * {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.club .front {
+    gap: 26px;
+    min-width: 0;
+}
+.club .front > * {
+    min-width: 0;
+}
+.club .opening,
+.club .contents,
+.club .fuelDemo,
+.club .questions.card {
+    border: var(--stroke);
+    background: white;
+    border-radius: var(--radius);
+    padding: clamp(20px, 3vw, 42px);
+    box-shadow: var(--shadow);
+}
+.club .origin h1 {
+    font-size: clamp(38px, 4.4vw, 64px);
+    letter-spacing: -0.055em;
+}
+.club .origin p {
+    font-size: 18px;
+    margin-block: 16px;
+}
+.club .stations {
+    border: 0;
+    display: grid;
+    gap: 8px;
+}
+.club .stations label {
+    padding: 0;
+    background: transparent;
+    border: 0;
+}
+.club .stations input {
+    padding: 14px 52px 14px 15px;
+    font-size: 17px;
+    max-width: 100%;
+    width: 100%;
+}
+.club #reverse {
+    top: 55%;
+    background: white;
+    border: var(--stroke);
+    box-shadow: 0 3px 9px #0a503917;
+}
+.club .origin form > button {
+    padding: 11px 18px;
+    font-size: 16px;
+}
+.club #routeArt {
+    border-radius: 18px;
+}
+.club .front .rail {
+    margin: 0;
+}
+.club .front .ride p {
+    font-size: 14px;
+}
+.club .front .rail h2 {
+    font-size: 21px;
+}
+.club .fuelDemo {
+    background: var(--deep);
+    color: white;
+}
+.club .fuelDemo :is(label, p, small) {
+    color: #c3dfd9;
+}
+.club .fuelDemo output {
+    color: #adf6d2;
+}
+.club .fuelDemo input {
+    padding: 10px 8px;
+    min-width: 0;
+}
+.club .contents h2 {
+    font-size: clamp(28px, 3.8vw, 48px);
+}
+.club .contents span,
+.club .contents b {
+    color: var(--blue);
+}
+.club .questions details {
+    border-top: var(--stroke);
+    padding: 17px 0;
+}
+.club .questions summary {
+    font-size: 16px;
+    color: var(--ink);
+}
+.club .questions p {
+    font-size: 15px;
+}
+.club #planner .routeChoice {
+    border-radius: var(--control);
+}
+.club #planner .placeName {
+    color: var(--ink);
+    background: transparent;
+}
+.club #planner #results .row {
+    border-color: var(--line);
+}
+.club #planner #results .chosen {
+    background: var(--mint);
+}
+.club #planner #results .row > button[data-stop] {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.club #stopCard {
+    width: min(498px, 94vw);
+    max-width: 94vw;
+    padding: 22px;
+}
+#stopCard > .stack {
+    gap: 13px;
+}
+#stopCard #stopTitle {
+    font-size: 25px;
+    line-height: 1.12;
+}
+#stopCard #stopInfo {
+    margin: 0 0 3px;
+    font-size: 14px;
+}
+#stopCard #stopClose {
+    width: 38px;
+    height: 38px;
+}
+#stopCard .infoRow {
+    grid-template-columns: 106px minmax(0, 1fr);
+    font-size: 14px;
+}
+#stopCard .infoRow span {
+    white-space: pre-line;
+}
+#stopCard .sparse {
+    border-left: 3px solid #78b8a8;
+    padding: 5px 12px;
+}
+#stopCard #features {
+    gap: 12px;
+    border-top: var(--stroke);
+    padding-top: 14px;
+}
+#stopCard .fuelInfo {
+    background: var(--mint);
+    gap: 8px;
+}
+.facilities,
+.dirActions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.facilities span {
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: var(--fog);
+    color: #28564e;
+    font-size: 13px;
+}
+#directory {
+    padding: 14px;
+    background: var(--faint);
+    border: var(--stroke);
+    border-radius: 16px;
+}
+#directory .dirActions {
+    align-items: center;
+}
+#directory button.soft,
+.directoryLink {
+    background: white;
+    border: var(--stroke);
+    padding: 10px 13px;
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--blue);
+}
+#directory small:not(:empty) {
+    display: block;
+    font-size: 13px;
+}
+#directory .dirActions:not(:empty) + small:not(:empty) {
+    margin-top: 10px;
+}
+.business {
+    margin-top: 10px;
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+.business summary small {
+    margin-top: 5px;
+}
+.business .facts {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    border-top: var(--stroke);
+    padding-top: 12px;
+}
+#stopCard #stopNow {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: 0 0 0 6px white;
+}
+@media (max-width: 740px) {
+    .club .wrap {
+        width: 94%;
+    }
+    .club main.wrap {
+        margin-top: 15px;
+    }
+    .club .front {
+        padding: 0;
+        gap: 16px;
+    }
+    .club .front .origin p {
+        font-size: 16px;
+    }
+    .club .origin form {
+        margin-top: 12px;
+    }
+    .club .front .fuelDemo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+    .club .front .fuelDemo div:is(:first-child, :last-child) {
+        grid-column: 1/-1;
+    }
+    .club .chathead,
+    .club .threadTop {
+        padding: 16px;
+        gap: 10px;
+    }
+    .club .chathead h2,
+    .club .threadTop h2 {
+        font-size: 18px;
+    }
+    .club #messages,
+    .club #threadScroll {
+        padding: 14px;
+    }
+    .club .bubble {
+        font-size: 15px;
+        max-width: calc(100% - 42px);
+        margin-left: 42px;
+    }
+    .club .bubble:before {
+        left: -40px;
+        width: 32px;
+        height: 32px;
+    }
+    .club .me {
+        margin-left: auto;
+    }
+    .club .weatherBar {
+        padding: 15px;
+    }
+    .club .mailbox > .row > .row {
+        flex-wrap: wrap;
+    }
+    .club .mailRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .club dialog .seg {
+        flex-wrap: wrap;
+    }
+    .club dialog .seg .choice {
+        flex: 1 1 120px;
+    }
+    .club #stopCard {
+        padding: 16px;
+    }
+    #stopCard .infoRow {
+        grid-template-columns: 86px minmax(0, 1fr);
+    }
+    .club .estimate .two {
+        grid-template-columns: 1fr;
+    }
+    .club #crew form.row {
+        flex-wrap: wrap;
+    }
+    .club .filtersHead {
+        gap: 10px;
+    }
+}
+@media print {
+    .club .estimate .tile,
+    .club .estimate small,
+    .club .estimate .two h2 {
+        color: black !important;
+        background: white !important;
+    }
+}

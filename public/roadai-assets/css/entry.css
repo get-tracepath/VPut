@@ -1,0 +1,271 @@
+.club .entryShell {
+    width: min(1040px, 100%);
+    margin: clamp(0px, 5vh, 65px) auto 28px;
+    background: white;
+    display: grid;
+    grid-template-columns: 45% 55%;
+    border: 1px solid #dfeae7;
+    box-shadow: 0 20px 70px #143b390c;
+    border-radius: 30px;
+    overflow: hidden;
+}
+.club[data-page="ra.signup"] .entryShell,
+.club .entryShell:has(.otp) {
+    margin-top: 0;
+}
+.entryArt {
+    background: #087666 url(../journey.svg) center 60% / cover;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 32px;
+    min-height: 555px;
+    color: white;
+}
+.entryArt span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: start;
+    border-radius: 50px;
+    padding: 8px 14px;
+    font-weight: 650;
+    font-size: 13px;
+    background: #083f3bde;
+}
+.entryArt i {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    background: #c9fa89;
+}
+.entryArt strong {
+    font-size: clamp(19px, 2vw, 27px);
+    letter-spacing: -0.04em;
+    text-shadow: 0 1px 5px #143b39;
+}
+.entryPane {
+    padding: 38px clamp(35px, 5.5vw, 78px);
+    align-self: center;
+    min-width: 0;
+}
+.entryShell:has(.otp) .entryPane {
+    padding: 30px clamp(26px, 4vw, 55px);
+}
+.club .entryPane h1 {
+    font-size: clamp(29px, 3vw, 37px);
+    letter-spacing: -0.05em;
+    line-height: 1.15;
+    margin: 0;
+}
+.club .entryPane p,
+.entryPane footer {
+    color: #56706e;
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 10px 0 25px;
+}
+.entryPane footer {
+    text-align: center;
+    border-top: 1px solid #e6eeec;
+    padding-top: 19px;
+    margin: 21px 0 0;
+}
+.club .entryPane a,
+.club .entryBack {
+    color: #006e5e;
+    font-weight: 650;
+}
+.club .entryPane a:hover {
+    text-decoration: underline;
+}
+.entryForm {
+    display: grid;
+    gap: 16px;
+}
+.entryForm:has(.otp) {
+    gap: 13px;
+}
+.entryField,
+.entryField > div,
+.entryForm label {
+    min-width: 0;
+    position: relative;
+}
+.club .entryForm label {
+    font-size: 14px;
+    color: #213e3c;
+    font-weight: 600;
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+.entryField > div {
+    margin-top: 6px;
+}
+.club .entryForm input {
+    background: #f5f8f7;
+    border: 1px solid #d9e5e2;
+    font-weight: 450;
+    height: 48px;
+    width: 100%;
+    margin: 0;
+    border-radius: 12px;
+    padding: 0 13px;
+    font-size: 16px;
+    color: #16322f;
+}
+.club .entryForm input:focus {
+    border-color: #008574;
+    outline: 3px solid #d5f3e8;
+}
+.club .entryForm input:has(+ .eye) {
+    padding-right: 43px;
+}
+.club .entryForm .eye {
+    position: absolute;
+    background: transparent;
+    color: #486b67;
+    right: 2px;
+    top: 2px;
+    width: 42px;
+    height: 44px;
+    min-height: 0;
+    padding: 10px;
+    box-shadow: none;
+}
+.eye[hidden],
+.eye:not(.revealed) .slash {
+    display: none !important;
+}
+.eye svg {
+    width: 21px;
+}
+.entryForgot {
+    justify-self: end;
+    font-size: 14px;
+    margin-top: -7px;
+}
+.club .entryForm button[type="submit"] {
+    height: 51px;
+    border-radius: 13px;
+    font-size: 16px;
+}
+.entryPair,
+.club .entryForm .otp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+}
+.club .entryForm .otp {
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid #deebe8;
+    border-radius: 0;
+    background: none;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: end;
+}
+.club .entryForm .sendCode {
+    height: 48px;
+    color: #006c5a;
+    background: #def6ec;
+    padding: 4px 8px;
+    font-size: 14px;
+    border-radius: 12px;
+}
+.entryForm .otp small {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    color: #506965;
+    font-size: 12px;
+}
+.entryForm .otp label:last-of-type {
+    grid-column: 1;
+    grid-row: 2;
+}
+.entryForm [name="otp"] {
+    letter-spacing: 0.35em;
+}
+.entryForm .auth-error {
+    display: block;
+    color: #a52740;
+    font-size: 13px;
+    margin-top: 5px;
+    grid-column: 1/-1;
+}
+.club .entryForm input[aria-invalid] {
+    border-color: #c76070;
+}
+@media (max-width: 900px) {
+    .club .entryShell {
+        grid-template-columns: 36% 64%;
+    }
+    .entryArt {
+        padding: 18px;
+    }
+}
+@media (max-width: 740px) {
+    .club .entryShell {
+        display: block;
+        max-width: 510px;
+        margin-top: 0;
+        border-radius: 22px;
+    }
+    .entryArt {
+        min-height: 0;
+        height: 125px;
+        background-position: center 37%;
+    }
+    .entryArt strong {
+        display: none;
+    }
+    .entryShell .entryPane,
+    .entryShell:has(.otp) .entryPane {
+        padding: 24px 20px;
+    }
+    .club .entryPane p {
+        margin-bottom: 20px;
+    }
+    .entryShell:has(.otp) .entryArt {
+        height: 84px;
+    }
+    .entryPane footer {
+        font-size: 14px;
+    }
+}
+@media (max-width: 480px) {
+    .entryPair {
+        grid-template-columns: 1fr;
+    }
+    .club .entryForm .otp {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+    .club .entryForm .sendCode {
+        white-space: normal;
+    }
+    .entryForm .otp small {
+        grid-column: 1/-1;
+        grid-row: 3;
+    }
+    .entryForm .otp label:last-of-type {
+        grid-column: 1/-1;
+    }
+    .club .entryForm input[type="tel"] {
+        padding: 0 7px;
+        font-size: 16px;
+    }
+}
+@media (max-width: 410px) {
+    .club .entryForm .otp {
+        grid-template-columns: 1fr;
+    }
+    .entryForm .otp label:last-of-type {
+        grid-row: 3;
+    }
+    .entryForm .otp small {
+        grid-row: 4;
+    }
+}

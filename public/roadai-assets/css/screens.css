@@ -1,0 +1,341 @@
+.hero {
+  padding: 36px 38px;
+  background: linear-gradient(163deg, white 58%, #f0f3ff);
+}
+.hero h1 {
+  margin-top: 16px;
+}
+.hero strong {
+  font-size: 16px;
+}
+.totals {
+  gap: 16px;
+}
+.totals .tile {
+  padding: 19px 22px;
+  min-width: 185px;
+}
+.totals strong {
+  font-size: clamp(22px, 2.15vw, 34px);
+  display: block;
+  letter-spacing: -0.045em;
+}
+.totals small {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.blue small {
+  color: #e7f5ff;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.icon {
+  background: #ffeadc;
+  width: 36px;
+  height: 36px;
+}
+.metrics > div:nth-child(2) .icon {
+  background: #e5ecff;
+}
+.metrics > div:nth-child(3) .icon {
+  background: #ede6f9;
+}
+.metrics > div:last-child .icon {
+  background: #e2f5e9;
+}
+.way .row {
+  margin-top: 2px;
+  gap: 6px;
+}
+.way .row input {
+  font-size: 14px;
+  padding: 10px;
+}
+.way button {
+  padding: 9px 12px;
+  color: var(--blue);
+  margin-top: 5px;
+}
+#points {
+  gap: 12px;
+}
+#filters {
+  gap: 7px;
+}
+#filters button {
+  font-size: 14px;
+  padding: 7px 12px;
+}
+.mapcard {
+  padding: 0;
+  overflow: hidden;
+}
+.pad {
+  padding: var(--pad);
+}
+#map {
+  background: #eaf1f6;
+  height: clamp(320px, 29vw, 470px);
+}
+#map canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#results {
+  max-height: 310px;
+  overflow: auto;
+}
+#results:empty {
+  display: none;
+}
+#results .row {
+  border-top: 1px solid #eee;
+  padding: 10px 4px;
+}
+#results button:not(.link) {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 9px 15px;
+}
+#error {
+  color: #bf1f36;
+}
+.chat {
+  width: min(915px, 100%);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 22px 65px #22223815;
+}
+.chathead {
+  background: linear-gradient(100deg, #f6f4ff, #fff4f8);
+  padding: 22px 28px;
+  border-bottom: 1px solid #eee;
+}
+.chathead .logo {
+  border-radius: 16px;
+  background: linear-gradient(50deg, #1673ed, #b344d8, #fc275e);
+  font-size: 21px;
+}
+#messages {
+  background: #fafafc;
+  height: clamp(310px, 47vh, 600px);
+  overflow: auto;
+  padding: 28px;
+}
+.bubble {
+  margin: 0 0 18px 48px;
+  position: relative;
+  background: white;
+  border-radius: 6px 26px 26px 26px;
+  box-shadow: 0 5px 16px #23284208;
+  padding: 21px;
+  max-width: 76%;
+  font-size: 17px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.bubble:not(.me):before {
+  content: "AI";
+  position: absolute;
+  left: -48px;
+  top: 0;
+  background: linear-gradient(45deg, #087666, #ad45d7);
+  color: white;
+  font-size: 14px;
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.bubble button {
+  display: block;
+  margin-top: 15px;
+}
+.me {
+  margin-left: auto;
+  background: var(--blue);
+  color: white;
+  border-radius: 26px 6px 26px 26px;
+}
+.hints {
+  padding: 13px 20px;
+  overflow: auto;
+  border-block: 1px solid #eee;
+}
+.hints button {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 9px 13px;
+  font-size: 14px;
+}
+#ask {
+  padding: 18px;
+}
+#ask input {
+  border-radius: 35px;
+  font-weight: 400;
+  padding: 17px 20px;
+  margin: 0;
+}
+#ask button {
+  font-size: 25px;
+  width: 53px;
+  height: 53px;
+  flex-shrink: 0;
+}
+.chat > small {
+  display: block;
+  padding: 0 25px 20px;
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  .bar button span,
+  nav span {
+    display: none;
+  }
+  .bar {
+    padding: 12px 18px;
+  }
+  :root {
+    --pad: 21px;
+    --gap: 18px;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .totals {
+    width: 100%;
+  }
+  .totals .tile {
+    flex: 1;
+    min-width: 0;
+  }
+  .metrics .icon {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar {
+    flex-wrap: wrap;
+    border-radius: 25px;
+    gap: 8px;
+    top: 0;
+  }
+  nav.row {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  nav a {
+    font-size: clamp(10px, 2.65vw, 14px);
+    padding: 9px 3px;
+    text-align: center;
+    flex: auto;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    padding: 21px;
+  }
+  #budget {
+    display: contents;
+  }
+  .columns aside {
+    grid-row: 2;
+  }
+  .strip small {
+    display: none;
+  }
+  .strip {
+    padding: 10px;
+  }
+  main {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 550px) {
+  :root {
+    --pad: 17px;
+    --gap: 14px;
+    font-size: 14px;
+  }
+  .card {
+    border-radius: 22px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .totals,
+  .two,
+  .metrics {
+    gap: 8px;
+  }
+  .totals .tile,
+  .tile {
+    padding: 12px;
+  }
+  .totals small {
+    font-size: 10px;
+  }
+  .totals strong {
+    font-size: 19px;
+  }
+  .chathead {
+    padding: 14px;
+    flex-wrap: wrap;
+  }
+  .chathead .logo {
+    display: none;
+  }
+  #messages {
+    padding: 16px;
+  }
+  .bubble {
+    font-size: 15px;
+    max-width: 84%;
+    padding: 14px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  label,
+  small {
+    font-size: 13px;
+  }
+  dialog {
+    padding: 23px 17px;
+  }
+  .seg span {
+    font-size: 11px;
+  }
+  hr {
+    margin: 18px 0;
+  }
+}
+@media print {
+  header.bar,
+  .strip,
+  .side,
+  button,
+  .notice,
+  dialog {
+    display: none !important;
+  }
+  body,
+  .card,
+  .blue,
+  .blue small {
+    background: white;
+    color: black;
+    box-shadow: none;
+    padding: 0;
+  }
+}

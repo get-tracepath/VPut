@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Car;
+use App\Models\Member;
+use App\Models\Profile;
+use App\Models\Trip;
+use App\Models\User;
+use App\RoadAI\Models\Identity;
+use App\RoadAI\Services\Budget;
+use App\RoadAI\Services\PhoneCode;
+use App\RoadAI\Services\Places;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class RoadAiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function data(): array
+    {
+        return [
+            'points' => [['name' => 'Тюмень', 'lat' => 57.153, 'lon' => 65.534], ['name' => 'Екатеринбург', 'lat' => 56.838, 'lon' => 60.605]],
+            'vehicle' => 'Lexus', 'fuel' => 'АИ-95', 'km' => 325, 'minutes' => 255, 'price' => 60.2, 'crew' => 2, 'days' => 2,
+            'factor' => 1, 'consumption' => 9.8, 'nights' => 1, 'rooms' => 1, 'night' => 4500, 'food' => 700, 'toll' => 450, 'extra' => 0,
+            'departure' => today()->addDay()->toDateString(),
+        ];
+    }
+
+    public function test_budget_and_split(): void
+    {
+        $e = $this->data();
+        foreach (['price', 'night', 'food', 'toll', 'extra'] as $k) {
+            $e[$k] = (int) round($e[$k] * 100);
+        }
+        $c = Budget::calculate($e, 325000, 2);
+        $this->assertSame(191737, $c['fuel']);
+        $this->assertSame(966737, $c['total']);
+        $this->assertSame([483369, 483368], $c['shares']);
+        for ($i = 1; $i <= 32; $i++) {
+            $c = Budget::calculate($e, 344319, $i);
+            $this->assertSame($c['total'], array_sum($c['shares']));
+        }
+    }
+
+    public function test_pages_and_roles(): void
+    {
+        $this->get('/roadai')->assertRedirect();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        foreach (['', '/ai', '/people', '/account'] as $page) {
+            $this->get('/roadai'.$page)->assertOk();
+        }
+        $this->post('/roadai/profile', ['role' => 'admin', 'city' => 'Пермь', 'budget' => 8000, 'lodging' => 'Отель', 'pace' => 'Активный'])->assertSessionHasNoErrors();
+        $this->get('/roadai/admin')->assertForbidden();
+        Profile::whereKey($user->id)->update(['role' => 'admin']);
+        $this->get('/roadai/admin')->assertOk();
+    }
+
+    public function test_trip_lifecycle(): void
+    {
+        [$owner,$guest,$third] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
+        $this->actingAs($owner)->postJson('/roadai/trips', $this->data())->assertCreated()->assertJsonPath('budget.total', 966737);
+        $t = Trip::firstOrFail();
+        $url = '/roadai/trips/'.$t->id;
+        $this->get($url)->assertOk();
+        $this->get('/roadai?copy='.$t->id)->assertOk();
+        $this->get('/roadai/people')->assertOk();
+        $this->actingAs($guest)->get($url)->assertForbidden();
+        $this->post($url.'/share', ['enable' => 1])->assertForbidden();
+        $this->actingAs($owner)->post($url.'/share', ['enable' => 1])->assertRedirect();
+        $share = route('ra.shared', $t->refresh()->share);
+        $this->get($share)->assertOk();
+        $this->post($url.'/share')->assertRedirect();
+        $this->get($share)->assertNotFound();
+        $this->post($url.'/publish', ['seats' => 1])->assertRedirect();
+        $this->actingAs($guest)->get('/roadai/people')->assertOk();
+        $this->post($url.'/join')->assertRedirect();
+        $this->actingAs($third)->post($url.'/join')->assertRedirect();
+        $decision = ['member' => Member::where('user_id', $guest->id)->first()->id, 'status' => 'accepted'];
+        $this->post($url.'/decide', $decision)->assertForbidden();
+        $this->actingAs($owner)->get($url)->assertOk();
+        $this->post($url.'/decide', $decision)->assertRedirect();
+        $decision['member'] = Member::where('user_id', $third->id)->first()->id;
+        $this->postJson($url.'/decide', $decision)->assertUnprocessable();
+        $this->assertSame(3, $t->refresh()->cost()['people']);
+        $this->get('/roadai/account')->assertOk();
+        $this->post($url.'/close')->assertRedirect();
+        $t->update(['departure' => today()->subDay()->toDateString()]);
+        $this->actingAs($guest)->get($url)->assertOk();
+        $this->post($url.'/review', ['target_id' => $owner->id, 'rating' => 5, 'comment' => 'Спасибо'])->assertRedirect();
+        $this->assertDatabaseCount('ra_reviews', 1);
+    }
+
+    public function test_ai_and_route_contracts(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.key' => 'fake']);
+        $points = $this->data()['points'];
+        $payload = json_encode(['answer' => 'Поехали', 'points' => $points]);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => $payload]]]]]]),
+            '*route/v1/*' => Http::response(['routes' => [['distance' => 344319, 'duration' => 17995, 'geometry' => ['coordinates' => [[65.534, 57.153], [60.605, 56.838]]]]]]),
+            '*' => Http::response(['elements' => [['lat' => 57.153, 'lon' => 65.534, 'tags' => ['amenity' => 'fuel']]]]),
+        ]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Gemini');
+        config(['roadai.key' => null]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Выходные'])->assertOk()->assertJsonCount(0, 'points');
+        $key = $this->postJson('/roadai/path', compact('points'))->assertOk()->json('key');
+        $this->postJson('/roadai/places', ['key' => $key, 'category' => 'АЗС', 'section' => 0])->assertOk()->assertJsonPath('items.0.kind', 'АЗС');
+        $this->postJson('/roadai/trips', ['key' => $key] + $this->data())->assertCreated();
+        $this->assertDatabaseHas('ra_trips', ['meters' => 344319]);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/places', ['key' => $key, 'category' => 'АЗС', 'section' => 0])->assertUnprocessable();
+    }
+
+    public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.key' => 'fake']);
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => '{}']]]]]])]);
+        $this->postJson('/roadai/ai', ['prompt' => 'План'])->assertOk()->assertJsonCount(0, 'points')->assertJsonMissing(['source' => 'Gemini']);
+        $data = $this->data();
+        $data['points'][0]['lat'] = 91;
+        $this->postJson('/roadai/trips', $data)->assertUnprocessable();
+        $this->assertDatabaseCount('ra_trips', 0);
+    }
+
+    public function test_road_section_and_ownership(): void
+    {
+        $line = array_map(fn ($i) => [0, $i / 10], range(0, 20));
+        $segment = (new Places)->section(['line' => $line, 'meters' => 222400], 1);
+        $this->assertEqualsWithDelta(50 / 111.2, $segment[0][1], 0.00001);
+        $this->assertEqualsWithDelta(100 / 111.2, end($segment)[1], 0.00001);
+        [$a,$b] = User::factory()->count(2)->create();
+        $this->actingAs($a)->post('/roadai/cars', ['model' => 'Rio', 'fuel' => 'АИ-95', 'consumption' => 7])->assertRedirect();
+        $car = Car::firstOrFail();
+        $this->actingAs($b)->delete('/roadai/cars/'.$car->id)->assertForbidden();
+        $this->postJson('/roadai/trips', ['car_id' => $car->id] + $this->data())->assertNotFound();
+        $this->assertDatabaseCount('ra_trips', 0);
+    }
+
+    public function test_driver_and_passenger_views(): void
+    {
+        [$driver,$passenger,$other] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
+        $this->get('/')->assertOk()->assertSee('Дорога начинается')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($driver)->postJson('/roadai/trips', $this->data())->assertCreated();
+        $trip = Trip::firstOrFail();
+        $url = '/roadai/trips/'.$trip->id;
+        $this->actingAs($passenger)->get('/roadai/drivers')->assertDontSee('Подать заявку');
+        $this->actingAs($driver)->post($url.'/publish', ['seats' => 1])->assertRedirect();
+        $this->get('/roadai/drivers')->assertDontSee('Подать заявку');
+        $this->actingAs($passenger)->get('/roadai/drivers?'.http_build_query(['from' => 'Тюмень', 'to' => 'Екатеринбург', 'date' => $trip->departure]))->assertOk()->assertSee('Подать заявку')->assertDontSee($driver->email);
+        $this->get('/roadai/drivers?seats=2')->assertDontSee('Подать заявку');
+        $this->get('/roadai/drivers?'.http_build_query(['from' => 'Екатеринбург']))->assertDontSee('Подать заявку');
+        $this->post($url.'/join')->assertRedirect();
+        $this->get('/roadai/drivers')->assertSee('Отозвать заявку');
+        $this->actingAs($other)->post($url.'/withdraw')->assertForbidden();
+        $this->actingAs($passenger)->post($url.'/withdraw')->assertRedirect();
+        $this->post($url.'/join')->assertRedirect();
+        $this->actingAs($driver)->get('/roadai/people')->assertSee('Принять')->assertSee($passenger->name);
+        $this->post($url.'/decide', ['member' => Member::firstOrFail()->id, 'status' => 'accepted'])->assertRedirect();
+        $this->actingAs($other)->get('/roadai/drivers')->assertDontSee('Подать заявку');
+        $this->actingAs($passenger)->get('/roadai/account')->assertSee('Вы в поездке');
+    }
+
+    public function test_chat_and_permissions(): void
+    {
+        [$user,$other] = User::factory()->count(2)->create();
+        $this->actingAs($user);
+        config(['roadai.key' => 'fake']);
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(['answer' => 'Обычный ответ', 'points' => []])]]]]]])]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Привет, как дела?'])->assertOk()->assertJsonCount(0, 'points')->assertJsonMissing(['source' => 'Gemini']);
+        Http::assertNothingSent();
+        $this->postJson('/roadai/ai', ['prompt' => 'Как выбрать отель?'])->assertJsonPath('answer', 'Обычный ответ')->assertJsonCount(0, 'points');
+        $this->get('/roadai/ai')->assertSee('Как выбрать отель');
+        $this->actingAs($other)->get('/roadai/ai')->assertDontSee('Как выбрать отель');
+        $this->actingAs($user)->post('/roadai/ai/clear')->assertRedirect();
+        $this->get('/roadai/ai')->assertDontSee('Как выбрать отель');
+        $this->post('/roadai/account/name', ['name' => 'Олег', 'role' => 'admin'])->assertRedirect();
+        $this->assertSame('Олег', $user->fresh()->name);
+        $this->get('/roadai/admin')->assertForbidden();
+        $this->postJson('/roadai/account/password', ['current_password' => 'wrong', 'password' => 'newpassword5', 'password_confirmation' => 'newpassword5'])->assertUnprocessable();
+        $this->postJson('/roadai/trips', $this->data())->assertCreated();
+        Profile::whereKey($other->id)->update(['role' => 'admin']);
+        $this->actingAs($other)->get('/roadai/trips/'.Trip::firstOrFail()->id)->assertForbidden();
+        $this->postJson('/roadai/admin/'.$user->id, ['role' => 'admin'])->assertUnprocessable();
+    }
+
+    public function test_club_lifecycle()
+    {
+        [$a,$b] = User::factory()->count(2)->create();
+        $this->actingAs($a)->postJson('/roadai/trips', $this->data() + ['pets' => 'Можно с животными', 'leave_time' => '11:23', 'driver_note' => 'У вокзала'])->assertCreated();
+        $t = Trip::firstOrFail();
+        $url = '/roadai/trips/'.$t->id;
+        $this->postJson($url.'/publish', ['seats' => 2])->assertUnprocessable();
+        foreach ([$a, $b] as $u) {
+            Identity::create(['user_id' => $u->id, 'verified_at' => now()]);
+        }
+        $this->post($url.'/publish', ['seats' => 2])->assertRedirect();
+        $this->actingAs($b)->get('/')->assertOk()->assertSee('Можно с животными')->assertSee('11:23')->assertSee('У вокзала');
+        $person = '/roadai/traveller/'.$a->id;
+        $this->post($person, ['action' => 'report', 'reason' => 'Проверить'])->assertRedirect();
+        $this->assertDatabaseCount('ra_reports', 1);
+        $this->post($person, ['action' => 'block'])->assertRedirect();
+        $this->post($url.'/join')->assertForbidden();
+        $this->get('/roadai/drivers')->assertDontSee('У вокзала');
+        $this->post($person, ['action' => 'unblock'])->assertRedirect();
+        $this->post($url.'/join', ['passenger_note' => 'С рюкзаком'])->assertRedirect();
+        $this->post($url.'/cancel')->assertForbidden();
+        $this->actingAs($a)->get('/roadai/account?side=in')->assertOk()->assertSee('С рюкзаком');
+        $this->post($url.'/decide', ['member' => Member::firstOrFail()->id, 'status' => 'accepted'])->assertRedirect();
+        $this->post($url.'/cancel')->assertRedirect();
+        $this->assertDatabaseHas('ra_inbox', ['user_id' => $b->id, 'kind' => 'cancelled']);
+        $this->actingAs($b)->get('/roadai/account?as=passenger&state=cancelled')->assertOk()->assertSee('Отменена');
+    }
+}

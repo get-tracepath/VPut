@@ -1,0 +1,66 @@
+#catalog {
+  gap: 10px;
+}
+#carOptions {
+  display: grid;
+  max-height: 236px;
+  overflow: auto;
+  gap: 4px;
+}
+#carOptions button {
+  font-weight: 500;
+  justify-content: start;
+  text-align: left;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+}
+#carOptions button:hover {
+  background: #e8f4ff;
+}
+#carOptions:empty,
+#planner [hidden] {
+  display: none !important;
+}
+#tenLitres {
+  color: var(--blue);
+}
+#results {
+  max-height: 380px;
+}
+#results .row {
+  gap: 6px;
+  border-left: 4px solid var(--pin);
+  padding-left: 6px;
+}
+#results .chosen {
+  background: #eef6ff;
+}
+#results button.placeName {
+  color: var(--ink);
+  background: transparent;
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  flex: 1;
+  padding: 5px;
+  border-radius: 8px;
+  gap: 3px;
+}
+#results small {
+  font-weight: 400;
+  font-size: 13px;
+}
+#results small:first-of-type {
+  color: var(--pin);
+}
+#map {
+  height: clamp(390px, 39vw, 580px);
+}
+#map [class*="ymaps"] canvas {
+  object-fit: fill;
+  width: auto;
+  height: auto;
+}

@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Car;
+use App\Models\User;
+use App\RoadAI\Http\MapController;
+use App\RoadAI\Services\PlaceInfo;
+use App\RoadAI\Services\RoadNetwork;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RoadNavigationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $points = [['name' => 'А', 'lat' => 57, 'lon' => 65], ['name' => 'Б', 'lat' => 56, 'lon' => 60]];
+
+    private function tom($paid = true)
+    {
+        $sections = [['sectionType' => 'TRAFFIC', 'startPointIndex' => 1, 'endPointIndex' => 2, 'delayInSeconds' => 180]];
+        if ($paid) {
+            $sections[] = ['sectionType' => 'TOLL', 'startPointIndex' => 0, 'endPointIndex' => 1];
+        }
+
+        return ['summary' => ['lengthInMeters' => 320000, 'travelTimeInSeconds' => 14400, 'trafficDelayInSeconds' => 180], 'legs' => [['points' => [['latitude' => 57, 'longitude' => 65], ['latitude' => 57, 'longitude' => 63], ['latitude' => 56, 'longitude' => 60]]]], 'sections' => $sections];
+    }
+
+    public function test_alternate_route_is_independent_and_duplicates_removed()
+    {
+        config(['navigation.tomtom' => null]);
+        $a = ['distance' => 300000, 'duration' => 17000, 'geometry' => ['coordinates' => [[65, 57], [63, 56], [60, 56]]]];
+        $b = ['distance' => 320000, 'duration' => 14400, 'geometry' => ['coordinates' => [[65, 57], [63, 57], [60, 56]]]];
+        Http::fake(['*' => Http::response(['routes' => [$a, $b, $a]])]);
+        $this->actingAs(User::factory()->create());
+        $data = $this->postJson('/roadai/path', ['points' => $this->points])->assertOk()->assertJsonCount(1, 'alternatives')->assertJsonPath('minutes', 240)->assertJsonPath('delay', null)->json();
+        $other = $data['alternatives'][0]['key'];
+        $this->assertNotSame($data['key'], $other);
+        $this->assertEquals(300000, MapController::cached($other)['meters']);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'alternatives=true'));
+    }
+
+    public function test_traffic_sections_and_avoid()
+    {
+        config(['navigation.tomtom' => 'example']);
+        Http::fake(fn ($r) => Http::response(['routes' => [$this->tom(! str_contains($r->url(), 'avoid=tollRoads'))]]));
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/roadai/path', ['points' => $this->points])->assertOk()->assertJsonPath('delay', 3)->assertJsonPath('segments.1.type', 'toll')->assertJsonPath('provider', 'TomTom')->assertJsonPath('minutes', 240)->assertDontSee('example');
+        $this->postJson('/roadai/path', ['points' => $this->points, 'avoid' => true])->assertJsonCount(1, 'segments')->assertJsonPath('avoid', true);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'sectionType=traffic&sectionType=toll&sectionType=tollVignette'));
+    }
+
+    public function test_dont_label_paid_route_as_free()
+    {
+        config(['navigation.tomtom' => 'fake']);
+        Http::fake(['*' => Http::response(['routes' => [$this->tom()]])]);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/path', ['points' => $this->points, 'avoid' => true])->assertUnprocessable();
+        Http::assertSentCount(1);
+    }
+
+    public function test_live_provider_error_shows_fallback()
+    {
+        config(['navigation.tomtom' => 'fake']);
+        Http::fake(['api.tomtom.com/*' => Http::response([], 503), '*' => Http::response(['routes' => [['distance' => 320000, 'duration' => 14400, 'geometry' => ['coordinates' => [[65, 57], [60, 56]]]]]])]);
+        $data = (new RoadNetwork)->route($this->points);
+        $this->assertTrue($data['fallback']);
+        $this->assertNull($data['delay']);
+    }
+
+    public function test_safe_place_details()
+    {
+        $p = PlaceInfo::read(['fuel:octane_95' => 'yes', 'fuel:diesel' => 'no', 'website' => 'javascript:bad', 'toilets' => 'yes', 'opening_hours' => '24/7', 'contact:phone' => '+7 900'], []);
+        $this->assertSame(['АИ-95'], $p['fuels']);
+        $this->assertNull($p['site']);
+        $this->assertSame(['Туалет'], $p['amenities']);
+        $this->assertSame('+7 900', $p['phone']);
+    }
+
+    public function test_nearby()
+    {
+        Http::fake(['*' => Http::response(['elements' => [['type' => 'way', 'id' => 20, 'center' => ['lat' => 57, 'lon' => 65], 'tags' => ['name' => 'Отель', 'tourism' => 'hotel', 'stars' => '3', 'addr:city' => 'Город']]]])]);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/nearby', ['lat' => 57, 'lon' => 65])->assertOk()->assertJsonPath('items.0.stars', '3')->assertJsonPath('items.0.address', 'Город');
+        $this->postJson('/roadai/nearby', ['lat' => 91, 'lon' => 65])->assertUnprocessable();
+    }
+
+    public function test_private_vehicle_image()
+    {
+        Storage::fake('local');
+        [$a,$b] = User::factory()->count(2)->create();
+        $file = UploadedFile::fake()->createWithContent('car.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
+        $this->actingAs($a)->post('/roadai/cars', ['model' => 'Rio', 'fuel' => 'АИ-95', 'consumption' => 7, 'body_type' => 'van', 'image' => $file])->assertSessionHasNoErrors();
+        $car = Car::firstOrFail();
+        $this->assertSame('van', $car->body_type);
+        $url = '/roadai/cars/'.$car->id;
+        $this->get($url.'/image')->assertOk();
+        $this->actingAs($b)->get($url.'/image')->assertNotFound();
+        $this->post($url.'/style', ['body_type' => 'sedan'])->assertForbidden();
+        $this->actingAs($a)->post($url.'/style', ['body_type' => 'bad'])->assertSessionHasErrors('body_type');
+        $this->post($url.'/style', ['body_type' => 'suv', 'remove_image' => 1])->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($car->image_path);
+        $this->assertSame('suv',$car->fresh()->body_type);
+    }
+}

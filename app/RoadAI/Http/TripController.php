@@ -1,0 +1,81 @@
+<?php
+
+namespace App\RoadAI\Http;
+
+use App\Models\Car;
+use App\Models\Review;
+use App\Models\Trip;
+use App\RoadAI\Services\Trust;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class TripController
+{
+    public function index(Request $r)
+    {
+        $copy = $r->filled('copy') ? Trip::where('user_id', auth()->id())->findOrFail((int) $r->query('copy')) : null;
+
+        return view('roadai.plan', ['cars' => Car::where('user_id', auth()->id())->get(), 'copy' => $copy]);
+    }
+
+    public function store(TripRequest $r)
+    {
+        $d = $r->validated();
+        $path = empty($d['key']) ? null : MapController::cached($d['key']);
+        if ($path) {
+            abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
+        }
+        $trip = DB::transaction(function () use ($d, $path) {
+            if (! empty($d['car_id'])) {
+                Car::where('user_id', auth()->id())->findOrFail($d['car_id']);
+            }
+            $trip = Trip::create(Arr::only($d, ['car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
+                'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
+                'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
+                'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
+                'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $path ? Arr::only($path, ['segments', 'asof', 'delay', 'avoid', 'provider']) : null,
+            ]);
+            foreach ($d['points'] as $i => $point) {
+                $trip->points()->create($point + ['position' => $i]);
+            }
+            $e = Arr::only($d, ['consumption', 'factor', 'days', 'rooms', 'nights']);
+            foreach (['price', 'night', 'food', 'toll', 'extra'] as $field) {
+                $e[$field] = (int) round($d[$field] * 100);
+            }
+            $trip->estimate()->create($e);
+
+            return $trip;
+        });
+
+        return response()->json(['url' => route('ra.show', $trip), 'budget' => $trip->cost()], 201);
+    }
+
+    public function show(Trip $trip)
+    {
+        abort_if(Trust::blocked($trip->user_id), 404);
+        $own = $trip->user_id == auth()->id();
+        $me = $trip->members->firstWhere('user_id', auth()->id());
+        abort_unless($own || $me?->status === 'accepted' || ($trip->status === 'open' && $trip->departure >= today()->toDateString()) || ($trip->status !== 'private' && request()->attributes->get('raProfile')->role === 'admin'), 403);
+
+        return view('roadai.trip', compact('trip', 'own', 'me') + [
+            'reviewed' => Review::where('trip_id', $trip->id)->where('author_id', auth()->id())->pluck('target_id'),
+        ]);
+    }
+
+    public function share(Request $r, Trip $trip)
+    {
+        abort_unless($trip->user_id == auth()->id(), 403);
+        abort_if($trip->cancelled_at, 409);
+        $trip->update(['share' => $r->boolean('enable') ? Str::random(48) : null]);
+
+        return to_route('ra.show', $trip);
+    }
+
+    public function shared(string $token)
+    {
+        return response()->view('roadai.shared', ['trip' => Trip::where('share', $token)->firstOrFail()])
+            ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
+    }
+}

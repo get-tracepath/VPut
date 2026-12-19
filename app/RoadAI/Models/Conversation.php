@@ -1,0 +1,41 @@
+<?php
+
+namespace App\RoadAI\Models;
+
+use App\Models\Member;
+use App\Models\Trip;
+use App\RoadAI\Services\Trust;
+
+class Conversation extends Member
+{
+    public function trip()
+    {
+        return $this->belongsTo(Trip::class);
+    }
+
+    public function messages()
+    {
+        return $this->hasMany(InboxItem::class, 'member_id')->where('kind', 'message');
+    }
+
+    public function scopeVisible($q)
+    {
+        $id = auth()->id();
+
+        $ids = Trust::excluded();
+
+        return $q->whereNotIn('user_id', $ids)->whereHas('trip', fn ($t) => $t->whereNotIn('user_id', $ids))->where(fn ($w) => $w->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id)));
+    }
+
+    public function writable(): bool
+    {
+        return ! $this->trip->cancelled_at && $this->trip->departure >= today()->toDateString() &&
+            (($this->status === 'pending' && $this->trip->status === 'open') ||
+            ($this->status === 'accepted' && in_array($this->trip->status, ['open', 'closed'], true)));
+    }
+
+    public function peer()
+    {
+        return $this->user_id == auth()->id() ? $this->trip->owner : $this->user;
+    }
+}

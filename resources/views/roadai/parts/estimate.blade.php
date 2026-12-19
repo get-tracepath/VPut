@@ -1,0 +1,25 @@
+@php
+$c=$trip->cost();
+$e=$trip->estimate;
+$rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
+@endphp
+@include('roadai.parts.border')
+@if($trip->navigation && ($trip->navigation['provider']??null)==='TomTom')
+<small>На момент расчёта · {{ \Carbon\Carbon::parse($trip->navigation['asof'])->format('d.m.Y H:i T') }} · задержка {{ isset($trip->navigation['delay'])?$trip->navigation['delay'].' мин':'неизвестна' }}</small>
+@foreach($trip->navigation['segments'] as $piece)
+@if($piece['type']!=='traffic')<b class="chip gold">Платный участок · {{ $piece['from'] }}–{{ $piece['to'] }} км</b>@endif
+@endforeach
+@endif
+<section class="card stack estimate">
+<div><b class="chip">Смета · {{ $trip->source }}</b><h1>{{ $trip->title() }}</h1>
+<p>{{ implode(' → ',$trip->points->pluck('name')->all()) }}</p>
+<p>{{ $trip->departure }} {{ $trip->leave_time }} · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p></div>
+<div class="two"><div class="tile"><small>Бюджет поездки</small><h2>{{ $rub($c['total']) }}</h2></div>
+<div class="tile blue"><small>На человека · {{ $c['people'] }} чел.</small><h2>{{ $rub(min($c['shares'])) }}@if(max($c['shares'])!==min($c['shares'])) – {{ $rub(max($c['shares'])) }}@endif</h2></div></div>
+@foreach(['Топливо ('.round($c['litres'],2).' л)'=>$c['fuel'],'Проживание'=>$c['hotel'],'Питание'=>$c['meals'],'Платные трассы'=>$e->toll,'Прочее'=>$e->extra] as $k=>$v)
+<div class="row spread"><span>{{ $k }}</span><strong>{{ $rub($v) }}</strong></div>
+@endforeach
+<small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} л/100 км, коэффициент {{ $e->factor }}, литр — {{ $rub($e->price) }}.</small>
+<details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
+<button class="soft" data-print>Печать / Сохранить PDF</button>
+</section>

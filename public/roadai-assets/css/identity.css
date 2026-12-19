@@ -1,0 +1,12 @@
+.identity .auth-error {
+    color: #a71a32;
+    background: #fff1f4;
+    padding: 10px 14px;
+    margin-top: -12px;
+    font-size: 14px;
+    border-radius: 12px;
+}
+.identity details {border-top: 1px solid #ececf0; padding-top: 16px}
+.identity details[open] summary {margin-bottom: 20px}
+.identity input {font-weight: 400}
+.identity form {gap: 18px}
