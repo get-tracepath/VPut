@@ -9,7 +9,7 @@ export function bindWizard(form, validPoints) {
         );
         if (scroll) {
             form.scrollTop = 0;
-            form.scrollIntoView({ block: "nearest" });
+            form.scrollIntoView({ block: matchMedia("(max-width: 980px)").matches ? "start" : "nearest" });
         }
     }
     form.addEventListener("road:show", (e) => {

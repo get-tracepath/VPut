@@ -6,15 +6,14 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @php
 $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
-<div class="row spread flow planHeading"><div><h1>Планировщик маршрута</h1><p>Маршрут, расходы и условия поездки за три шага</p></div><a class="btn soft" href="{{ route('ra.ai') }}">✦ Спросить ИИ</a></div>
 <div id="planner"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
 <form id="budget" class="stack">
-<nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}"><b>{{ $index+1 }}</b>{{ $text }}</button>@endforeach</nav>
+<nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}">{{ $index+1 }}. {{ $text }}</button>@endforeach</nav>
 <div data-stage="0" class="stack">
 <section class="card stack">
-<h2>Маршрут</h2>
+<div class="row spread"><h2>Маршрут</h2><button class="link swapRoute" id="swapRoute" type="button">⇄ Поменять</button></div>
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <div id="points" class="stack"></div>
 <small>Выберите город из <a href="https://www.geonames.org/">списка</a> или нажмите ◎ и укажите место на карте.</small>
@@ -70,13 +69,13 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div>
 <aside class="stack plannerMap">
 <section class="card mapcard">
-<div class="stack pad"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. Ищем по всему маршруту; на длинных маршрутах данные загружаются по частям.</p></div>
+<div class="stack pad mapFilters">
 
-<div class="row flow" id="filters">@foreach(['Все'=>'','Еда'=>'🍴','АЗС'=>'⛽','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
+<div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 <div id="borderNote" class="borderWarning" role="alert" hidden></div>
 <div id="map" data-key="{{ config('roadai.maps') }}"></div>
-<div class="stack pad">
+<div class="stack pad mapResults"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. Ищем по всему маршруту; на длинных маршрутах данные загружаются по частям.</p></div>
 <div class="lineKey"><span>Выбранный путь</span><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span></div>
 <small id="snapshot"></small><small id="mapNote"></small><strong id="poiState" role="status">Сначала постройте маршрут.</strong>
 <button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск</button>
@@ -105,5 +104,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=responsive1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=mockup1') }}"></script>@endpush
 

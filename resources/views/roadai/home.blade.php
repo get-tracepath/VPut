@@ -7,31 +7,69 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endphp
 <div class="front">
 <section class="landingHero">
-<div><h1>Планируйте маршруты, делите расходы и находите попутчиков</h1>
-<p>VPut — планировщик автопутешествий, поиск поездок, смета и ИИ-помощник.</p></div>
+<div><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
+<p>VPut объединяет умный планировщик трасс, прозрачную смету поездки, ИИ-ассистента и сообщество водителей.</p></div>
 </section>
-<section class="landingSearch card" aria-label="Поиск поездок">
-<h2>Куда едем?</h2>
+<section class="landingSearch card" aria-label="Куда едем?">
+
 <form id="departure" action="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}">
 <label>Откуда<input required list="towns" id="from" name="from" placeholder="Например, Тюмень" autocomplete="off"></label>
 <button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
 <label>Куда<input required list="towns" id="to" name="to" placeholder="Например, Екатеринбург" autocomplete="off"></label>
 <label>Дата выезда<input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
 <label>Мест<input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
-<button type="submit">Найти поездку →</button>
+<button type="submit">Найти поездку</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 </form>
 <div class="row spread flow originActions"><a href="{{ route('ra.plan') }}" data-own>Создать свой маршрут →</a><a href="{{ route('ra.ai') }}">Спросить ИИ →</a></div>
 </section>
 <section class="landingDestinations stack">
-<div class="row spread flow"><h2>Идеи для поездок</h2><a href="{{ route('ra.drivers') }}">Все направления →</a></div>
+<div class="row spread flow"><div><h2>Направления для поездок</h2><p>Выберите направление и найдите доступные поездки.</p></div><a href="{{ route('ra.drivers') }}">Все направления →</a></div>
 <div class="destinationGrid">
-@foreach(['Екатеринбург'=>'Тюмень','Тобольск'=>'Тюмень','Челябинск'=>'Екатеринбург','Пермь'=>'Екатеринбург'] as $to=>$from)
-<a class="card destination" href="{{ route('ra.drivers',compact('from','to')) }}"><small>{{ $from }}</small><strong>{{ $to }} →</strong><span>Найти поездки</span></a>
+@foreach(['Екатеринбург'=>'Тюмень','Уфа'=>'Челябинск','Ижевск'=>'Пермь','Санкт-Петербург'=>'Москва'] as $to=>$from)
+<a class="card destination" href="{{ route('ra.drivers',compact('from','to')) }}"><strong>{{ $from }} → {{ $to }}</strong><span>Найти поездки →</span></a>
 @endforeach
 </div>
 </section>
-<section class="opening landingPreview">
+<section class="card howItWorks" id="how-it-works"><h2>Как работает VPut</h2><div class="howGrid">
+@foreach([['Проложите маршрут','Выберите города, остановки и подходящий вариант дороги.'],['Рассчитайте расходы','Укажите автомобиль и стоимость топлива.'],['Найдите попутчиков','Опубликуйте поездку или подайте заявку водителю.']] as [$title,$detail])
+<div><h3>{{ $title }}</h3><p>{{ $detail }}</p></div>
+@endforeach
+</div></section>
+<section class="featureGrid" id="features">
+@foreach([['⛽','Бензин и смета','Расход топлива, жильё, питание и стоимость на человека.','ra.plan'],['✦','ИИ-помощник','Подбор маршрута с учётом бюджета и погоды.','ra.ai'],['✓','Проверка водителей','Подтверждение телефона, отзывы и проверка прав.','ra.drivers'],['⊕','SOS и безопасность','Сигнал модератору и связь с доверенным контактом.','ra.account']] as [$symbol,$title,$detail,$route])
+<a class="card featureCard" href="{{ route($route) }}"><span aria-hidden="true">{{ $symbol }}</span><h3>{{ $title }}</h3><p>{{ $detail }}</p></a>
+@endforeach
+</section>
+<section class="fuelDemo" id="split">
+<div><h2>Сколько на бензин?</h2><p>Расходы на топливо для всего экипажа.</p></div>
+<label>Топливо<select name="fuelGrade" id="fuelGrade">@foreach(['92'=>'АИ-92','95'=>'АИ-95','98'=>'АИ-98','100'=>'АИ-100','diesel'=>'Дизель','other'=>'Другое'] as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
+@foreach(['distance'=>'Км','rate'=>'Л/100 км','cost'=>'₽/л','pax'=>'Человек'] as $id=>$title)
+<label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" name="{{ $id }}" placeholder="0" @if($id==='pax') value="1" @endif required></label>
+@endforeach
+<div><output id="part"></output><small>с человека · <span id="fuelTotal">—</span> всего</small></div>
+@include('roadai.parts.fuel-quote',['fuelField'=>'fuelGrade','priceField'=>'cost'])
+</section>
+@isset($rides)
+@include('roadai.parts.rail')
+@else
+<section class="stack"><div class="row spread flow"><h2>Опубликованные поездки</h2><a href="{{ route('ra.drivers') }}">Все поездки →</a></div><div class="card"><p>Войдите, чтобы просматривать доступные поездки и подать заявку.</p><a href="{{ route('ra.drivers') }}">Найти поездку →</a></div></section>
+@endisset
+<section class="reviewSection stack"><h2>Отзывы путешественников</h2>
+<div class="reviewGrid">
+@forelse($feedback??[] as $review)
+<article class="card stack"><span class="ratingStars" aria-label="Оценка {{ $review->rating }} из 5">{{ str_repeat('★', max(0,min(5,(int)$review->rating))) }}</span><p>{{ $review->comment }}</p><small>Участник поездки</small></article>
+@empty<div class="card"><p>{{ auth()->check()?'Пока нет опубликованных отзывов.':'Войдите, чтобы просматривать отзывы участников.' }}</p></div>@endforelse
+</div></section>
+<section id="faq" class="card questions">
+<h2>Частые вопросы</h2>
+<details><summary>Можно ли планировать поездку без машины?</summary><p>Да. Зарегистрируйтесь, откройте «Найти поездку» и выберите поездку по направлению и дате. Место появится в кабинете после подтверждения водителем.</p></details>
+<details><summary>Как проверяются водители?</summary><p>В профиле отображается подтверждение телефона, водительских прав и отзывы участников. Проверка не гарантирует безопасность поездки.</p></details>
+<details><summary>Как работает SOS?</summary><p>Сигнал передаётся модератору; также можно отправить SMS доверенному контакту. Это не вызов экстренных служб.</p></details>
+<details><summary>Кто увидит мою поездку?</summary><p>Черновик доступен вам. После публикации зарегистрированные пользователи увидят ваше имя, описание, маршрут, машину и смету. Отдельная ссылка открывает смету всем, у кого она есть. Ссылку можно отозвать.</p></details>
+<details><summary>Как проверить расходы?</summary><p>Укажите расход автомобиля, цену топлива, жильё и еду. Итог зависит от ваших данных. Фактическая стоимость и время в пути могут отличаться.</p></details>
+</section>
+<details class="card landingPreview"><summary>Предпросмотр маршрута</summary><div class="opening previewInner">
 <div class="origin"><h2>Подготовьте маршрут заранее</h2><p>Проверьте дорогу, посмотрите остановки, рассчитайте расходы и сохраните поездку.</p><a class="btn" href="{{ route('ra.plan') }}" data-own>Открыть планировщик →</a></div>
 <figure id="routeDemo" data-router="{{ rtrim(config('roadai.osrm'),'/') }}" data-towns="{{ json_encode($atlasCities) }}">
 <svg viewBox="0 0 690 520" id="routeArt" role="img" aria-label="Схема выбранного направления" class="routePreview">
@@ -42,39 +80,8 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <g id="demoLine"></g><g id="demoEmpty" fill="#d2f6dd" text-anchor="middle"><path d="M92 310C200 120 260 400 555 180" stroke="#baf995" stroke-width="6" stroke-dasharray="9 12" fill="none"/><circle cx="92" cy="310" r="13"/><circle cx="555" cy="180" r="13"/><text x="345" y="375" font-size="26">Выберите направление</text></g>
 </svg>
 <figcaption><a href="{{ route('ra.plan') }}" data-own>Открыть карту ↗</a> · Схема OSRM · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></figcaption></figure>
-</section>
-<section class="card howItWorks" id="how-it-works"><h2>Как это работает</h2><div class="howGrid">
-@foreach([['Проложите маршрут','Выберите города, остановки и подходящий вариант дороги.'],['Рассчитайте расходы','Укажите автомобиль и стоимость топлива.'],['Найдите попутчиков','Опубликуйте поездку или подайте заявку водителю.']] as [$title,$detail])
-<div><h3>{{ $title }}</h3><p>{{ $detail }}</p></div>
-@endforeach
-</div></section>
-<section class="fuelDemo" id="split">
-<div><h2>Калькулятор топлива</h2><p>Разделите стоимость топлива на всех участников, включая водителя.</p></div>
-<label>Топливо<select name="fuelGrade" id="fuelGrade">@foreach(['92'=>'АИ-92','95'=>'АИ-95','98'=>'АИ-98','100'=>'АИ-100','diesel'=>'Дизель','other'=>'Другое'] as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
-@foreach(['distance'=>'Км','rate'=>'Л/100 км','cost'=>'₽/л','pax'=>'Человек'] as $id=>$title)
-<label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" name="{{ $id }}" placeholder="0" required></label>
-@endforeach
-<div><output id="part"></output><small>с человека</small></div>
-@include('roadai.parts.fuel-quote',['fuelField'=>'fuelGrade','priceField'=>'cost'])
-</section>
-@isset($rides)
-@include('roadai.parts.rail')
-@endisset
-<section class="contents" id="features">
-<h2>Дорога начинается<br>с плана</h2>
-<div>
-@foreach(['ai'=>['Обсудить поездку','Спросите, где остановиться на выходные.'],'plan'=>['Посмотреть карту','Найдите заправки, кафе и ночлег у трассы.'],'people'=>['Найти попутчиков','Опубликуйте поездку и договоритесь о встрече в чате.']] as $page=>[$label,$detail])
-<a href="{{ route('ra.'.$page) }}"><div><h3>{{ $label }}</h3><p>{{ $detail }}</p></div><span>→</span></a>
-@endforeach
-</div>
-</section>
-<section id="faq" class="card questions">
-<h2>Перед выездом</h2>
-<details><summary>Можно ли планировать поездку без машины?</summary><p>Да. Зарегистрируйтесь, откройте «Найти поездку» и выберите поездку по направлению и дате. Место появится в кабинете после подтверждения водителем.</p></details>
-<details><summary>Кто увидит мою поездку?</summary><p>Черновик доступен вам. После публикации зарегистрированные пользователи увидят ваше имя, описание, маршрут, машину и смету. Отдельная ссылка открывает смету всем, у кого она есть. Ссылку можно отозвать.</p></details>
-<details><summary>Как проверить расходы?</summary><p>Укажите расход автомобиля, цену топлива, жильё и еду. Итог зависит от ваших данных. Фактическая стоимость и время в пути могут отличаться.</p></details>
-</section>
-<footer class="row spread"><a href="https://www.geonames.org/">© GeoNames</a><strong>V<em>Put</em></strong><a href="{{ route('ra.plan') }}">Открыть планировщик →</a></footer>
+</div></details>
+<footer class="landingFooter"><div><strong>V<em>Put</em></strong><p>Планирование автопутешествий, смета и поиск попутчиков.</p></div><div><h3>Сервис</h3><a href="{{ route('ra.plan') }}">Планировщик</a><a href="{{ route('ra.drivers') }}">Поиск поездок</a><a href="{{ route('ra.ai') }}">ИИ-помощник</a></div><div><h3>Аккаунт</h3><a href="{{ route('ra.account') }}">Личный кабинет</a><a href="{{ route('ra.people') }}">Заявки и чаты</a>@guest<a href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти / Регистрация</a>@endguest</div><div><h3>Источники</h3><a href="https://www.geonames.org/">GeoNames</a><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><small>© {{ now()->year }} VPut</small></div></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=final') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=mockup1') }}"></script>@endpush

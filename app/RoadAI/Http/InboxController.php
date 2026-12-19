@@ -53,10 +53,10 @@ class InboxController
         return to_route('ra.account');
     }
 
-    public function list()
+    public function list(Request $r)
     {
-        $threads = Conversation::sidebar();
+        $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
 
-        return view('roadai.inbox.list', compact('threads'));
+        return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side) + ['threads' => Conversation::sidebar()->withQueryString()]);
     }
 }

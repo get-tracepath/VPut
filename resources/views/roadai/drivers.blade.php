@@ -1,18 +1,47 @@
 @extends('roadai.layouts.app')
-@section('title','Водители')
+@section('title','Найти поездку')
 @section('content')
-<section class="card sky stack">
-<div class="row spread flow filtersHead"><div><b class="chip">Я пассажир</b><h1>Найти водителя</h1><p>Заявка на одно место. Водитель подтвердит её в разделе «Заявки».</p></div><a href="{{ route('ra.drivers') }}">Сбросить фильтры</a></div>
-<form method="get" class="finder">
-<label>Откуда<input name="from" maxlength="100" placeholder="Откуда" value="{{ old('from',$filters['from']??'') }}"></label>
-<label>Куда<input name="to" maxlength="100" placeholder="Куда" value="{{ old('to',$filters['to']??'') }}"></label>
+<section class="card searchHeading row spread flow"><div><h1>Поиск попутчиков</h1><p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
+<nav class="row sortRides flow" aria-label="Сортировка">
+@foreach(['price'=>'По цене','time'=>'По времени','rating'=>'По рейтингу'] as $mode=>$text)
+<a class="btn {{ ($filters['sort']??'time')===$mode?'':'soft' }}" @if(($filters['sort']??'time')===$mode) aria-current="true" @endif href="{{ route('ra.drivers',array_merge($filters,['sort'=>$mode])) }}">{{ $text }}</a>
+@endforeach
+</nav></section>
+<div class="rideSearchLayout">
+<aside class="card rideFilters stack">
+<div class="row spread"><h2>Фильтры</h2><a href="{{ route('ra.drivers') }}">Сбросить</a></div>
+<form method="get" class="stack" id="rideFilters">
+<input type="hidden" name="sort" value="{{ $filters['sort']??'time' }}">
+<label>Откуда<input name="from" maxlength="100" placeholder="Город отправления" value="{{ old('from',$filters['from']??'') }}"></label>
+<label>Куда<input name="to" maxlength="100" placeholder="Город назначения" value="{{ old('to',$filters['to']??'') }}"></label>
 <label>Дата выезда<input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date',$filters['date']??'') }}"></label>
-<label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="Мест" value="{{ old('seats',$filters['seats']??'') }}"></label>
-<label>Сортировка<select name="sort">
-@foreach(['time'=>'По времени','price'=>'Сначала дешевле','rating'=>'По рейтингу'] as $mode=>$text)<option value="{{ $mode }}" @selected(($filters['sort']??'time')===$mode)>{{ $text }}</option>@endforeach
-</select></label><button>Найти</button>
+<label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="1" value="{{ old('seats',$filters['seats']??'') }}"></label>
+<hr>
+<label>Макс. цена за место, ₽<input name="max_price" type="number" min="1" max="1000000" placeholder="Без ограничения" value="{{ $filters['max_price']??'' }}"></label>
+<small>Ориентировочная доля расходов, без неизвестных тарифов.</small>
+<hr>
+<fieldset><legend>Время выезда</legend>
+@foreach(['morning'=>'Утро (06:00–12:00)','day'=>'День (12:00–18:00)','evening'=>'Вечер и ночь (18:00–06:00)'] as $key=>$label)
+<label class="tick"><input type="checkbox" name="depart[]" value="{{ $key }}" @checked(in_array($key,$filters['depart']??[]))> {{ $label }}</label>
+@endforeach
+</fieldset>
+<hr>
+<fieldset><legend>Условия и доверие</legend>
+@foreach(['smoke'=>'🚭 Без курения','pets'=>'🐾 С животными','ac'=>'❄ Кондиционер','luggage'=>'🧳 Большой багаж','seat'=>'Детское кресло'] as $key=>$label)
+<label class="tick"><input type="checkbox" name="amenities[]" value="{{ $key }}" @checked(in_array($key,$filters['amenities']??[]))> {{ $label }}</label>
+@endforeach
+<label class="tick"><input type="checkbox" name="verified" value="1" @checked(!empty($filters['verified']))> Права проверены</label>
+</fieldset>
+<button>Найти</button>
 </form>
-</section>
-
-@include('roadai.parts.rail',['rides'=>$trips])
+</aside>
+<div class="rideResults stack">
+@php($trust->load(collect($trips->items())->pluck('owner')))
+@forelse($trips as $trip)
+@include('roadai.parts.ride')
+@empty<section class="card stack"><h2>Нет доступных поездок</h2><p>Измените дату или направление.</p><div class="row flow"><a class="btn soft" href="{{ route('ra.drivers') }}">Сбросить фильтры</a><a href="{{ route('ra.plan') }}">Создать поездку →</a></div></section>
+@endforelse
+@include('roadai.parts.pages',['list'=>$trips])
+</div>
+</div>
 @endsection

@@ -3,7 +3,7 @@
 @section('content')
 <nav class="requestNav row flow" aria-label="Заявки и сообщения">
 <a href="{{ route('ra.people') }}">Входящие заявки</a>
-<a href="{{ route('ra.account',['side'=>'out']) }}#requests">Мои заявки</a>
+<a href="{{ route('ra.people',['side'=>'out']) }}">Мои заявки</a>
 <a href="{{ route('ra.chats') }}" aria-current="page">Чаты</a>
 </nav>
 <section class="card mailbox stack">

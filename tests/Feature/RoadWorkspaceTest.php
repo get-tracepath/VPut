@@ -104,6 +104,27 @@ class RoadWorkspaceTest extends TestCase
         $this->getJson('/fuel-prices?region=perm')->assertOk()->assertJsonPath('date', null)->assertJsonCount(0, 'prices');
     }
 
+    public function test_mockup_search_filters_and_requests_are_backed_by_real_data(): void
+    {
+        $driver = User::factory()->create(['name' => 'Водитель Проверка']);
+        $passenger = User::factory()->create();
+        $trip = $this->ride($driver);
+        $trip->update(['leave_time' => '09:00', 'conditions' => ['smoke' => 'Не курить', 'ac' => 'Есть кондиционер']]);
+        $trip->points()->create(['name' => 'Тюмень', 'lat' => 57, 'lon' => 65, 'position' => 0]);
+        $trip->points()->create(['name' => 'Казань', 'lat' => 55, 'lon' => 49, 'position' => 1]);
+        $trip->estimate()->create(['consumption' => 7, 'factor' => 1, 'price' => 6000, 'days' => 1, 'rooms' => 1, 'nights' => 0, 'night' => 0, 'food' => 0, 'extra' => 0, 'toll' => 0]);
+        $this->actingAs($passenger);
+        $this->get('/roadai/drivers?'.http_build_query(['depart' => ['morning'], 'amenities' => ['smoke'], 'max_price' => 100]))->assertOk()->assertSee('Водитель Проверка');
+        $this->get('/roadai/drivers?'.http_build_query(['depart' => ['day']]))->assertOk()->assertDontSee('Водитель Проверка');
+        $this->get('/roadai/drivers?max_price=1')->assertOk()->assertDontSee('Водитель Проверка');
+        $this->get('/roadai/drivers?verified=1')->assertOk()->assertDontSee('Водитель Проверка');
+        $this->getJson('/roadai/drivers?amenities[]=invalid')->assertUnprocessable();
+        $member = Member::create(['trip_id' => $trip->id, 'user_id' => $passenger->id, 'status' => 'pending']);
+        $this->get('/roadai/people?side=out')->assertOk()->assertSee('Водитель Проверка')->assertSee('Исходящие (я пассажир)');
+        $this->get('/roadai/chats/'.$member->id)->assertOk()->assertSee('Напишите сообщение…');
+        $this->actingAs($driver)->get('/roadai/people')->assertOk()->assertSee('Принять')->assertSee('Отклонить');
+    }
+
     public function test_unknown_toll_is_not_displayed_as_zero_and_survives_copy(): void
     {
         $user = User::factory()->create();

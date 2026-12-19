@@ -1,0 +1,311 @@
+/* VPut final visual reference. Page-specific overrides preserve garage and provider UI. */
+:root {
+    --blue:#047857; --deep:#111827; --ink:#111827; --muted:#667085;
+    --fog:#f5f8f7; --line:#e1e6e5; --mint:#e7faf2; --faint:#f4f6f7;
+    --radius:22px; --shadow:0 2px 6px #10182808;
+    scroll-padding-top:80px;
+}
+body.club { padding-top:0; }
+.club .siteHeader { border-color:#edf0ef; }
+.club .siteHeader .bar { width:min(1280px,86%); min-height:64px; gap:18px; }
+.club .bar .brand { font-size:22px; font-weight:800; letter-spacing:-.7px; }
+.club .bar .logo { background:#047857; border-radius:12px; width:36px; height:36px; }
+.club .bar .primaryNav { background:#f1f5f7; border:1px solid #e8ebee; border-radius:17px; }
+.club .bar .primaryNav a { color:#475467; font-size:14px; padding:8px 13px; font-weight:650; min-height:34px; }
+.club .bar .primaryNav a.active { background:#fff; color:#047857; box-shadow:0 2px 5px #10182806; }
+.club .bar .myAccount { background:#e7faf2; border-color:#b9ead7; }
+.club .bar .headerName { display:none; }
+.club .bar .myAccount { padding:3px; }
+.club .bar .mailButton { border:0; background:#f3f6f6; }
+.club .authLinks { flex:none; gap:14px; }
+.club .authLinks .loginLink { color:var(--ink); }
+.club main.wrap { width:min(1280px,86%); max-width:none; margin-top:26px; }
+.club[data-page="ra.plan"] main.wrap, .club[data-page="ra.home"] main.wrap { width:100%; margin-top:0; }
+.club :is([data-stage],.rideFilters,.profileHeading,.aiConversation,.landingSearch,.staffContent) :is(input:not([type=checkbox],[type=radio]),select,textarea) { background:#f5f7f7; border-color:#dfe4e7; border-radius:12px; }
+.club :is(button:not(.x,.link,.iconBtn,.bell,.pill,.round),.btn) { border-radius:12px; }
+.club .soft { background:#eef2f5; color:#344054; }
+.club .card { border:1px solid var(--line); box-shadow:var(--shadow); }
+.club .front { gap:clamp(34px,5vw,68px); }
+.club .front .landingHero { background:linear-gradient(112deg,#08583f,#087f5c); padding:54px 24px 98px; }
+.club .landingHero h1 { font-size:clamp(32px,4vw,56px); font-weight:850; letter-spacing:-.045em; max-width:900px; }
+.club .landingHero p { max-width:620px; line-height:1.6; color:#ddf6e8; }
+.club .front .landingSearch { width:min(1080px,82%); margin-top:-110px; padding:12px; border-radius:22px; box-shadow:0 16px 35px #10182814; }
+.club .landingSearch form { grid-template-columns:1.15fr auto 1.15fr .8fr .45fr auto; align-items:end; gap:8px; }
+.club .landingSearch form label { font-size:11px; }
+.club .landingSearch input { margin-top:3px; }
+.club .landingSearch .originActions { font-size:12px; margin:9px 5px 0; }
+.club .front>:not(.landingHero):not(.landingSearch) { width:min(1280px,86%); }
+.club .front :is(.landingDestinations,.reviewSection,.rail) h2 { font-size:clamp(23px,2.4vw,30px); font-weight:800; }
+.club .destinationGrid { gap:14px; }
+.club .destination { min-height:110px; align-content:center; border-radius:16px; }
+.club .destination strong { font-size:16px; }
+.club .destination span { font-size:13px; }
+.club .howItWorks { padding:36px; }
+.club .howItWorks>h2 { text-align:center; font-size:30px; margin-bottom:22px; }
+.club .howGrid { gap:18px; margin:0; }
+.club .howGrid>div { background:#f5f8f7; border:1px solid #edf1ef; border-radius:14px; padding:24px; }
+.club .featureGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.club .featureCard { padding:22px; border-radius:16px; color:var(--ink); font-weight:400; }
+.club .featureCard>span { display:grid; place-items:center; width:36px; height:36px; background:#e4faef; color:#047857; border-radius:10px; font-size:20px; font-weight:700; }
+.club .featureCard h3 { margin:14px 0 8px; font-size:16px; }
+.club .featureCard p { font-size:13px; line-height:1.5; }
+.club .featureCard:last-child>span { background:#fef2f2; color:#b42318; }
+.club .front .fuelDemo { background:#111827; border-radius:22px; padding:24px 28px; grid-template-columns:1.55fr repeat(5,minmax(0,1fr)) 1.2fr; align-items:end; gap:12px; }
+.club .front .fuelDemo>div:first-child,.club .front .fuelDemo>div:nth-last-child(2) { grid-column:auto; }
+.club .front .fuelDemo>div:nth-last-child(2) { text-align:right; }
+.club .front .fuelDemo h2 { font-size:22px; }
+.club .front .fuelDemo output { color:#48d6a4; }
+.club .front .fuelDemo .fuelQuote { grid-column:1/-1; border-color:#344054; }
+.club .front .fuelDemo .fuelQuote a { color:#9fe6d0; }
+.club .front .fuelDemo select { color:#111827; background:#fff; min-width:0; }
+.club .front .fuelDemo .fuelQuote [data-source] { font-size:12px; }
+.club .reviewGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.club .reviewGrid .card { border-radius:16px; min-height:140px; gap:10px; }
+.club .ratingStars { color:#bf8500; letter-spacing:2px; }
+.club .front .questions { padding:28px; }
+.club .front .questions h2 { margin-bottom:15px; }
+.club .front .landingPreview { display:block; padding:18px 24px; }
+.club .previewInner { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:28px; margin-top:16px; }
+.club .landingFooter { display:grid; grid-template-columns:1.2fr repeat(3,minmax(0,1fr)); gap:24px; background:#fff; border-top:1px solid var(--line); padding:32px 0; }
+.club .landingFooter div { display:grid; align-content:start; gap:9px; }
+.club .landingFooter h3 { font-size:14px; }
+.club .landingFooter a,.club .landingFooter p { color:var(--muted); font-size:13px; }
+/* Planner layout: full-bleed split, real map retained. */
+#planner>.columns { grid-template-columns:minmax(0,32.6%) minmax(0,1fr); }
+#planner .plannerPanel { top:64px; height:calc(100dvh - 64px); border-right:1px solid var(--line); }
+#planner #budget .stepNav { background:#f5f7f8; padding:12px; gap:6px; }
+#planner #budget .stepNav button { font-size:14px; font-weight:700; border:0; background:transparent; color:#475467; min-height:40px; }
+#planner #budget .stepNav button[aria-current="step"] { background:#047857; color:#fff; }
+#planner #budget>[data-stage] { padding:24px 22px; gap:16px; }
+#planner #budget h2 { font-size:21px; }
+#planner #budget .way { padding-left:0; }
+#planner #budget .way:before { display:none; }
+#planner .plannerPanel .hero { background:#111827; border:0; }
+#planner .hero .totals { margin-top:4px; }
+#planner .hero .totals strong { font-size:24px; }
+#planner .hero .budgetBreakdown { margin-top:4px; }
+#planner .plannerMap .mapcard { position:relative; border:0; }
+#planner .plannerMap .mapFilters { position:relative; z-index:2; padding:12px 16px; background:#e8f4ef; }
+#planner .plannerMap #filters { pointer-events:auto; }
+#planner .plannerMap #filters button { background:#fff; color:#111827; box-shadow:0 3px 12px #1018281a; padding:10px 15px; }
+#planner .plannerMap #filters button.dark { background:#047857; color:#fff; }
+#planner .plannerMap .mapcard #map { height:calc(100dvh - 128px); min-height:430px; }
+#planner .plannerMap .mapResults { border-top:1px solid var(--line); }
+#planner .plannerMap #pickMode:not([hidden]),#planner .plannerMap #borderNote:not([hidden]) { position:relative; z-index:3; margin-top:0; }
+#planner .plannerMap .mapcard:has(#pickMode:not([hidden])) .mapFilters,#planner .plannerMap .mapcard:has(#borderNote:not([hidden])) .mapFilters { position:static; }
+#planner .plannerMap #filters { flex-wrap:wrap; }
+/* Real search + timeline cards. */
+.club[data-page="ra.drivers"] .searchHeading { padding:20px 24px; border-radius:16px; }
+.club .searchHeading p strong { color:#047857; }
+.club .rideSearchLayout { display:grid; grid-template-columns:minmax(250px,23.5%) minmax(0,1fr); gap:24px; align-items:start; }
+.club .rideFilters { padding:22px; position:sticky; top:80px; gap:20px; }
+.club .rideFilters form { gap:14px; }
+.club .rideFilters fieldset { border:0; padding:0; margin:0; min-width:0; display:grid; gap:10px; }
+.club .rideFilters legend { font-weight:700; font-size:13px; color:#667085; text-transform:uppercase; margin-bottom:12px; }
+.club .rideFilters .tick { color:var(--ink); font-weight:500; }
+.club .rideFilters :is(hr,input) { margin:0; }
+.club .rideFilters input:not([type=checkbox]) { margin-top:5px; }
+.club .rideFilters input[type=checkbox] { accent-color:#047857; flex:none; }
+.club .rideResults .ride { width:100%; padding:24px; gap:14px; }
+.club .ride .rideMain { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,auto); gap:12px; align-items:start; }
+.club .rideTimeline { display:grid; gap:7px; padding-left:21px; position:relative; overflow-wrap:anywhere; }
+.club .rideTimeline>div { position:relative; font-size:17px; line-height:1.3; }
+.club .rideTimeline>div:before { content:""; position:absolute; left:-21px; top:6px; width:10px; height:10px; border:2px solid #047857; border-radius:50%; background:#fff; }
+.club .rideTimeline>div:last-child:before { background:#047857; }
+.club .rideTimeline:before { content:""; position:absolute; left:5px; top:30px; bottom:10px; border-left:1px solid #a9d8c8; }
+.club .ride .rideCost { margin:0; text-align:right; display:grid; gap:4px; }
+.club .ride .rideCost .price { color:var(--ink); font-size:clamp(20px,2.5vw,29px); }
+.club .ride .rideCost small:first-of-type { color:#047857; font-weight:650; }
+.club .rideDriver { display:flex; align-items:center; justify-content:space-between; gap:14px; padding-top:14px; border-top:1px solid var(--line); }
+.club .rideDriver .byline { border:0; padding:0; min-width:0; gap:6px; flex:1; }
+.club .rideActions { display:grid; gap:5px; justify-items:end; min-width:0; }
+.club .rideActions .btn { padding:11px 16px; white-space:nowrap; }
+.club .ride .rules { gap:5px; }
+.club .ride .rules span { font-size:11px; background:#f1f5f7; padding:5px 8px; border-radius:999px; }
+.club .compactRating a { color:#a66a00; font-size:12px; }
+.club .personMore summary { font-size:12px; color:var(--blue); cursor:pointer; }
+.club .front .ride .rideMain { gap:8px; }
+.club .front .rideTimeline>div { font-size:14px; }
+.club .front .ride .rideCost .price { font-size:21px; }
+.club .ride .book { margin:0; }
+.club .ride .book summary { font-size:13px; }
+/* Requests and conversations share one workspace. */
+.club .requestHeading { margin-bottom:0; }
+.club .requestHeading h1 { font-size:clamp(25px,3vw,34px); }
+.club .requestHeading .requestNav { background:white; border-radius:17px; }
+.club .requestHeading .requestNav a { min-height:36px; }
+.club .requestsBoard { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.club .requestsBoard>.pages { grid-column:1/-1; }
+.club .requestTrip { padding:20px; gap:12px; }
+.club .requestTrip .rideTitle { font-size:18px; }
+.club .requestApplicant { background:#fff; border:1px solid var(--line); padding:14px; gap:10px; }
+.club .requestApplicant .byline { border:0; padding:0; }
+.club .requestActions button { flex:1 1 0; min-height:43px; }
+.club .requestDock { display:grid; grid-template-columns:minmax(230px,1fr) minmax(0,2fr); gap:0; border:1px solid var(--line); border-radius:24px; overflow:hidden; background:#fff; box-shadow:var(--shadow); }
+.club .requestDock>aside { display:block; border:0; border-right:1px solid var(--line); border-radius:0; background:#f7f8fa; padding:14px; max-height:650px; }
+.club .requestDock>aside h2 { font-size:16px; margin:4px 8px 14px; }
+.club .requestDock>aside .mailRow { border:1px solid transparent; margin:0 0 6px; border-radius:14px; }
+.club .requestDock>aside .mailRow[aria-current] { border-color:#a1e7cf; background:#e9fbf3; }
+.club .requestDock>.conversation { border:0; border-radius:0; box-shadow:none; width:100%; min-width:0; margin:0; padding:0; }
+.club .requestDock .threadTop { padding:14px 20px; gap:10px; background:#f7f8fa; border-bottom:1px solid var(--line); }
+.club .requestDock .threadTop .rideBack { margin-left:auto; }
+.club .requestDock .context { padding:10px 20px; }
+.club .requestDock #threadScroll { height:clamp(260px,43vh,460px); }
+.club .requestDock #writer { padding:12px 16px; border-top:1px solid var(--line); }
+.club .requestDock .noThread { min-height:430px; display:grid; align-content:center; justify-items:center; text-align:center; padding:24px; }
+.club .requestDock .noThread p { max-width:32ch; }
+/* AI card header and message canvas. */
+body.club[data-page="ra.ai"] main.wrap { max-width:980px; width:86%; }
+.club .aiHeader { padding:18px; gap:14px; }
+.club .aiHeader .logo { background:#047857; border-radius:12px; width:44px; height:44px; }
+.club .aiHeader h1 { font-size:20px; margin:0; }
+.club .aiHeader p { font-size:14px; margin:0; }
+.club .aiHeader label { font-weight:650; color:var(--ink); }
+.club .aiConversation { padding:20px; gap:12px; }
+.club .aiConversation #messages { min-height:clamp(260px,45vh,500px); max-height:60vh; padding:0; overflow-y:auto; }
+.club .aiConversation .bubble:not(.me) { background:#f7f8fa; border:1px solid #e4e8eb; color:#111827; margin-left:44px; position:relative; border-radius:0 16px 16px 16px; }
+.club .aiConversation .bubble:not(.me):before { content:"AI"; display:grid; place-items:center; position:absolute; top:-1px; left:-44px; background:#111827; color:white; width:32px; height:32px; border-radius:50%; font-size:12px; font-weight:700; }
+.club .aiConversation .hints { border-top:1px solid var(--line); padding-top:12px; }
+.club .aiConversation .hints button { border-radius:999px; padding:8px 12px; font-size:13px; }
+.club .aiConversation #ask input { min-height:48px; }
+.club .aiConversation .aiSettings { border-top:1px solid var(--line); padding-top:10px; }
+.club .aiSettings>summary { color:var(--muted); font-size:13px; cursor:pointer; }
+.club .aiSettings[open]>*+* { margin-top:9px; display:block; }
+/* Profile card & interests. Keep the existing garage UI scoped to its earlier palette. */
+body.club[data-page="ra.account"] main.wrap { max-width:1280px; margin-top:26px; }
+.club .desk { width:100%; max-width:none; grid-template-columns:minmax(240px,23.5%) minmax(0,1fr); gap:24px; margin:0; }
+.club .deskLeft { background:white; border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:16px; top:80px; }
+.club .deskLeft>.who { border:0; border-bottom:1px solid var(--line); border-radius:0; padding:12px 4px 18px; margin-bottom:12px; }
+.club .deskLeft .deskMenu a,.club .deskLeft .deskPref { min-height:44px; font-weight:650; font-size:15px; }
+.club .deskLeft .deskPref { text-align:left; color:#475467; padding:10px 16px; }
+.club .deskBody>#profile { padding:clamp(22px,3vw,34px); gap:24px; }
+.club #profile .profileHeading h1 { font-size:28px; }
+.club #profile .profileHeading button { color:#047857; background:#e7faf2; }
+.club #profile .photoBox { display:flex; border:2px dashed #d0d5dd; border-radius:16px; background:#f7f8fa; padding:22px; gap:20px; align-items:center; }
+.club #profile .photoBox :is(.profileInitial,img) { width:80px; height:80px; border-radius:50%; flex:none; }
+.club #profile .profileInitial { display:grid; place-items:center; font-size:26px; color:#fff; background:#047857; font-weight:800; }
+.club #profile .photoBox:has(img:not([hidden])) .profileInitial { display:none; }
+.club #profile .photoBox [data-select] { background:#047857; color:#fff; }
+.club #profile .photoBox small { display:block; }
+.club #profile .profileUtilities { border-top:1px solid var(--line); padding-top:12px; }
+.club #profile form>button { align-self:flex-start; min-width:210px; }
+.club #prefs { width:min(540px,94vw); max-height:88dvh; border-radius:24px; padding:0; overflow:auto; background:white; }
+.club #prefs form { gap:0; }
+.club #prefs .prefsBody { padding:24px; gap:18px; }
+.club #prefs #prefsTitle { font-size:23px; margin:0; }
+.club #prefs .prefsActions { background:#f7f8fa; padding:16px 24px; justify-content:flex-end; border-top:1px solid var(--line); gap:10px; }
+.club #prefs .choice span { border-radius:999px; }
+.club #prefs .choice:has(input:checked) span { color:white; background:#047857; border-color:#047857; }
+.club #garage { --blue:#066b51; --deep:#0c2b24; --ink:#132a24; --muted:#4a635c; --fog:#f4f8f6; --line:#dce8e3; --mint:#e4f2ed; --faint:#eef6f3; }
+/* Staff tabs and truthful metrics. */
+body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main.wrap { max-width:1280px; width:86%; }
+.club .staffShell { grid-template-columns:minmax(240px,23.5%) minmax(0,1fr); gap:24px; }
+.club .staffNav { padding:16px; gap:6px; top:80px; }
+.club .staffIdentity { padding:10px 12px 14px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+.club .staffIdentity strong { color:#047857; font-size:14px; }
+.club .staffIdentity small { display:block; }
+.club .staffNav a { display:flex; justify-content:space-between; color:#475467; font-size:15px; }
+.club .staffNav a[aria-current="page"] { background:#111827; color:#fff; }
+.club .staffNav .alertCount { color:#b42318; background:#fee4e2; }
+.club .staffLogout { color:#b42318; min-height:44px; text-align:left; padding-inline:12px; }
+.club .staffContent .staffPrimaryStats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.club .staffPrimaryStats .card { padding:20px; }
+.club .staffPrimaryStats h2 { font-size:32px; margin-top:8px; }
+.club .staffPrimaryStats .urgent { border-color:#f5b5b5; color:#b42318; }
+.club .staffContent .weeklyChart { padding:24px; }
+.club .weekBars { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:16px; text-align:center; align-items:end; }
+.club .weekBars>div { display:grid; grid-template-rows:auto 138px auto; gap:7px; }
+.club .weekBars>div>div { display:flex; align-items:flex-end; justify-content:center; }
+.club .weekBars span { background:#a7f3d0; width:min(44px,80%); border-radius:14px 14px 0 0; }
+.club .weekBars>div:last-child span { background:#047857; }
+.club .staffDetails>summary { color:var(--blue); cursor:pointer; font-weight:650; }
+.club .staffDetails[open]>summary { margin-bottom:16px; }
+.club .staffContent .tableWrap { max-width:100%; overflow-x:auto; }
+.club .staffContent :is(td,th) { padding:13px 10px; }
+/* Tablet and mobile reflow: never hide existing actions. */
+@media(max-width:1180px) {
+    .club .siteHeader .bar,.club main.wrap,.club .front>:not(.landingHero):not(.landingSearch) { width:94%; }
+    .club .bar .primaryNav a { padding-inline:8px; font-size:13px; }
+    .club .bar .howNav { display:none; }
+    .club .front .fuelDemo { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .club .front .fuelDemo>div:first-child { grid-column:1/-1; }
+    .club .staffContent .staffPrimaryStats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #planner>.columns { grid-template-columns:minmax(330px,35%) minmax(0,1fr); }
+}
+@media(max-width:980px) {
+    .club .siteHeader .bar { width:94%; }
+    .club .bar .primaryNav .howNav { display:none; }
+    .club .bar .primaryNav a { min-height:54px; }
+    .club .front .landingSearch { width:94%; margin-top:-103px; }
+    .club .landingSearch form { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+    .club .featureGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #planner>.columns { grid-template-columns:minmax(0,1fr); padding:12px; gap:12px; }
+    #planner .plannerPanel { position:static; height:auto; border:1px solid var(--line); }
+    #planner .plannerMap .mapcard { border-radius:18px; overflow:hidden; border:1px solid var(--line); }
+    #planner .plannerMap .mapFilters { position:static; padding:12px; pointer-events:auto; }
+    #planner .plannerMap .mapcard #map { height:clamp(360px,60dvh,600px); min-height:0; }
+    .club .rideSearchLayout { grid-template-columns:minmax(220px,32%) minmax(0,1fr); gap:14px; }
+    .club .rideFilters { position:static; padding:16px; }
+    .club .requestsBoard { grid-template-columns:minmax(0,1fr); }
+    .club .desk { grid-template-columns:minmax(0,1fr); }
+    .club .deskLeft { position:static; padding:10px; }
+    .club .deskLeft>.who { display:flex; }
+    .club .deskLeft .deskMenu { display:flex; flex-wrap:wrap; gap:4px; }
+    .club .deskLeft .deskMenu a { font-size:13px; padding:8px; min-height:40px; }
+    .club .staffShell { grid-template-columns:minmax(0,1fr); }
+    .club .staffNav { position:static; flex-direction:row; overflow-x:auto; }
+    .club .staffIdentity { display:none; }
+    .club .staffNav form { flex:none; }
+    body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main.wrap,body.club[data-page="ra.ai"] main.wrap { width:94%; }
+}
+@media(max-width:740px) {
+    .club .rideSearchLayout { grid-template-columns:minmax(0,1fr); }
+    .club .rideFilters form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .club .rideFilters form> :is(hr,fieldset,button,small) { grid-column:1/-1; }
+    .club .requestDock { grid-template-columns:minmax(0,1fr); }
+    .club .requestDock>aside { border-right:0; border-bottom:1px solid var(--line); max-height:245px; overflow:auto; }
+    .club .requestDock .noThread { min-height:220px; }
+    .club .requestHeading .requestNav { width:100%; }
+    .club .requestHeading .requestNav a { font-size:12px; flex:1 1 0; }
+    .club .reviewGrid,.club .howGrid,.club .previewInner { grid-template-columns:minmax(0,1fr); }
+    .club .howItWorks { padding:20px; }
+    .club .landingFooter { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .club .front .fuelDemo { grid-template-columns:repeat(2,minmax(0,1fr)); padding:20px; }
+    .club .front .fuelDemo>div:nth-last-child(2) { grid-column:1/-1; text-align:left; }
+    .club .aiConversation .bubble { max-width:calc(100% - 44px); }
+    .club .aiConversation .hints { flex-wrap:wrap; }
+}
+@media(max-width:480px) {
+    .club .front .landingHero { padding:40px 18px 100px; }
+    .club .landingHero h1 { font-size:32px; }
+    .club .landingSearch form { grid-template-columns:minmax(0,1fr) auto; }
+    .club .landingSearch form>label:nth-of-type(2),.club .landingSearch form>button[type=submit] { grid-column:1/-1; }
+    .club .landingSearch form>label:nth-of-type(4) { width:75px; }
+    .club .featureGrid { grid-template-columns:minmax(0,1fr); }
+    .club .destination { padding:14px; }
+    .club .destination strong { font-size:14px; }
+    .club .rideResults .ride { padding:14px; }
+    .club .ride .rideMain { grid-template-columns:minmax(0,1fr) minmax(78px,32%); gap:6px; }
+    .club .rideTimeline>div { font-size:14px; }
+    .club .ride .rideCost .price { font-size:19px; }
+    .club .rideDriver { flex-wrap:wrap; }
+    .club .rideActions { width:100%; grid-template-columns:minmax(0,1fr) auto; align-items:center; justify-items:start; }
+    #planner #budget>[data-stage] { padding:14px; }
+    #planner #budget .stepNav { padding:6px; }
+    #planner #budget .stepNav button { font-size:11px; }
+    .club #profile .photoBox { flex-wrap:wrap; padding:16px; gap:12px; }
+    .club .staffPrimaryStats .card { padding:14px; }
+    .club .staffPrimaryStats h2 { font-size:24px; }
+    .club .weekBars { gap:6px; }
+    .club .weekBars>div { grid-template-rows:auto 100px auto; }
+    .club .authLinks { gap:7px; }
+    .club .authLinks .btn { font-size:12px; padding:9px; }
+}
+
+.club #profile .photoBox::before { display:none !important; }
+
+.club .weekBars>div>div { gap:4px; }
+.club .weekBars span { width:min(30px,40%); }
+.club .weekBars .tripBar { background:#047857; }
+.club .weekLegend small:first-child { color:#398a69; }
+.club .weekLegend small:last-child { color:#047857; }

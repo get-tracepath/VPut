@@ -82,6 +82,8 @@ class AdminController
 
             return [$day => (int) ($groups[$day] ?? 0)];
         });
+        $tripSeries = Trip::where('status', '!=', 'private')->where('created_at', '>=', $today->copy()->subDays(6))
+            ->selectRaw('date(created_at) as day, count(*) as n')->groupByRaw('date(created_at)')->pluck('n', 'day');
         $active = Trip::whereNull('cancelled_at')->whereNull('completed_at')->where('status', '!=', 'private');
         $alerts = DB::table('ra_distress')->join('users', 'users.id', '=', 'ra_distress.user_id')->select('ra_distress.*', 'users.name')
             ->when(($filters['sos_state'] ?? '') === 'open', fn ($q) => $q->whereNull('resolved_at'))
@@ -94,7 +96,7 @@ class AdminController
             ->latest('id')->paginate(15, ['*'], 'reports')->withQueryString();
         $reviews = Review::latest('id')->paginate(15, ['*'], 'reviews');
 
-        return view('roadai.admin', compact('requests', 'stats', 'series', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports'));
+        return view('roadai.admin', compact('requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports'));
     }
 
     public function block(Request $r, User $user)

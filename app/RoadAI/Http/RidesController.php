@@ -3,6 +3,8 @@
 namespace App\RoadAI\Http;
 
 use App\Models\Review;
+use App\RoadAI\Models\Identity;
+use Illuminate\Validation\Rule;
 use App\Models\Trip;
 use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripEvents;
@@ -12,12 +14,13 @@ use Illuminate\Support\Facades\DB;
 
 class RidesController
 {
-    public function people()
+    public function people(Request $r)
     {
-        $mine = Trip::with(['points', 'members.user', 'estimate'])->where('user_id', auth()->id())->whereIn('status', ['private', 'open'])
-            ->whereDate('departure', '>=', today())->orderBy('departure')->orderByDesc('id')->paginate(10);
+        $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
 
-        return view('roadai.people', compact('mine'));
+        return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side) + [
+            'threads' => \App\RoadAI\Models\Conversation::sidebar()->withQueryString(),
+        ]);
     }
 
     public function drivers(Request $r)
@@ -27,7 +30,9 @@ class RidesController
                 $fail('Укажите другой город назначения.');
             }
         }],
-            'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating'],
+            'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating',
+            'max_price' => 'nullable|integer|between:1,1000000', 'depart' => 'sometimes|array|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
+            'amenities' => 'sometimes|array|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
         $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
             ->where('status', 'open')->whereDate('departure', '>=', today())
@@ -53,12 +58,34 @@ class RidesController
                 });
             });
         }
+        $options = ['smoke' => 'Не курить', 'pets' => 'Можно с животными', 'ac' => 'Есть кондиционер', 'luggage' => 'Большой багаж', 'seat' => 'Есть детское кресло'];
+        foreach ($filters['amenities'] ?? [] as $key) {
+            $query->where('conditions->'.$key, $options[$key]);
+        }
+        if (! empty($filters['verified'])) {
+            $query->whereIn('user_id', Identity::where('license', 'approved')->select('user_id'));
+        }
+        if (! empty($filters['depart'])) {
+            $query->where(function ($times) use ($filters) {
+                foreach ($filters['depart'] as $period) {
+                    $times->orWhere(fn ($q) => match ($period) {
+                        'morning' => $q->whereTime('leave_time', '>=', '06:00')->whereTime('leave_time', '<', '12:00'),
+                        'day' => $q->whereTime('leave_time', '>=', '12:00')->whereTime('leave_time', '<', '18:00'),
+                        'evening' => $q->where(fn ($v) => $v->whereTime('leave_time', '>=', '18:00')->orWhereTime('leave_time', '<', '06:00')),
+                    });
+                }
+            });
+        }
+        // Highest individual share in kopecks, including the prospective passenger.
+        $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+        $price = "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
+        if (! empty($filters['max_price'])) {
+            $query->whereRaw("$price <= ?", [auth()->id(), $filters['max_price'] * 100]);
+        }
         if (($filters['sort'] ?? null) === 'rating') {
             $query->orderByDesc(Review::selectRaw('coalesce(avg(rating),0)')->whereColumn('target_id', 'ra_trips.user_id'));
         } elseif (($filters['sort'] ?? null) === 'price') {
-            // The same per-seat estimate as the cards, including already accepted passengers.
-            $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
-            $query->orderByRaw("(select (round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) * 1.0 / $people + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)", [auth()->id()]);
+            $query->orderByRaw($price, [auth()->id()]);
         }
         $trips = $query->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12)->withQueryString();
 

@@ -1,7 +1,7 @@
 import { directory } from "./directory.js";
 import { calculateBudget, money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
-import { bindWizard } from "./planner-wizard.js?v=2";
+import { bindWizard } from "./planner-wizard.js?v=3";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=11";
 import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
@@ -617,6 +617,11 @@ function resetPlaces() {
     text("results", "");
     pins([], null);
 }
+$("#swapRoute").onclick = () => {
+    if (applying || (basket.size && !confirm("Изменить направление и сбросить выбранные остановки?"))) return;
+    points.reverse(); selected = -1; rows(); invalidate();
+    if (points.every(p => p.lat !== "" && p.lon !== "")) build();
+};
 $("#add").onclick = () => insert({ name: "", lat: "", lon: "" });
 $("#build").onclick = build;
 form.oninput = (e) =>

@@ -55,11 +55,11 @@ $("#departure").onsubmit = (e) => {
 function split() {
   const inputs = [...document.querySelectorAll(".fuelDemo input")];
   const [km, rate, cost, pax] = inputs.map((i) => i.valueAsNumber);
-  $("#part").textContent = inputs.every((i) => i.validity.valid)
-    ? ((km * rate * cost) / 100 / pax).toLocaleString("ru-RU", {
-        maximumFractionDigits: 2,
-      }) + " ₽"
-    : "—";
+  const valid = inputs.every((i) => i.validity.valid);
+  const total = valid ? km * rate * cost / 100 : null;
+  const rub = (value) => value === null ? "—" : value.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
+  $("#part").textContent = rub(valid ? total / pax : null);
+  $("#fuelTotal").textContent = rub(total);
 }
 $("#split").oninput = split;
 split();
