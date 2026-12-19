@@ -155,7 +155,7 @@ class RoadAiTest extends TestCase
     public function test_driver_and_passenger_views(): void
     {
         [$driver,$passenger,$other] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
-        $this->get('/')->assertOk()->assertSee('Дорога начинается')->assertHeader('X-Frame-Options', 'DENY');
+        $this->get('/')->assertOk()->assertSee('Планируйте маршруты, делите бензин и находите попутчиков')->assertHeader('X-Frame-Options', 'DENY');
         $this->actingAs($driver)->postJson('/roadai/trips', $this->data())->assertCreated();
         $trip = Trip::firstOrFail();
         $url = '/roadai/trips/'.$trip->id;

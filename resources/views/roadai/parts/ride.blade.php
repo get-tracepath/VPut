@@ -1,11 +1,11 @@
-@php($me=$trip->members->firstWhere('user_id',auth()->id()))
-<article class="ride card stack">
 @php
+$me=$trip->members->firstWhere('user_id',auth()->id());
 $start=$trip->leave_time ? \Carbon\Carbon::parse($trip->departure.' '.$trip->leave_time) : null;
 $finish=$start?->copy()->addMinutes($trip->minutes);
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
 @endphp
+<article class="ride card stack">
 <div class="rideMain" aria-label="{{ $trip->title() }}"><div class="rideTimeline">
 <small>{{ \Carbon\Carbon::parse($trip->departure)->format('d.m.Y') }}</small>
 <div><strong>{{ $start?->format('H:i')??'—' }}</strong> <b>{{ $from }}</b></div>
