@@ -157,7 +157,9 @@ class RoadAiTest extends TestCase
         $driver = User::factory()->create();
         $this->actingAs($driver)->get('/roadai')->assertOk()
             ->assertSee('id="mapDrawer"', false)->assertSee('Сохранить черновик')
-            ->assertSee('id="publishTrip"', false)->assertDontSee('Остановки по пути');
+            ->assertSee('id="publishTrip"', false)->assertDontSee('Остановки по пути')
+            ->assertSee('id="budgetDetails"', false)->assertSee('type="radio" name="ac"', false)
+            ->assertDontSee('<select name="ac"', false);
         $this->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())->assertUnprocessable();
         $this->assertDatabaseCount('ra_trips', 0);
         PhoneCode::bind($driver->id, '+79990000123');

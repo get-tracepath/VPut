@@ -908,18 +908,7 @@ form.addEventListener("input", stay);
 stay();
 
 
-// The quick chips only select existing condition values; the full list remains editable.
-for (const chip of form.querySelectorAll("[data-term]")) {
-    const field = fields.namedItem(chip.dataset.term);
-    const reflectChoice = () => chip.setAttribute("aria-pressed", String(field.value === chip.dataset.choice));
-    chip.addEventListener("click", () => {
-        field.value = field.value === chip.dataset.choice ? "" : chip.dataset.choice;
-        field.dispatchEvent(new Event("input", { bubbles: true }));
-        reflectChoice();
-    });
-    field.addEventListener("change", reflectChoice);
-    reflectChoice();
-}
-form.addEventListener("invalid", event => {
-    event.target.closest(".termOptions")?.setAttribute("open", "");
-}, true);
+// Keep the budget bar compact; details use the native accessible dialog.
+const budgetDetails = $("#budgetDetails");
+$("#budgetOpen").onclick = () => budgetDetails.showModal();
+$("#budgetClose").onclick = () => budgetDetails.close();

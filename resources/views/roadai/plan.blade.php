@@ -59,11 +59,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="row totals"><div class="tile"><small id="totalLabel">ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
 <div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
 </div>
-<details class="budgetBreakdown"><summary>Расходы по категориям</summary><div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div><div class="metrics">
-@foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
-<div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
-@endforeach
-</div></details>
+<button type="button" class="budgetBreakdown budgetOpen" id="budgetOpen" aria-haspopup="dialog">Расходы по категориям ↗</button>
 </section>
 </div>
 <aside class="stack plannerMap">
@@ -92,6 +88,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </section>
 </aside>
 </div></div>
+<dialog id="budgetDetails" aria-labelledby="budgetTitle"><div class="stack"><div class="row spread"><h2 id="budgetTitle">Расходы по категориям</h2><button type="button" id="budgetClose" class="soft" aria-label="Закрыть" autofocus>✕</button></div><div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div><div class="metrics">
+@foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
+<div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
+@endforeach
+</div></div></dialog>
 <dialog id="stopCard" aria-labelledby="stopTitle">
 <div class="stack">
 <div class="row spread"><strong class="chip" id="stopKind"></strong><button type="button" class="soft" aria-label="Закрыть" id="stopClose" autofocus>✕</button></div>
@@ -106,5 +107,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=mockup2') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=mockup3') }}"></script>@endpush
 
