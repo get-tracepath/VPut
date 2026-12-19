@@ -136,3 +136,28 @@ body:has(dialog[open]) { overflow:hidden; }
     .club .front .questions.card { padding:18px; }
     .club .front figcaption { font-size:10px; }
 }
+
+/* Compact authentication card: keep genuine email/password/OTP fields. */
+.club .entryShell {
+    display:block; width:min(100%,520px); margin:clamp(8px,3vh,36px) auto;
+    border-radius:24px;
+}
+.club .entryShell .entryPane { padding:clamp(22px,4vw,36px); }
+.club .entryTitle { text-align:center; }
+.club .entryTitle .logo { margin:0 auto 15px; background:#066b51; }
+.club .entryTitle h1 { font-size:clamp(25px,3vw,30px); }
+.club .entryTitle p { margin:8px 0 24px; }
+.club .requestNav {
+    width:max-content; max-width:100%; background:#eef4f1; padding:4px;
+    border:1px solid #dce8e3; border-radius:16px; gap:4px;
+}
+.club .requestNav a {
+    display:flex; align-items:center; min-height:44px; padding:10px 14px;
+    font-weight:650; border-radius:12px; color:#4a635c;
+}
+.club .requestNav a[aria-current="page"] { color:white; background:#066b51; }
+.club .threadTop .chatSafety { font-size:13px; }
+@media (max-width:560px) {
+    .club .requestNav { width:100%; }
+    .club .requestNav a { flex:1; justify-content:center; text-align:center; font-size:13px; padding:7px; }
+}

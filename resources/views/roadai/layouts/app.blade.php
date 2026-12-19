@@ -11,14 +11,14 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/inbox.css') }}?v=guide1">
 @stack('head')
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/club.css') }}?v=guide1">
-<script type="module" src="{{ asset('roadai-assets/js/club.js') }}"></script>
+<script type="module" src="{{ asset('roadai-assets/js/club.js') }}?v=2"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/navigation.css') }}?v=guide1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/guide.css') }}">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
-<script type="module" src="{{ asset('roadai-assets/js/design.js') }}"></script>
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=1">
+<script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=2"></script>
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=2">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="wrap bar row">

@@ -1,7 +1,12 @@
 @extends('roadai.layouts.app')
 @section('title','Попутчики')
 @section('content')
-<section class="card sky row spread flow"><div><b class="chip green">Я за рулём</b><h1>Заявки и попутчики</h1><a href="{{ route('ra.account',['side'=>'out']) }}#requests">Мои исходящие заявки →</a>
+<nav class="requestNav row flow" aria-label="Заявки и сообщения">
+<a href="{{ route('ra.people') }}" aria-current="page">Входящие заявки</a>
+<a href="{{ route('ra.account',['side'=>'out']) }}#requests">Мои заявки</a>
+<a href="{{ route('ra.chats') }}">Чаты@if($inbox['messages']) · {{ $inbox['messages'] }}@endif</a>
+</nav>
+<section class="card sky row spread flow"><div><b class="chip green">Я за рулём</b><h1>Заявки и попутчики</h1>
 <p>Откройте набор в поездку и выберите, с кем поедете. Заявок на рассмотрении · {{ $pending }}</p></div>
 <a class="btn" href="{{ route('ra.plan') }}">＋ Создать поездку</a></section>
 @forelse($mine as $trip)

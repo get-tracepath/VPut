@@ -7,13 +7,12 @@
 @endpush
 @section('content')
 <section class="entryShell">
-    <aside aria-hidden="true" class="entryArt">
-        <span><i></i> VPut &nbsp; / &nbsp; Урал</span>
-        <strong>Тюмень → Екатеринбург</strong>
-    </aside>
     <div class="entryPane">
-        <h1>@yield('title')</h1>
-        <p>@yield('intro')</p>
+        <div class="entryTitle">
+            <span class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#066b51"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span>
+            <h1>@yield('title')</h1>
+            <p>@yield('intro')</p>
+        </div>
         @yield('fields')
         <footer>@yield('switch')</footer>
     </div>
