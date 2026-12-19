@@ -180,7 +180,7 @@ final class IdentityController
                 $url = rtrim(config('app.url'), '/').route('ra.reset', ['token' => $token], false);
                 $minutes = (int) config('auth.passwords.users.expire');
                 $body = "Откройте ссылку и введите почту аккаунта и новый пароль. Ссылка действует $minutes мин.\n\n$url\n\nЕсли вы не запрашивали смену пароля, проигнорируйте это письмо.";
-                Mail::raw($body, fn ($m) => $m->to($user->getEmailForPasswordReset())->subject('RoadAI — восстановление пароля'));
+                Mail::raw($body, fn ($m) => $m->to($user->getEmailForPasswordReset())->subject('VPut — восстановление пароля'));
             });
         } catch (\Exception $e) {
             logger()->error('RoadAI password mail failed', ['exception' => $e::class]);

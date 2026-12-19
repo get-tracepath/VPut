@@ -91,7 +91,13 @@ class RoadAiTest extends TestCase
         $this->post($url.'/close')->assertRedirect();
         $t->update(['departure' => today()->subDay()->toDateString()]);
         $this->actingAs($guest)->get($url)->assertOk();
-        $this->post($url.'/review', ['target_id' => $owner->id, 'rating' => 5, 'comment' => 'Спасибо'])->assertRedirect();
+        $review = ['target_id' => $owner->id, 'rating' => 5, 'comment' => 'Спасибо'];
+        $this->post($url.'/review', $review)->assertForbidden();
+        $this->post($url.'/complete')->assertForbidden();
+        $this->actingAs($owner)->post($url.'/complete')->assertRedirect();
+        $this->assertNotNull($t->fresh()->completed_at);
+        $this->post($url.'/complete')->assertStatus(409);
+        $this->actingAs($guest)->post($url.'/review', $review)->assertRedirect();
         $this->assertDatabaseCount('ra_reviews', 1);
     }
 

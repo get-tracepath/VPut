@@ -12,11 +12,11 @@ class Trip extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime'];
+    protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime'];
 
     public function state()
     {
-        return $this->cancelled_at ? 'cancelled' : ($this->status === 'private' ? 'draft' : ($this->departure < today()->toDateString() ? 'done' : 'active'));
+        return $this->cancelled_at ? 'cancelled' : ($this->status === 'private' ? 'draft' : ($this->completed_at ? 'done' : 'active'));
     }
 
     public function owner()

@@ -45,7 +45,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::post('account/name', [CabinetController::class, 'name'])->middleware('throttle:6,1,ra-name')->name('name');
         Route::post('account/password', [CabinetController::class, 'password'])->middleware('throttle:5,1,ra-password')->name('password');
         Route::post('ai/clear', [AssistantController::class, 'clear'])->middleware('throttle:10,1,ra-clear')->name('clear');
-        foreach (['publish', 'join', 'decide', 'review', 'close'] as $action) {
+        foreach (['publish', 'join', 'decide', 'review', 'close', 'complete'] as $action) {
             Route::post('trips/{trip}/'.$action, [CommunityController::class, $action])->middleware('throttle:20,1')->name($action);
         }
         Route::middleware(Access::class.':admin')->group(function () {

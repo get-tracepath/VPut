@@ -53,7 +53,7 @@ class RoadIdentityTest extends TestCase
         $this->assertStringContainsString('http://localhost:8001/roadai/reset-password/', $messages->first()->getOriginalMessage()->getTextBody());
         $this->post('/roadai/forgot-password', ['email' => 'nobody@example.test'])->assertSessionHas('ok', $notice);
         $token = Password::broker('users')->createToken($user);
-        $this->get('/roadai/reset-password/'.$token)->assertOk()->assertSee('Новый пароль');
+        $this->get('/roadai/reset-password/'.$token)->assertOk()->assertSee('Новый пароль')->assertHeader('Referrer-Policy', 'no-referrer');
         $pw = bin2hex(random_bytes(15));
         $data = ['email' => $user->email, 'token' => $token, 'password' => $pw, 'password_confirmation' => $pw];
         $this->post('/roadai/reset-password', ['password_confirmation' => 'x'] + $data)->assertSessionHasErrorsIn('reset', 'password');

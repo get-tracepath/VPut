@@ -7,7 +7,7 @@
 @include('roadai.parts.rules')
 </div>
 <section class="card stack side" id="crew">
-<div class="row spread flow"><h2>{{ $trip->owner->name }} · {{ ['open'=>'Опубликовано','private'=>'Личная поездка','closed'=>'Набор закрыт'][$trip->status] }}</h2>
+<div class="row spread flow"><h2>{{ $trip->owner->name }} · {{ $trip->completed_at ? 'Поездка завершена' : ['open'=>'Опубликовано','private'=>'Личная поездка','closed'=>'Набор закрыт'][$trip->status] }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && $trip->status==='open' && !$me)
 <div class="bookingCost"><small>С человека при вашем участии</small><h2>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽</h2>Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</div>
@@ -47,10 +47,13 @@
 @else<p>Набор завершён или мест нет.</p>@endif
 @if(($own||$profile->role==='admin')&&$trip->status==='open')
 <form action="{{ route('ra.close',$trip) }}" method="post">@csrf<button class="soft">Закрыть набор и отклонить ожидающие заявки</button></form>@endif
+@if($own && $trip->state()==='active' && $trip->departure<=today()->toDateString())
+<form method="post" action="{{ route('ra.complete',$trip) }}">@csrf<button>Подтвердить завершение поездки</button><small>Подтверждайте только после фактического завершения.</small></form>
+@endif
 @if($own&&$trip->state()==='active')
 <form class="confirmCancel" method="post" action="{{ route('ra.cancel',$trip) }}">@csrf<button class="danger">Отменить поездку</button></form>
 @endif
-@if(!$trip->cancelled_at && ($own || $me?->status==='accepted') && $trip->departure<today()->toDateString())
+@if(!$trip->cancelled_at && ($own || $me?->status==='accepted') && $trip->completed_at)
 @foreach($trip->accepted()->map->user->push($trip->owner) as $person)
 @if($person->id!=auth()->id() && !$reviewed->contains($person->id))
 <form method="post" class="stack" action="{{ route('ra.review',$trip) }}">@csrf

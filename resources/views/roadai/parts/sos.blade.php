@@ -1,4 +1,4 @@
-@if(($own||$me?->status==='accepted')&&!$trip->cancelled_at)
+@if(($own||$me?->status==='accepted')&&!$trip->cancelled_at&&!$trip->completed_at)
 @php
 $contact=\App\RoadAI\Models\Identity::mine()->contact;
 $sms='Мне нужна помощь. Свяжитесь со мной. Поездка '.$trip->departure.' '.$trip->leave_time.' · '.$trip->vehicle.' · '.implode(' → ',$trip->points->pluck('name')->all()).' https://yandex.ru/maps/?rtt=auto&rtext='.$trip->points->map(fn($p)=>$p->lat.','.$p->lon)->implode('~');

@@ -103,4 +103,18 @@ class RoadNavigationTest extends TestCase
         Storage::disk('local')->assertMissing($car->image_path);
         $this->assertSame('suv',$car->fresh()->body_type);
     }
+    public function test_osrm_recovers_once_after_temporary_failure(): void
+    {
+        config(['navigation.tomtom' => null]);
+        Http::fake(['*' => Http::sequence()->pushStatus(503)->push(['routes' => [[
+            'distance' => 320000, 'duration' => 14400,
+            'geometry' => ['coordinates' => [[65, 57], [60, 56]]],
+        ]]])]);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/path', ['points' => [
+            ['name' => 'А', 'lat' => 57, 'lon' => 65],
+            ['name' => 'Б', 'lat' => 56, 'lon' => 60],
+        ]])->assertOk()->assertJsonPath('provider', 'OSRM');
+        Http::assertSentCount(2);
+    }
+
 }

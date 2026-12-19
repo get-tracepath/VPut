@@ -1,0 +1,50 @@
+name: VPut tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, feature/vput-design]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vput-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: vput_test
+          MYSQL_USER: vput_test
+          MYSQL_PASSWORD: vput-test-only
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -u vput_test -pvput-test-only vput_test -e 'SELECT 1'"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, gd
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php artisan config:clear
+      - name: PHP syntax checks
+        run: find app config routes database/migrations tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: vendor/bin/phpunit
+      - name: JavaScript syntax checks
+        run: find public/roadai-assets/js -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$0"'
+      - run: node --test tests/js/*.test.mjs

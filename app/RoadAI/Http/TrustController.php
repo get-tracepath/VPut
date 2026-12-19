@@ -14,6 +14,7 @@ use App\RoadAI\Services\Trust;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -64,7 +65,7 @@ class TrustController
         $user = $r->user();
         $url = URL::temporarySignedRoute('ra.confirm', now()->addMinutes(30), ['id' => $user->id, 'hash' => hash('sha256', $user->email)]);
         try {
-            Mail::raw("Подтвердите адрес для RoadAI. Откройте ссылку в браузере с активной сессией в течение 30 минут.\n".$url, fn ($m) => $m->to($user->email)->subject('RoadAI · подтверждение почты'));
+            Mail::raw("Подтвердите адрес для VPut. Откройте ссылку в браузере с активной сессией в течение 30 минут.\n".$url, fn ($m) => $m->to($user->email)->subject('VPut · подтверждение почты'));
         } catch (\Throwable) {
             return $this->account('Письмо не отправлено. Проверьте настройку почты.');
         }
@@ -203,8 +204,8 @@ class TrustController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless($t->user_id == auth()->id(), 403);
-            abort_if($t->cancelled_at || $t->departure < today()->toDateString() || $t->status === 'private', 409);
+            Gate::authorize('manage', $t);
+            abort_if($t->cancelled_at || $t->completed_at || $t->status === 'private', 409);
             $t->update(['status' => 'closed', 'cancelled_at' => now(), 'share' => null]);
             foreach ($t->members()->whereIn('status', ['accepted', 'pending'])->get() as $m) {
                 TripEvents::emit($t, 'cancelled', $m->user_id, $m);

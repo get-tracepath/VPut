@@ -2,7 +2,7 @@
 @section('title','Управление')
 @section('content')
 <div class="staff stack">
-<div class="row spread flow"><h1>Управление RoadAI</h1><form action="{{ route('staff.logout') }}" method="post">@csrf<button class="soft">Выйти</button></form></div>
+<div class="row spread flow"><h1>Управление VPut</h1><form action="{{ route('staff.logout') }}" method="post">@csrf<button class="soft">Выйти</button></form></div>
 
 <div class="stats">@foreach($stats as $label=>$n)<div @class(['card','urgent'=>$label==='Открытые SOS' && $n])><small>{{ $label }}</small><h2>{{ $n }}</h2></div>@endforeach</div>
 <div class="charts"><section class="card stack"><div class="row spread flow"><h2>Регистрации</h2><small>За последние 30 дней</small></div>

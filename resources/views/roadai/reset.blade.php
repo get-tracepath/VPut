@@ -5,7 +5,7 @@
 @endpush
 @section('content')
 <section class="card narrow stack identity">
-<div><span class="chip">RoadAI · Личный кабинет</span><h1>Новый пароль</h1></div>
+<div><span class="chip">VPut · Личный кабинет</span><h1>Новый пароль</h1></div>
 <p>Введите почту аккаунта и придумайте новый пароль.</p>
 <form class="stack" method="post" action="{{ route('ra.update-password') }}" novalidate>
     @csrf

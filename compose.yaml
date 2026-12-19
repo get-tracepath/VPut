@@ -48,6 +48,25 @@ services:
             retries: 3
             timeout: 5s
 
+    mysql-test:
+        image: 'mysql:8.4'
+        profiles: ['test']
+        environment:
+            MYSQL_DATABASE: vput_test
+            MYSQL_USER: vput_test
+            MYSQL_PASSWORD: vput-test-only
+            MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        tmpfs:
+            - /var/lib/mysql
+        networks:
+            - sail
+        healthcheck:
+            test: ['CMD-SHELL', 'mysql --protocol=TCP -h 127.0.0.1 -u vput_test -pvput-test-only vput_test -e "SELECT 1"']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
+
     phpmyadmin:
         image: phpmyadmin:latest
         container_name: phpmyadmin-1

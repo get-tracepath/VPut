@@ -1,4 +1,5 @@
 import { directory } from "./directory.js";
+import { calculateBudget, money } from "./planner-budget.js";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=10";
 let variants = [],
     active = 0;
@@ -16,8 +17,6 @@ let key = null,
     revision = 0,
     search = 0,
     line = [];
-const money = (n) =>
-    (n / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
 const defaults = {
     factor: 1,
     nights: 0,
@@ -47,12 +46,7 @@ const same = () => {
 
 const text = (id, value) => ($("#" + id).textContent = value);
 function calculate() {
-    const litres = (n("km") * n("consumption") * n("factor")) / 100;
-    const fuel = Math.round(litres * n("price") * 100),
-        hotel = n("rooms") * n("nights") * Math.round(n("night") * 100);
-    const meals = n("days") * n("crew") * Math.round(100 * n("food")),
-        toll = Math.round(n("toll") * 100);
-    const total = fuel + hotel + meals + toll + Math.round(n("extra") * 100);
+    const { litres, fuel, hotel, meals, toll, total } = calculateBudget(n);
     text(
         "gasLabel",
         litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо",

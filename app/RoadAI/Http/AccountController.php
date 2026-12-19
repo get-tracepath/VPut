@@ -33,7 +33,8 @@ class AccountController
         } elseif ($state === 'draft') {
             $query->where('status', 'private');
         } else {
-            $query->whereNull('cancelled_at')->where('status', '!=', 'private')->whereDate('departure', $state === 'done' ? '<' : '>=', today());
+            $query->whereNull('cancelled_at')->where('status', '!=', 'private');
+            $state === 'done' ? $query->whereNotNull('completed_at') : $query->whereNull('completed_at');
         }
         $requests = Member::when($r->query('side') === 'out', fn ($q) => $q->where('user_id', $id))->when($r->query('side') === 'in', fn ($q) => $q->where('user_id', '!=', $id))->with(['user', 'trip.owner', 'trip.points'])->where(function ($q) use ($id) {
             $q->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id));

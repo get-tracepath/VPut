@@ -27,7 +27,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <figure id="routeDemo" data-router="{{ rtrim(config('roadai.osrm'),'/') }}" data-towns="{{ json_encode($atlasCities) }}">
 <svg viewBox="0 0 690 520" id="routeArt" role="img" aria-label="Схема выбранного направления" style="display:block;width:100%;border-radius:21px;background:#104ac7">
 <image href="{{ asset('roadai-assets/contours.svg') }}?v=guide1" width="690" height="520"/>
-<g fill="white" font-size="21"><text x="34" y="46" letter-spacing="3">RoadAI · Карта маршрута</text><text x="654" y="46" text-anchor="end">С ↑</text>
+<g fill="white" font-size="21"><text x="34" y="46" letter-spacing="3">VPut · Карта маршрута</text><text x="654" y="46" text-anchor="end">С ↑</text>
 <text x="34" y="466" id="previewStatus" aria-live="polite"></text></g>
 <g id="demoLine"></g><g id="demoEmpty" fill="#d2f6dd" text-anchor="middle"><path d="M92 310C200 120 260 400 555 180" stroke="#baf995" stroke-width="6" stroke-dasharray="9 12" fill="none"/><circle cx="92" cy="310" r="13"/><circle cx="555" cy="180" r="13"/><text x="345" y="375" font-size="26">А · Точка А                 Б · Точка Б</text></g>
 </svg>
@@ -57,7 +57,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <details><summary>Кто увидит мою поездку?</summary><p>Черновик доступен вам. После публикации зарегистрированные пользователи увидят ваше имя, описание, маршрут, машину и смету. Отдельная ссылка открывает смету всем, у кого она есть. Ссылку можно отозвать.</p></details>
 <details><summary>Как проверить расходы?</summary><p>Укажите расход автомобиля, цену топлива, жильё и еду. Итог зависит от ваших данных. Фактическая стоимость и время в пути могут отличаться.</p></details>
 </section>
-<footer class="row spread"><a href="https://www.geonames.org/">© GeoNames</a><strong>Road<em>AI</em></strong><a href="{{ route('ra.plan') }}">Открыть планировщик →</a></footer>
+<footer class="row spread"><a href="https://www.geonames.org/">© GeoNames</a><strong>V<em>Put</em></strong><a href="{{ route('ra.plan') }}">Открыть планировщик →</a></footer>
 </div>
 @endsection
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=design2') }}"></script>@endpush

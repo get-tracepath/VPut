@@ -87,7 +87,7 @@ final class SmsRu
     public static function send(string $phone, #[\SensitiveParameter] string $code): void
     {
         $to = substr($phone, 1);
-        $data = self::request('sms/send', (string) config('roadclub.sms_key'), ['to' => $to, 'msg' => "RoadAI. Код $code на 5 минут. Никому не сообщайте."]);
+        $data = self::request('sms/send', (string) config('roadclub.sms_key'), ['to' => $to, 'msg' => "VPut. Код $code на 5 минут. Никому не сообщайте."]);
         $item = $data['sms'][$to] ?? [];
         if (! is_array($item) || ($item['status'] ?? null) !== 'OK') {
             self::fail(is_array($item) ? $item : []);

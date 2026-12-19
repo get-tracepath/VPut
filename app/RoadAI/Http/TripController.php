@@ -10,6 +10,7 @@ use App\RoadAI\Services\Trust;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class TripController
@@ -58,7 +59,7 @@ class TripController
         abort_if(Trust::blocked($trip->user_id), 404);
         $own = $trip->user_id == auth()->id();
         $me = $trip->members->firstWhere('user_id', auth()->id());
-        abort_unless($own || $me?->status === 'accepted' || ($trip->status === 'open' && $trip->departure >= today()->toDateString()) || ($trip->status !== 'private' && request()->attributes->get('raProfile')->role === 'admin' && session('staff_id') === auth()->id()), 403);
+        Gate::authorize('view', $trip);
 
         return view('roadai.trip', compact('trip', 'own', 'me') + [
             'reviewed' => Review::where('trip_id', $trip->id)->where('author_id', auth()->id())->pluck('target_id'),
@@ -67,7 +68,7 @@ class TripController
 
     public function share(Request $r, Trip $trip)
     {
-        abort_unless($trip->user_id == auth()->id(), 403);
+        Gate::authorize('manage', $trip);
         abort_if($trip->cancelled_at, 409);
         $trip->update(['share' => $r->boolean('enable') ? Str::random(48) : null]);
 

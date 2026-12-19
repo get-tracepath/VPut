@@ -9,6 +9,7 @@ use App\RoadAI\Services\TripEvents;
 use App\RoadAI\Services\Trust;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class CommunityController
@@ -28,7 +29,7 @@ class CommunityController
 
     public function publish(Request $r, Trip $trip)
     {
-        abort_unless($trip->user_id == auth()->id(), 403);
+        Gate::authorize('manage', $trip);
         Identity::requirePhone();
         if ($trip->ambiguous()) {
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
@@ -42,7 +43,7 @@ class CommunityController
 
     public function close(Trip $trip)
     {
-        abort_unless($trip->user_id == auth()->id() || (request()->attributes->get('raProfile')->role === 'admin' && session('staff_id') === auth()->id()), 403);
+        Gate::authorize('close', $trip);
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             abort_unless($t->status === 'open', 409);
@@ -78,7 +79,7 @@ class CommunityController
         $d = $r->validate(['member' => 'required|integer', 'status' => 'required|in:accepted,declined']);
 
         return $this->change($trip, function ($t) use ($d) {
-            abort_unless($t->user_id == auth()->id(), 403);
+            Gate::authorize('manage', $t);
             $member = $t->members()->where('status', 'pending')->findOrFail($d['member']);
             if ($d['status'] === 'accepted') {
                 Identity::requirePhone();
@@ -92,11 +93,27 @@ class CommunityController
         });
     }
 
+    public function complete(Trip $trip)
+    {
+        DB::transaction(function () use ($trip) {
+            $t = Trip::lockForUpdate()->findOrFail($trip->id);
+            Gate::authorize('manage', $t);
+            abort_if($t->status === 'private' || $t->cancelled_at || $t->completed_at || $t->departure > today()->toDateString(), 409);
+            $t->update(['completed_at' => now(), 'status' => 'closed']);
+            $t->members()->where('status', 'pending')->eachById(function ($member) use ($t) {
+                TripEvents::emit($t, 'closed', $member->user_id, $member);
+            });
+            $t->members()->where('status', 'pending')->update(['status' => 'declined']);
+        });
+
+        return to_route('ra.show', $trip)->with('ok', 'Поездка завершена. Теперь можно оставить отзыв.');
+    }
+
     public function review(Request $r, Trip $trip)
     {
         $d = $r->validate(['target_id' => 'required|integer', 'rating' => 'required|integer|between:1,5', 'comment' => 'required|string|max:500']);
         $group = $trip->accepted()->pluck('user_id')->push($trip->user_id);
-        abort_unless(! $trip->cancelled_at && $trip->departure < today()->toDateString() && $group->contains(auth()->id())
+        abort_unless(! $trip->cancelled_at && $trip->completed_at && $group->contains(auth()->id())
             && $group->contains($d['target_id']) && $d['target_id'] != auth()->id(), 403);
         DB::transaction(function () use ($trip, $d) {
             $review = Review::firstOrCreate(['trip_id' => $trip->id, 'author_id' => auth()->id(), 'target_id' => $d['target_id']], $d);

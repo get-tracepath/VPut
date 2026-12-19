@@ -5,7 +5,7 @@
 @endpush
 @section('content')
 <section class="card narrow stack identity">
-<div><span class="chip">RoadAI · Личный кабинет</span><h1>Восстановить пароль</h1></div>
+<div><span class="chip">VPut · Личный кабинет</span><h1>Восстановить пароль</h1></div>
 <p>Укажите адрес, который использовали при регистрации. На него придёт одноразовая ссылка.</p>
 <form class="stack" method="post" action="{{ route('ra.send') }}" novalidate>
     @csrf

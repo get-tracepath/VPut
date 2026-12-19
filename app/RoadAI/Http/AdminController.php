@@ -45,9 +45,9 @@ class AdminController
 
             return [$day => (int) ($groups[$day] ?? 0)];
         });
-        $active = Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereDate('departure', '>=', $today);
+        $active = Trip::whereNull('cancelled_at')->whereNull('completed_at')->where('status', '!=', 'private');
         $alerts = DB::table('ra_distress')->join('users', 'users.id', '=', 'ra_distress.user_id')->select('ra_distress.*', 'users.name')->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')->orderByDesc('ra_distress.id')->paginate(12, ['*'], 'alerts')->withQueryString();
-        $stats = ['Пользователи' => User::count(), 'Активные поездки' => (clone $active)->count(), 'Открыт набор' => $active->where('status', 'open')->count(), 'Завершены' => Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereDate('departure', '<', $today)->count(), 'Все заявки' => Member::count(), 'Регистрации · 7 дней' => $series->slice(-7)->sum(), 'Регистрации · 30 дней' => $series->sum(), 'Открытые SOS' => DB::table('ra_distress')->whereNull('resolved_at')->count()];
+        $stats = ['Пользователи' => User::count(), 'Активные поездки' => (clone $active)->count(), 'Открыт набор' => $active->where('status', 'open')->count(), 'Завершены' => Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereNotNull('completed_at')->count(), 'Все заявки' => Member::count(), 'Регистрации · 7 дней' => $series->slice(-7)->sum(), 'Регистрации · 30 дней' => $series->sum(), 'Открытые SOS' => DB::table('ra_distress')->whereNull('resolved_at')->count()];
         $requests = Member::selectRaw('status,count(*) as n')->groupBy('status')->pluck('n', 'status');
         $reviews = Review::latest('id')->paginate(15, ['*'], 'reviews');
 
@@ -90,7 +90,7 @@ class AdminController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless(! $t->cancelled_at && ($t->user_id == auth()->id() || $t->members()->where('user_id', auth()->id())->where('status', 'accepted')->exists()), 403);
+            abort_unless(! $t->cancelled_at && ! $t->completed_at && ($t->user_id == auth()->id() || $t->members()->where('user_id', auth()->id())->where('status', 'accepted')->exists()), 403);
             $keys = ['user_id' => auth()->id(), 'trip_id' => $t->id];
             if (! DB::table('ra_distress')->where($keys)->whereNull('resolved_at')->exists()) {
                 DB::table('ra_distress')->insert($keys + ['created_at' => now(), 'updated_at' => now()]);

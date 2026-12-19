@@ -8,7 +8,7 @@
 @section('content')
 <section class="entryShell">
     <aside aria-hidden="true" class="entryArt">
-        <span><i></i> RoadAI &nbsp; / &nbsp; Урал</span>
+        <span><i></i> VPut &nbsp; / &nbsp; Урал</span>
         <strong>Тюмень → Екатеринбург</strong>
     </aside>
     <div class="entryPane">
