@@ -7,6 +7,7 @@ use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Trip;
 use App\RoadAI\Services\Trust;
+use App\RoadAI\Models\Identity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,9 @@ class TripController
     public function store(TripRequest $r)
     {
         $d = $r->validated();
+        if (! empty($d['publish_seats'])) {
+            Identity::requirePhone();
+        }
         $path = empty($d['key']) ? null : MapController::cached($d['key']);
         if ($path) {
             abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
@@ -40,6 +44,7 @@ class TripController
             $trip = Trip::create(Arr::only($d, ['car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
                 'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
+                'status' => empty($d['publish_seats']) ? 'private' : 'open', 'seats' => $d['publish_seats'] ?? 0,
                 'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
                 'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
             ]);
@@ -88,4 +93,5 @@ class TripController
             ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 }
+
 

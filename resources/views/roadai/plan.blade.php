@@ -50,17 +50,16 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 @endforeach
 </div></section><div class="row spread"><button type="button" class="soft" data-step-to="0">Назад</button><button type="button" data-next>Далее · Условия →</button></div></div>
 <div data-stage="2" class="stack"><section class="card stack">@include('roadai.parts.terms')
-<button type="button" class="soft" data-step-to="1">← Авто и бюджет</button>
-<button id="save">Сохранить новую поездку</button>
+<button class="link draftAction" id="save" type="submit">Сохранить черновик</button>
+<div class="row stageActions"><button type="button" class="soft" data-step-to="1">Назад</button><button id="publishTrip" type="submit">Опубликовать</button></div>
 <small id="error" role="alert"></small></section>
 </div></form>
 <section class="card hero">
 <div class="row spread flow">
-<div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div>
 <div class="row totals"><div class="tile"><small id="totalLabel">ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
 <div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
 </div>
-<details class="budgetBreakdown"><summary>Расходы по категориям</summary><div class="metrics">
+<details class="budgetBreakdown"><summary>Расходы по категориям</summary><div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div><div class="metrics">
 @foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
 <div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
 @endforeach
@@ -69,13 +68,15 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div>
 <aside class="stack plannerMap">
 <section class="card mapcard">
-<div class="stack pad mapFilters">
+<div class="mapToolbar"><div class="stack pad mapFilters">
 
 <div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 <div id="borderNote" class="borderWarning" role="alert" hidden></div>
+</div>
 <div id="map" data-key="{{ config('roadai.maps') }}"></div>
-<div class="stack pad mapResults"><div><h2>Остановки по пути</h2><p>Поиск в радиусе 1 км от линии маршрута. Ищем по всему маршруту; на длинных маршрутах данные загружаются по частям.</p></div>
+<details class="mapDrawer" id="mapDrawer"><summary>Места по пути</summary>
+<div class="stack pad mapResults" aria-label="Поиск по всему маршруту в радиусе 1 км">
 <div class="lineKey"><span>Выбранный путь</span><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span></div>
 <small id="snapshot"></small><small id="mapNote"></small><strong id="poiState" role="status">Сначала постройте маршрут.</strong>
 <button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск</button>
@@ -85,9 +86,10 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="picked" class="row flow"></div>
 <div id="results"></div>
 <small id="scan" role="status"></small>
-<small>Маршрут рассчитывается через {{ config('navigation.tomtom')?'TomTom или OSRM':'OSRM' }}. Поиск мест через Overpass · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Расстояние до дороги по прямой. Данные могут быть неполными.</small>
-</div></section>
-<section class="card stack"><h2>Хотите разделить расходы?</h2><p>Сохраните поездку, чтобы опубликовать её или поделиться сметой.</p><div class="row flow"><a class="btn dark" href="{{ route('ra.people') }}">Найти попутчиков</a><a href="{{ route('ra.account') }}">Мои поездки →</a></div></section>
+<small>Места: Overpass. Расстояния по прямой. Данные могут быть неполными.</small>
+</div></details>
+<a class="mapAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+</section>
 </aside>
 </div></div>
 <dialog id="stopCard" aria-labelledby="stopTitle">
@@ -104,5 +106,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=mockup1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=mockup2') }}"></script>@endpush
 

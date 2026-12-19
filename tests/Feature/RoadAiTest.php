@@ -152,6 +152,22 @@ class RoadAiTest extends TestCase
         $this->assertDatabaseCount('ra_trips', 0);
     }
 
+    public function test_planner_publish_requires_phone_and_keeps_draft_option(): void
+    {
+        $driver = User::factory()->create();
+        $this->actingAs($driver)->get('/roadai')->assertOk()
+            ->assertSee('id="mapDrawer"', false)->assertSee('Сохранить черновик')
+            ->assertSee('id="publishTrip"', false)->assertDontSee('Остановки по пути');
+        $this->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())->assertUnprocessable();
+        $this->assertDatabaseCount('ra_trips', 0);
+        PhoneCode::bind($driver->id, '+79990000123');
+        $this->postJson('/roadai/trips', ['publish_seats' => 0] + $this->data())->assertUnprocessable();
+        $this->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())->assertCreated();
+        $this->assertDatabaseHas('ra_trips', ['user_id' => $driver->id, 'status' => 'open', 'seats' => 3]);
+        $this->postJson('/roadai/trips', $this->data())->assertCreated();
+        $this->assertDatabaseHas('ra_trips', ['user_id' => $driver->id, 'status' => 'private', 'seats' => 0]);
+    }
+
     public function test_driver_and_passenger_views(): void
     {
         [$driver,$passenger,$other] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
@@ -227,3 +243,4 @@ class RoadAiTest extends TestCase
         $this->actingAs($b)->get('/roadai/account?as=passenger&state=cancelled')->assertOk()->assertSee('Отменена');
     }
 }
+

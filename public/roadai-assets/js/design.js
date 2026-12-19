@@ -43,3 +43,13 @@ if (preferences) {
         }
     });
 }
+
+const ridePriceRange = document.querySelector("#ridePriceRange");
+const ridePriceInput = document.querySelector("#ridePriceInput");
+if (ridePriceRange && ridePriceInput) {
+    ridePriceRange.addEventListener("input", () => { ridePriceInput.value = ridePriceRange.value; });
+    ridePriceInput.addEventListener("input", () => {
+        ridePriceRange.max = Math.max(2500, Number(ridePriceInput.value) || 0);
+        ridePriceRange.value = ridePriceInput.value || ridePriceRange.max;
+    });
+}

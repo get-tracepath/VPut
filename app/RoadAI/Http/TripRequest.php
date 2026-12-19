@@ -39,7 +39,7 @@ class TripRequest extends FormRequest
         }
 
         return self::points() + $options + [
-            'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
+            'publish_seats' => 'nullable|integer|between:1,12', 'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'key' => 'nullable|uuid', 'km' => 'required|numeric|between:0.01,20000',
             'minutes' => 'required|integer|between:1,60000', 'crew' => 'required|integer|between:1,20',
             'departure' => 'required|date_format:Y-m-d|after_or_equal:today',
@@ -52,4 +52,5 @@ class TripRequest extends FormRequest
         ];
     }
 }
+
 

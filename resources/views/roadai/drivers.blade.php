@@ -12,13 +12,10 @@
 <div class="row spread"><h2>Фильтры</h2><a href="{{ route('ra.drivers') }}">Сбросить</a></div>
 <form method="get" class="stack" id="rideFilters">
 <input type="hidden" name="sort" value="{{ $filters['sort']??'time' }}">
-<label>Откуда<input name="from" maxlength="100" placeholder="Город отправления" value="{{ old('from',$filters['from']??'') }}"></label>
-<label>Куда<input name="to" maxlength="100" placeholder="Город назначения" value="{{ old('to',$filters['to']??'') }}"></label>
-<label>Дата выезда<input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date',$filters['date']??'') }}"></label>
-<label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="1" value="{{ old('seats',$filters['seats']??'') }}"></label>
-<hr>
-<label>Макс. цена за место, ₽<input name="max_price" type="number" min="1" max="1000000" placeholder="Без ограничения" value="{{ $filters['max_price']??'' }}"></label>
-<small>Ориентировочная доля расходов, без неизвестных тарифов.</small>
+<fieldset class="priceFilter"><legend>Макс. цена за место</legend>
+<input id="ridePriceRange" type="range" min="1" max="{{ max(2500,(int)($filters['max_price']??0)) }}" value="{{ $filters['max_price']??2500 }}" aria-label="Максимальная цена за место">
+<div class="row spread"><small>1 ₽</small><label class="priceInput">До <input id="ridePriceInput" name="max_price" type="number" min="1" max="1000000" placeholder="Любая" value="{{ $filters['max_price']??'' }}" aria-label="Максимальная цена, ₽"> ₽</label></div>
+</fieldset>
 <hr>
 <fieldset><legend>Время выезда</legend>
 @foreach(['morning'=>'Утро (06:00–12:00)','day'=>'День (12:00–18:00)','evening'=>'Вечер и ночь (18:00–06:00)'] as $key=>$label)
@@ -32,6 +29,11 @@
 @endforeach
 <label class="tick"><input type="checkbox" name="verified" value="1" @checked(!empty($filters['verified']))> Права проверены</label>
 </fieldset>
+<details class="routeSearch" @if(!empty($filters['from'])||!empty($filters['to'])||!empty($filters['date'])||!empty($filters['seats'])) open @endif><summary>Маршрут, дата и места</summary><div class="stack"><label>Откуда<input name="from" maxlength="100" placeholder="Город отправления" value="{{ old('from',$filters['from']??'') }}"></label>
+<label>Куда<input name="to" maxlength="100" placeholder="Город назначения" value="{{ old('to',$filters['to']??'') }}"></label>
+<label>Дата выезда<input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date',$filters['date']??'') }}"></label>
+<label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="1" value="{{ old('seats',$filters['seats']??'') }}"></label>
+</div></details>
 <button>Найти</button>
 </form>
 </aside>

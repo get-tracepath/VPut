@@ -338,7 +338,7 @@ function reflect() {
     $("#applyStops").textContent = applying
         ? "Пересчёт…"
         : "Добавить в путь · " + count;
-    $("#save").disabled = !!count;
+    $("#save").disabled = $("#publishTrip").disabled = !!count;
     const chips = $("#picked");
     chips.replaceChildren();
     for (const [id, p] of basket) {
@@ -643,13 +643,22 @@ form.onsubmit = async (e) => {
         return;
     }
     if (basket.size) {
+        $("#mapDrawer").open = true;
         $("#applyStops").focus();
         return;
     }
-    $("#save").disabled = true;
+    const publish = e.submitter?.id === "publishTrip";
+    if (publish && !fields.publish_seats.value) {
+        fields.publish_seats.focus();
+        text("error", "Укажите число свободных мест.");
+        return;
+    }
+    const input = Object.fromEntries(new FormData(form));
+    if (!publish) delete input.publish_seats;
+    $("#save").disabled = $("#publishTrip").disabled = true;
     try {
         const result = await post("trips", {
-            ...Object.fromEntries(new FormData(form)),
+            ...input,
             ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
             points,
             key,
@@ -659,7 +668,7 @@ form.onsubmit = async (e) => {
     } catch (err) {
         text("error", err.message);
         if (err.fields) window.roadErrors(form, err.fields);
-        $("#save").disabled = false;
+        $("#save").disabled = $("#publishTrip").disabled = false;
     }
 };
 if (copy) {
@@ -898,3 +907,19 @@ function stay() {
 form.addEventListener("input", stay);
 stay();
 
+
+// The quick chips only select existing condition values; the full list remains editable.
+for (const chip of form.querySelectorAll("[data-term]")) {
+    const field = fields.namedItem(chip.dataset.term);
+    const reflectChoice = () => chip.setAttribute("aria-pressed", String(field.value === chip.dataset.choice));
+    chip.addEventListener("click", () => {
+        field.value = field.value === chip.dataset.choice ? "" : chip.dataset.choice;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        reflectChoice();
+    });
+    field.addEventListener("change", reflectChoice);
+    reflectChoice();
+}
+form.addEventListener("invalid", event => {
+    event.target.closest(".termOptions")?.setAttribute("open", "");
+}, true);

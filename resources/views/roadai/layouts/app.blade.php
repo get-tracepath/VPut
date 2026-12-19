@@ -17,9 +17,9 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/forms.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
-<script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=3"></script>
+<script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=4"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=2">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">

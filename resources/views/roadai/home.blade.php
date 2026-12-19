@@ -7,24 +7,24 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endphp
 <div class="front">
 <section class="landingHero">
-<div><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
+<div><span class="heroTag">Новое поколение автопутешествий</span><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
 <p>VPut объединяет умный планировщик трасс, прозрачную смету поездки, ИИ-ассистента и сообщество водителей.</p></div>
 </section>
 <section class="landingSearch card" aria-label="Куда едем?">
 
 <form id="departure" action="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}">
-<label>Откуда<input required list="towns" id="from" name="from" placeholder="Например, Тюмень" autocomplete="off"></label>
+<label><span class="searchLabel">Откуда</span><span class="searchIcon" aria-hidden="true">○</span><input required list="towns" id="from" name="from" placeholder="Откуда" autocomplete="off"></label>
 <button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
-<label>Куда<input required list="towns" id="to" name="to" placeholder="Например, Екатеринбург" autocomplete="off"></label>
-<label>Дата выезда<input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
-<label>Мест<input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
+<label><span class="searchLabel">Куда</span><span class="searchIcon" aria-hidden="true">⌖</span><input required list="towns" id="to" name="to" placeholder="Куда" autocomplete="off"></label>
+<label><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
+<label><span class="searchLabel">Мест</span><span class="searchIcon" aria-hidden="true">♙</span><input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
 <button type="submit">Найти поездку</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 </form>
-<div class="row spread flow originActions"><a href="{{ route('ra.plan') }}" data-own>Создать свой маршрут →</a><a href="{{ route('ra.ai') }}">Спросить ИИ →</a></div>
 </section>
+<div class="row spread flow originActions landingShortcuts"><a href="{{ route('ra.plan') }}" data-own>Создать свой маршрут →</a><a href="{{ route('ra.ai') }}">Спросить ИИ →</a></div>
 <section class="landingDestinations stack">
-<div class="row spread flow"><div><h2>Направления для поездок</h2><p>Выберите направление и найдите доступные поездки.</p></div><a href="{{ route('ra.drivers') }}">Все направления →</a></div>
+<div class="row spread flow"><div><h2>Популярные направления</h2><p>Выберите направление и найдите доступные поездки.</p></div><a href="{{ route('ra.drivers') }}">Все направления →</a></div>
 <div class="destinationGrid">
 @foreach(['Екатеринбург'=>'Тюмень','Уфа'=>'Челябинск','Ижевск'=>'Пермь','Санкт-Петербург'=>'Москва'] as $to=>$from)
 <a class="card destination" href="{{ route('ra.drivers',compact('from','to')) }}"><strong>{{ $from }} → {{ $to }}</strong><span>Найти поездки →</span></a>

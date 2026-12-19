@@ -309,3 +309,120 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 .club .weekBars .tripBar { background:#047857; }
 .club .weekLegend small:first-child { color:#398a69; }
 .club .weekLegend small:last-child { color:#047857; }
+
+/* Final reference: visually compact cards, uninterrupted map, anchored budget. */
+.club .front .landingHero { padding:clamp(48px,4.2vw,84px) 24px clamp(95px,8vw,164px); }
+.club .landingHero>div { max-width:min(100%,1320px); }
+.club .landingHero h1 { max-width:1100px; font-size:clamp(34px,4.2vw,76px); line-height:1.04; margin:24px auto 20px; }
+.club .landingHero p { max-width:760px; font-size:clamp(15px,1.4vw,23px); }
+.club .heroTag { display:inline-block; padding:7px 18px; border:1px solid #ffffff25; background:#ffffff19; border-radius:999px; font-size:13px; color:#d5f3e7; }
+.club .front .landingSearch { width:min(1350px,78%); padding:12px; margin-top:calc(-1 * clamp(34px,5vw,68px) - 48px); border-radius:24px; }
+.club .landingSearch form { grid-template-columns:minmax(0,1.4fr) 42px minmax(0,1.4fr) minmax(0,1fr) minmax(60px,.45fr) auto; align-items:center; gap:9px; }
+.club .landingSearch form label { position:relative; }
+.club .landingSearch .searchLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.club .landingSearch .searchIcon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#047857; pointer-events:none; font-size:18px; }
+.club .landingSearch .searchIcon+input { padding-left:34px; }
+.club .landingSearch input { margin-top:0; height:50px; font-size:15px; }
+.club .landingSearch form>button[type=submit] { min-height:50px; padding-inline:24px; white-space:nowrap; }
+.club .landingSearch #reverse { border-radius:50%; width:38px; min-height:38px; height:38px; padding:0; justify-self:center; font-size:20px; }
+.club .front>.landingShortcuts { margin-top:calc(-1 * clamp(34px,5vw,68px) + 10px); font-size:13px; }
+.club .front .rideCount { color:#047857; font-size:.72em; }
+.club .front .rail[data-grid] .ride { padding:20px; gap:14px; border-radius:22px; }
+.club .ride .rideMain { grid-template-columns:minmax(0,1fr) minmax(86px,auto); }
+.club .rideTimeline { gap:10px; padding-left:19px; align-content:start; }
+.club .rideTimeline>div { font-size:clamp(16px,1.45vw,22px); font-weight:750; }
+.club .rideTimeline>div:before { left:-19px; top:6px; }
+.club .rideTimeline:before { left:5px; top:14px; bottom:11px; }
+.club .rideTimeline>small { color:#98a2b3; font-weight:600; }
+.club .ride .rideCost .price { font-size:clamp(25px,2.1vw,36px); font-weight:850; white-space:nowrap; }
+.club .ride .rideCost .rideDate { font-size:10px; color:#667085; max-width:130px; }
+.club .ride .rules { margin:0; display:flex; flex-wrap:wrap; gap:6px; }
+.club .ride .rules span { font-size:12px; line-height:1.3; }
+.club .rideDriver { margin-top:auto; padding-top:13px; }
+.club .rideIdentity { flex:1; min-width:0; gap:10px; }
+.club .rideIdentity .rideAvatar { flex:none; }
+.club .rideIdentity :is(.avatar,.face) { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#047857; color:white; font-size:13px; font-weight:800; object-fit:cover; }
+.club .rideIdentity .ridePersonText { min-width:0; }
+.club .ridePersonName { gap:5px; flex-wrap:wrap; line-height:1.3; }
+.club .ridePersonName>a:first-child { color:#111827; font-weight:750; font-size:14px; }
+.club .ridePersonName .rideRating { color:#c18700; font-weight:750; font-size:13px; white-space:nowrap; }
+.club .ridePersonText>small { display:block; color:#667085; font-size:12px; margin-top:3px; }
+.club .rideActions .btn { font-size:13px; padding:12px 16px; }
+.club .front .rideTimeline>div { font-size:clamp(15px,1.3vw,20px); }
+.club .front .ride .rideCost .price { font-size:clamp(23px,2vw,32px); }
+.club .reviewGrid .card { padding:22px; min-height:150px; }
+.club .reviewGrid .ratingStars { color:#e7ad20; font-size:20px; letter-spacing:0; }
+.club .reviewGrid .card p { font-size:14px; line-height:1.55; }
+.club .rideFilters .priceFilter input[type=range] { width:100%; min-height:24px; padding:0; accent-color:#047857; }
+.club .rideFilters .priceInput { display:flex; align-items:center; gap:3px; color:#047857; white-space:nowrap; }
+.club .rideFilters .priceInput input { width:90px; min-height:32px; padding:4px 5px; margin:0; font-size:13px; }
+.club .rideFilters .routeSearch>summary { color:#047857; font-weight:650; cursor:pointer; padding:5px 0; }
+.club .rideFilters .routeSearch[open]>.stack { padding-top:10px; gap:12px; }
+#planner #budget .stageActions { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+#planner #budget .stageActions button { min-height:46px; }
+#planner .columns>aside.plannerMap { margin:0; border-radius:0; min-height:0; }
+#planner .columns>aside.plannerMap>.mapcard:last-child { margin:0; padding:0; display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden; position:relative; min-height:0; }
+#planner .plannerMap .mapcard #map { grid-area:1/1; height:100%; min-height:0; }
+#planner .plannerMap .mapToolbar { position:absolute; z-index:5; inset:12px 12px auto; pointer-events:none; display:grid; gap:8px; }
+#planner .plannerMap .mapToolbar .mapFilters { background:transparent; padding:0; pointer-events:none; }
+#planner .plannerMap #filters { pointer-events:none; gap:8px; }
+#planner .plannerMap #filters button { pointer-events:auto; border-radius:999px; }
+#planner .plannerMap #pickMode,#planner .plannerMap #borderNote { pointer-events:auto; max-width:680px; }
+#planner .plannerMap .mapDrawer { position:absolute; z-index:6; bottom:42px; right:14px; width:min(340px,calc(100% - 28px)); background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 24px #11182720; }
+#planner .plannerMap .mapDrawer:not([open]) { width:auto; }
+#planner .mapDrawer>summary { padding:10px 15px; color:#047857; font-weight:700; font-size:13px; cursor:pointer; }
+#planner .mapDrawer .mapResults { max-height:min(46dvh,360px); overflow:auto; padding:12px; gap:10px; }
+#planner .mapDrawer #results { max-height:none; overflow:visible; }
+#planner .mapAttribution { position:absolute; z-index:5; bottom:20px; left:8px; padding:2px 6px; border-radius:4px; background:#ffffffdf; color:#344054; font-size:10px; }
+#planner .plannerPanel .hero { margin-top:auto; flex:none; }
+#planner .hero .totals { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0; }
+#planner .hero .totals .tile { padding:0; }
+#planner .hero .totals .tile:last-child { text-align:right; }
+#planner .hero .budgetBreakdown { padding-top:6px; margin-top:7px; }
+@media(min-width:981px) {
+    body.club[data-page="ra.plan"] { height:100dvh; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:0; }
+    body.club[data-page="ra.plan"]>.siteHeader { flex:none; }
+    body.club[data-page="ra.plan"]>main.wrap { flex:1 1 0; min-height:0; overflow:hidden; padding:0; margin-bottom:0; }
+    #planner,#planner>.columns { flex:1 1 0; min-height:0; height:100%; }
+    #planner>.columns { align-items:stretch; grid-template-columns:minmax(0,32.6%) minmax(0,1fr); }
+    #planner .plannerPanel { position:relative; top:auto; height:100%; min-height:0; overflow:hidden; }
+    #planner .plannerPanel #budget { flex:1 1 0; min-height:0; overflow-y:auto; }
+    #planner .columns>aside.plannerMap { height:100%; }
+    #planner .columns>aside.plannerMap>.mapcard:last-child { height:100%; flex:1 1 0; }
+}
+@media(min-width:1500px) {
+    .club .siteHeader .bar,.club main.wrap,.club .front>:not(.landingHero):not(.landingSearch) { width:86%; max-width:1720px; }
+    .club[data-page="ra.plan"] main.wrap,.club[data-page="ra.home"] main.wrap { width:100%; max-width:none; }
+}
+@media(max-width:980px) {
+    .club .front .landingSearch { width:94%; }
+    .club .landingSearch form { grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr); }
+    #planner .columns>aside.plannerMap>.mapcard:last-child { min-height:clamp(380px,65dvh,600px); border-radius:18px; }
+    #planner .plannerMap .mapcard #map { min-height:clamp(380px,65dvh,600px); }
+    #planner .plannerMap .mapToolbar { inset:8px 8px auto; }
+}
+@media(max-width:740px) {
+    .club .rideFilters form>details { grid-column:1/-1; }
+    .club .rideIdentity { flex:1 1 auto; }
+    .club .ride .rideActions { width:auto; display:block; }
+}
+@media(max-width:480px) {
+    .club .landingSearch form { grid-template-columns:minmax(0,1fr) 38px; }
+    .club .landingSearch form>button[type=submit] { grid-column:1/-1; }
+    .club .landingSearch form>label:nth-of-type(4) { width:100%; }
+    .club .rideTimeline>div { font-size:15px; }
+    .club .ride .rideCost .price { font-size:22px; }
+    .club .rideDriver { flex-wrap:nowrap; gap:6px; }
+    .club .rideIdentity .rideAvatar { width:34px; }
+    .club .rideIdentity :is(.avatar,.face) { width:34px; height:34px; }
+    .club .rideActions .btn { padding:10px 11px; }
+    #planner .plannerMap #filters button { padding:7px 10px; min-height:34px; }
+}
+
+#planner #budget .draftAction { order:1; align-self:center; }
+
+#planner .termChips { gap:8px; }
+#planner .termChips button { border:1px solid var(--line); background:#f6f8f8; padding:8px 11px; border-radius:999px; font-size:12px; }
+#planner .termChips button[aria-pressed="true"] { background:#047857; color:white; border-color:#047857; }
+#planner .termOptions>summary { color:#047857; cursor:pointer; font-weight:650; font-size:13px; }
+#planner .termOptions[open]>.two { margin-top:12px; }
