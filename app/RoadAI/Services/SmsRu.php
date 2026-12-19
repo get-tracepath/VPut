@@ -8,13 +8,20 @@ use RuntimeException;
 
 final class SmsRu
 {
-    private static function request(string $path, #[\SensitiveParameter] string $key, #[\SensitiveParameter] array $body): array
+    private static function request(string $path, #[\SensitiveParameter] string $key, #[\SensitiveParameter] array $body, ?\Closure $report = null, bool $ipv4 = false): array
     {
         if (trim($key) === '') {
             throw new RuntimeException('Не задан ROADAI_SMS_KEY.');
         }
+        $timings = [];
+        $options = ['on_stats' => static function ($transfer) use (&$timings) {
+            $timings = $transfer->getHandlerStats();
+        }];
+        if ($ipv4) {
+            $options['force_ip_resolve'] = 'v4';
+        }
         try {
-            $r = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(6)->timeout(16)
+            $r = Http::withOptions($options)->asForm()->acceptJson()->withoutRedirecting()->connectTimeout(6)->timeout(16)
                 ->post('https://sms.ru/'.$path, ['api_id' => $key, 'json' => 1] + $body);
         } catch (ConnectionException $e) {
             $why = match (true) {
@@ -23,6 +30,25 @@ final class SmsRu
                 str_contains($e->getMessage(), 'error 60:') => 'сертификат TLS',
                 default => 'соединение'
             };
+            if ($report) {
+                $stage = match (true) {
+                    ! $timings => 'нет данных о фазе запроса',
+                    ! empty($timings['starttransfer_time']) => 'чтение ответа',
+                    ! empty($timings['appconnect_time']) => 'ожидание ответа',
+                    ! empty($timings['connect_time']) => 'TLS',
+                    ! empty($timings['namelookup_time']) => 'TCP',
+                    default => 'проверить DNS и сеть',
+                };
+                $report(($ipv4 ? 'IPv4' : 'Авто').' · '.$why.' · '.$stage);
+            }
+            // Only a balance lookup is safe to repeat after an ambiguous timeout.
+            if ($path === 'my/balance' && ! $ipv4 && in_array($why, ['DNS', 'тайм-аут', 'соединение'], true)) {
+                if ($report) {
+                    $report('Повторная проверка баланса по IPv4.');
+                }
+
+                return self::request($path, $key, $body, $report, true);
+            }
             throw new RuntimeException('SMS.RU недоступен из контейнера · '.$why);
         }
         if (! $r->successful()) {
@@ -48,9 +74,9 @@ final class SmsRu
         }, $code);
     }
 
-    public static function balance(#[\SensitiveParameter] string $key): float
+    public static function balance(#[\SensitiveParameter] string $key, ?\Closure $report = null): float
     {
-        $data = self::request('my/balance', $key, []);
+        $data = self::request('my/balance', $key, [], $report);
         if (! is_numeric($data['balance'] ?? null)) {
             self::fail($data);
         }

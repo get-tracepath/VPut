@@ -37,7 +37,7 @@ Artisan::command('roadai:sms {--setup : Записать проверенный 
         if ($setup) {
             $updated = SmsRu::settings($env, $key);
         }
-        $balance = SmsRu::balance($key);
+        $balance = SmsRu::balance($key, fn (string $message) => $this->warn($message));
         $this->info('API ID принят. Баланс · '.$balance.'. Сообщения не отправлялись.');
         if ($balance <= 0) {
             $this->warn('Для платных отправок пополните баланс.');

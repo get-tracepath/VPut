@@ -45,4 +45,37 @@ class RoadSmsTest extends TestCase
         $this->expectExceptionMessageMatches('/^SMS.RU недоступен из контейнера · тайм-аут$/u');
         SmsRu::balance('example-test-key');
     }
+
+    public function test_balance_recovers_once_after_timeout(): void
+    {
+        $calls = 0;
+        Http::fake(function ($request, $options) use (&$calls) {
+            if (++$calls === 1) {
+                throw new ConnectionException('cURL error 28: example-test-key');
+            }
+            $this->assertSame('v4', $options['force_ip_resolve'] ?? null);
+
+            return Http::response(['status' => 'OK', 'balance' => 0]);
+        });
+        config(['roadclub.sms' => 'smsru', 'roadclub.sms_key' => 'example-test-key']);
+        $this->artisan('roadai:sms')->expectsOutputToContain('по IPv4')->expectsOutputToContain('Баланс · 0')->doesntExpectOutputToContain('example-test-key')->assertSuccessful();
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_send_timeout_does_not_resend(): void
+    {
+        config(['roadclub.sms_key' => 'example-test-key']);
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            $calls++;
+            throw new ConnectionException('cURL error 28: example-test-key');
+        });
+        try {
+            SmsRu::send('+79990000000', '123456');
+            $this->fail('Expected timeout');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('тайм-аут', $e->getMessage());
+        }
+        $this->assertSame(1, $calls);
+    }
 }
