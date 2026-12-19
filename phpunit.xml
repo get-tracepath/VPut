@@ -35,6 +35,7 @@
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="ROADAI_AUTH" value="true" force="true"/>
         <env name="ROADAI_SMS_DRIVER" value="disabled" force="true"/>
         <env name="ROADAI_SMS_KEY" value="" force="true"/>
         <env name="ROADAI_GEMINI_KEY" value="" force="true"/>
