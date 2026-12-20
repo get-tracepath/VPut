@@ -186,9 +186,9 @@ class RoadAiTest extends TestCase
         $points = $this->data()['points'];
         $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
         Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим', []))]);
-        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'YandexGPT')->assertJsonCount(2, 'points');
-        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'YandexGPT')->assertJsonCount(0, 'points');
-        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/yandexgpt-lite/latest');
+        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(2, 'points');
+        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(0, 'points');
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/aliceai-llm');
     }
 
     public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void

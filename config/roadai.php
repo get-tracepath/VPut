@@ -7,7 +7,7 @@ return [
     'ai_provider' => env('ROADAI_AI_PROVIDER', 'auto'),
     'yandex_ai_key' => env('ROADAI_YANDEX_AI_KEY'),
     'yandex_ai_folder' => env('ROADAI_YANDEX_AI_FOLDER_ID'),
-    'yandex_ai_model' => env('ROADAI_YANDEX_AI_MODEL', 'yandexgpt-lite/latest'),
+    'yandex_ai_model' => env('ROADAI_YANDEX_AI_MODEL', 'aliceai-llm'),
     'yandex_ai_timeout' => (int) env('ROADAI_YANDEX_AI_TIMEOUT', 25),
     'key' => env('ROADAI_GEMINI_KEY'),
     'gemini_timeout' => (int) env('ROADAI_GEMINI_TIMEOUT', 25),

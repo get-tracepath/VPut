@@ -11,19 +11,24 @@ final class AssistantProvider
         return filled(config('roadai.yandex_ai_key')) && filled(config('roadai.yandex_ai_folder'));
     }
 
-    public function name(): string
+    private function usesYandex(): bool
     {
         $provider = config('roadai.ai_provider', 'auto');
-        return $provider === 'yandex' || ($provider === 'auto' && $this->yandexConfigured()) ? 'YandexGPT' : 'Gemini';
+        return $provider === 'yandex' || ($provider === 'auto' && $this->yandexConfigured());
+    }
+
+    public function name(): string
+    {
+        return $this->usesYandex() ? (str_starts_with((string) config('roadai.yandex_ai_model'), 'aliceai-') ? 'Alice AI' : 'YandexGPT') : 'Gemini';
     }
 
     public function configured(): bool
     {
-        return $this->name() === 'YandexGPT' ? $this->yandexConfigured() : filled(config('roadai.key'));
+        return $this->usesYandex() ? $this->yandexConfigured() : filled(config('roadai.key'));
     }
 
     public function generate(array $context): array
     {
-        return $this->name() === 'YandexGPT' ? $this->yandex->generate($context) : $this->gemini->generate($context);
+        return $this->usesYandex() ? $this->yandex->generate($context) : $this->gemini->generate($context);
     }
 }
