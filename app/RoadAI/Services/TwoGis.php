@@ -32,7 +32,7 @@ class TwoGis
                 continue;
             }
             $id = explode('_', (string) ($item['id'] ?? ''), 2)[0];
-            $list[] = $this->card($item) + ['id' => preg_match('/^[0-9]{1,24}$/D', $id) ? $id : null, 'type' => 'branch'] + compact('distance');
+            $list[] = $this->card($item) + ['id' => preg_match('/^[0-9]{1,24}$/D', $id) ? $id : null, 'type' => 'branch', 'lat' => (float) $p['lat'], 'lon' => (float) $p['lon']] + compact('distance');
         }
 
         return collect($list)->sortBy('distance')->values()->all();
@@ -89,7 +89,7 @@ class TwoGis
         } elseif ($d['action'] === 'search') {
             $items = $this->request('items', $query + ['q' => $d['q'], 'location' => $point]);
         } else {
-            $detailFields = $fields.',items.schedule,items.reviews';
+            $detailFields = $fields.',items.schedule,items.reviews,items.attribute_groups';
             if (config('roadplaces.contacts')) {
                 $detailFields .= ',items.contact_groups';
             }

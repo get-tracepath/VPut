@@ -89,7 +89,7 @@ export function business(item) {
     return el;
 }
 let version = 0;
-export function directory(p, custom) {
+export function directory(p, custom, allowGis = true) {
     const id = ++version,
         root = $("#directory");
     const buttons = root.querySelector(".dirActions"),
@@ -153,7 +153,7 @@ export function directory(p, custom) {
             }
         };
     }
-    if (enabled) action("2gis", "Найти рядом в 2ГИС");
+    if (enabled && allowGis) action("2gis", "Найти рядом в 2ГИС");
     if (!custom && p.ref && p.snapshot) action("osm", "Обновить из OSM");
     if (!enabled && !custom) {
         const link = node("a", "Поиск в 2ГИС ↗", "directoryLink");

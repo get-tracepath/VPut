@@ -2,8 +2,8 @@
 
 namespace App\RoadAI\Http;
 
+use App\RoadAI\Services\AssistantProvider;
 use App\RoadAI\Services\CityPair;
-use App\RoadAI\Services\Gemini;
 use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripWeather;
 use GuzzleHttp\Exception\ConnectException;
@@ -18,9 +18,9 @@ class AssistantController
         return 'roadchat.'.auth()->id();
     }
 
-    public function index(Request $r)
+    public function index(Request $r, AssistantProvider $ai)
     {
-        return view('roadai.ai', ['history' => $r->session()->get($this->key(), [])]);
+        return view('roadai.ai', ['history' => $r->session()->get($this->key(), []), 'aiProvider' => $ai->name(), 'aiConfigured' => $ai->configured()]);
     }
 
     public function clear(Request $r)
@@ -30,7 +30,7 @@ class AssistantController
         return to_route('ra.ai');
     }
 
-    public function ask(Request $r, Gemini $gemini, TripWeather $weather)
+    public function ask(Request $r, AssistantProvider $ai, TripWeather $weather)
     {
         $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
         $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging']);
@@ -40,13 +40,13 @@ class AssistantController
         if ($r->boolean('weather') && (CityPair::read($prompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $prompt))) {
             $ctx += $weather->context($d, (string) $profile['city'], $prompt);
         }
-        $answer = $this->reply($gemini, $ctx);
+        $answer = $this->reply($ai, $ctx);
         if (isset($ctx['weather'])) {
             if (isset($answer['failure']) && array_key_exists('Красная Поляна', $ctx['weather'])) {
                 $sochi = $ctx['weather']['Сочи'];
                 $hill = $ctx['weather']['Красная Поляна'];
                 $advice = $sochi && $hill && $sochi['temp'] > $hill['temp'] ? 'Сейчас в Сочи теплее, чем в Красной Поляне. Можно остановиться у моря и съездить в горы днём.' : 'Сравните горный маршрут в Красной Поляне с прогулкой по побережью Сочи.';
-                $answer['answer'] = 'Подсказка VPut · Gemini недоступен. Сейчас '.$ctx['season'].'. '.$advice.' В горах погода меняется с высотой. Перед выездом проверьте условия на перевалах.';
+                $answer['answer'] = 'Подсказка VPut · '.$ai->name().' недоступен. Сейчас '.$ctx['season'].'. '.$advice.' В горах погода меняется с высотой. Перед выездом проверьте условия на перевалах.';
                 if ($ctx['origin']) {
                     $answer['points'] = [$ctx['origin'], ['name' => 'Красная Поляна', 'lat' => 43.68, 'lon' => 40.20]];
                 }
@@ -66,7 +66,7 @@ class AssistantController
         return $answer;
     }
 
-    private function reply(Gemini $gemini, array $ctx): array
+    private function reply(AssistantProvider $ai, array $ctx): array
     {
         $simple = fn ($answer) => ['answer' => $answer, 'points' => [], 'source' => 'RoadAI'];
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($ctx['prompt'])));
@@ -84,19 +84,20 @@ class AssistantController
         }
         $failure = 'config';
         $reason = 'ИИ пока не подключён.';
-        if (filled(config('roadai.key'))) {
+        $provider = $ai->name();
+        if ($ai->configured()) {
             try {
-                return $gemini->generate($ctx) + ['source' => 'Gemini'];
+                return $ai->generate($ctx) + ['source' => $provider];
             } catch (\Throwable $e) {
                 $code = $e instanceof RequestException ? $e->response->status() : 0;
                 $errno = $e->getPrevious() instanceof ConnectException ? ($e->getPrevious()->getHandlerContext()['errno'] ?? null) : null;
-                logger()->warning('RoadAI Gemini', ['http' => $code, 'exception' => $e::class, 'curl' => $errno]);
+                logger()->warning('VPut '.$provider, ['http' => $code, 'exception' => $e::class, 'curl' => $errno]);
                 $failure = $code ? 'http_'.$code : ($e instanceof ConnectionException ? 'network' : 'format');
                 $reason = match ($code) {
-                    500,502,503,504 => 'Gemini временно недоступен. Повтори запрос через минуту.',
+                    500,502,503,504 => $provider.' временно недоступен. Повтори запрос через минуту.',
                     0 => $failure === 'network' ? match ($errno) {
-                        6 => 'Не удалось найти сервер Gemini через DNS.',7 => 'Не удалось подключиться к Gemini.',28 => 'Gemini не ответил вовремя.',35,60 => 'Ошибка защищённого соединения с Gemini.',default => 'Нет связи с Gemini.'
-                    } : 'Gemini не вернул подходящий текст ответа.',
+                        6 => 'Не удалось найти сервер '.$provider.' через DNS.',7 => 'Не удалось подключиться к '.$provider.'.',28 => $provider.' не ответил вовремя.',35,60 => 'Ошибка защищённого соединения с '.$provider.'.',default => 'Нет связи с '.$provider.'.'
+                    } : $provider.' не вернул подходящий текст ответа.',
                     429 => 'Лимит запросов к ИИ исчерпан. Попробуй позже.',
                     400,401,403,404 => 'Сервис ИИ не принял запрос. Администратору нужно проверить доступ и модель.',
                     default => 'Сейчас не удалось получить ответ от ИИ. Попробуй позже.',

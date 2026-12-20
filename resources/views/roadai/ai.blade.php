@@ -9,12 +9,12 @@
 <div class="bubble me">{{ $turn['question'] }}</div>
 <div class="bubble">{{ $turn['answer'] }}</div>
 @empty
-<div class="bubble">Привет! Я помощник VPut. Можем обсудить поездку или просто пообщаться. @if(!config('roadai.key'))Сейчас доступны только встроенные ответы и справка по сервису.@endif</div>
+<div class="bubble">Привет! Я помощник VPut. Можем обсудить поездку или просто пообщаться. @if(!$aiConfigured)Сейчас доступны только встроенные ответы и справка по сервису.@endif</div>
 @endforelse
 </div>
 <div class="row hints">@foreach(['Выходные до 15 000 ₽ с красивыми видами','В горы на 3 дня','Поездка на день до 7 000 ₽'] as $hint)<button class="soft">{{ $hint }}</button>@endforeach</div>
 <form id="ask" class="row"><input aria-label="Запрос" maxlength="1500" placeholder="Спросите о маршруте…" required><button aria-label="Отправить">↑</button></form>
-<details class="aiSettings"><summary>Настройки маршрута и конфиденциальность</summary><div class="row flow"><strong id="originState">Старт · {{ $profile->city?:'укажите город в анкете' }}</strong><button type="button" class="soft" id="locate">Моё местоположение</button><button type="button" class="soft" data-open="prefs">Анкета</button></div><small>Координаты передаются в Gemini и <a href="https://open-meteo.com/">Open-Meteo</a> только после разрешения геолокации. Иначе используем город анкеты.</small><small>В сессии остаются 4 последних обмена сообщениями. История, запрос, город, бюджет, интересы, темп и ночлег передаются Gemini при подключённом ключе. Не вводите личные данные. Проверьте координаты перед выездом.</small></details>
+<details class="aiSettings"><summary>Настройки маршрута и конфиденциальность</summary><div class="row flow"><strong id="originState">Старт · {{ $profile->city?:'укажите город в анкете' }}</strong><button type="button" class="soft" id="locate">Моё местоположение</button><button type="button" class="soft" data-open="prefs">Анкета</button></div><small>Координаты передаются в {{ $aiProvider }} и <a href="https://open-meteo.com/">Open-Meteo</a> только после разрешения геолокации. Иначе используем город анкеты.</small><small>В сессии остаются 4 последних обмена сообщениями. История, запрос, город, бюджет, интересы, темп и ночлег передаются {{ $aiProvider }} при подключённом ключе. Не вводите личные данные. Проверьте координаты перед выездом.</small></details>
 </section>
 @endsection
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/ai.js?v=6') }}"></script>@endpush

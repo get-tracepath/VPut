@@ -24,11 +24,12 @@ test('MapGL uses traffic and preserves markers between incremental results', () 
         destroy(){}
     }
     class StubMarker {
-        constructor(){made.push(this);}
+        constructor(_map, options){this.node=options.html;made.push(this);}
         on(_name,cb){this.cb=cb;}
         destroy(){this.destroyed=true;}
     }
-    globalThis.window={mapgl:{Map:StubMap,Marker:StubMarker}};
+    globalThis.window={mapgl:{Map:StubMap,Marker:StubMarker,HtmlMarker:StubMarker}};
+    globalThis.document={createElement:()=>({style:{},setAttribute(){},addEventListener(_name,cb){this.cb=cb;}})};
     globalThis.ResizeObserver=class {observe(){} disconnect(){}};
     const box={parentElement:{querySelector:()=>({offsetHeight:20})}};
     const gis=createMapGL(box,'demo',()=>{},()=>{},()=>{});
@@ -39,7 +40,9 @@ test('MapGL uses traffic and preserves markers between incremental results', () 
     gis.render({...base,items:[a],select:i=>selected=i});
     gis.render({...base,items:[b,a],select:i=>selected=i});
     assert.equal(made.length,2);
-    made[0].cb();
+    assert.equal(made[0].node.textContent,"⛽");
+    assert.equal(made[1].node.textContent,"🏨");
+    made[0].node.cb({stopPropagation(){}});
     assert.equal(selected,1);
     gis.render({...base,items:[b],select:()=>{}});
     assert.equal(made[0].destroyed,true);

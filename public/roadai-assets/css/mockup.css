@@ -478,3 +478,23 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 #stopCard #osmDetails { color:#52605d; border-top:1px solid #e6edeb; padding:8px 0; }
 #stopCard #mapObject .business { border:1px solid #e2e8e5; border-radius:12px; padding:12px; background:white; }
 #stopCard #mapObject .directoryLink { display:block; font-weight:650; color:#08765c; padding:8px 0; }
+
+/* Selected place: compact, independent of the planner form. */
+#stopCard { box-sizing:border-box; width:min(420px,calc(100vw - 24px)); max-height:calc(100dvh - 110px); padding:22px; border:1px solid #dfe8e4; border-radius:20px; box-shadow:0 12px 40px #172f2926; overflow:auto; }
+#stopCard #stopTitle { margin:0; font-size:1.55rem; line-height:1.2; }
+#stopCard #stopInfo { margin:0; font-size:.85rem; color:#65756f; }
+#stopCard .placeHeadline { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:.86rem; color:#596c65; margin:4px 0 16px; }
+#stopCard .placeRating { color:#b77908; font-size:1.25rem; }
+#stopCard .placeTabs { display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid #e3ebe7; padding-bottom:10px; }
+#stopCard .placeTabs button { font-size:.83rem; padding:8px 11px; }
+#stopCard .placeTabs [aria-pressed=true] { background:#08765c; color:#fff; }
+#stopCard .placeBody { display:grid; gap:12px; padding:16px 0; overflow-wrap:anywhere; }
+#stopCard .placeFact { display:grid; gap:3px; white-space:pre-line; }
+#stopCard .placeFact small,.placeSource { color:#65756f; }
+#stopCard .placeLink { color:#08765c; font-weight:650; }
+#stopCard .placeAlternatives button { display:block; width:100%; text-align:left; margin-top:6px; white-space:normal; }
+#stopCard .placeDirections { gap:8px; }
+#stopCard .placeDirections button { flex:1; }
+#planner .gisPoiMarker { font-size:17px; font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif; width:32px; box-shadow:0 2px 6px #11182755; }
+@media(min-width:761px){#stopCard[open]{position:fixed;inset:90px 16px auto auto;margin:0;z-index:1000;}}
+@media(max-width:760px){#stopCard[open]{max-height:85dvh;margin:auto auto 10px;}}

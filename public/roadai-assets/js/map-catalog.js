@@ -1,5 +1,5 @@
 import { $, post } from "./app.js";
-import { business } from "./directory.js?v=gis2";
+import { renderPlace } from "./place-card.js";
 const node = (tag, text) => {const e=document.createElement(tag); e.textContent=text; return e;};
 let inspection = 0;
 export function bindMapSearch(map) {
@@ -40,66 +40,48 @@ export function resetInspection() {
     inspection++;
     const root=$("#mapObject"); root.hidden=true; root.replaceChildren();
 }
-export async function inspectPlace(p, meta) {
+export async function inspectPlace(p, meta, selectPoint = () => {}) {
     const current=++inspection, root=$("#mapObject"), card=$("#stopCard");
     root.hidden=false;
     const status=node("p","Загрузка данных 2ГИС…");
     root.replaceChildren(status);
     const valid=()=>current===inspection && card.open;
-    function display(item) {
+    const fallback=(message)=>{
+        status.textContent=message;
+        if(meta.route) $("#osmDetails").hidden=false;
+    };
+    function display(item, alternatives=[]) {
         if(!valid())return;
-        root.replaceChildren();
-        const title=node("strong",item.name);
-        root.append(title);
-        if(item.address)root.append(node("p",item.address));
-        p.name=(item.type==="building"?item.address||item.name:item.name).slice(0,140);
-        $("#stopTitle").textContent=p.name;
-        $("#customName").value=p.name;
-        if(item.type==="branch"){
-            const info=business(item);info.open=true;root.append(info);
-        }
-        if(item.type==="building" && item.id){
-            const b=node("button","Организации в здании");
-            b.type="button";b.className="soft";root.append(b);
-            b.onclick=async()=>{
-                b.disabled=true;
-                root.querySelector(".gisBuildingList")?.remove();
-                const list=node("div","Загрузка…");list.className="gisBuildingList";root.append(list);
-                try {
-                    const {items}=await post("map-catalog",{action:"building",id:item.id,lat:p.lat,lon:p.lon});
-                    if(!valid())return;
-                    list.replaceChildren(...items.map(business));
-                    if(!items.length)list.textContent="В справочнике нет организаций для этого здания.";
-                    b.remove();
-                }catch(e){if(valid()){list.textContent=e.message;b.disabled=false;}}
-            };
-        }
-        if(item.type==="building" && item.id){
-            const link=node("a","Полная карточка здания в 2ГИС ↗");
-            link.href="https://2gis.ru/geo/"+item.id;link.target="_blank";link.rel="noopener noreferrer";root.append(link);
-        }
-        root.append(node("small","Источник: 2ГИС"));
+        const name=item.type==="building"?item.address||item.name:item.name;
+        $("#stopTitle").textContent=name;
+        $("#stopKind").textContent=item.category || (item.type==="building"?"Здание":p.kind);
+        $("#customName").value=name.slice(0,140);
+        selectPoint(item);
+        $("#osmDetails").hidden=true;
+        renderPlace(root,item,{
+            select: next=>display(next,alternatives), alternatives, route:meta.route,
+            building:async()=>{
+                const result=await post("map-catalog",{action:"building",id:item.id,lat:p.lat,lon:p.lon});
+                return result.items;
+            }, valid,
+        });
     }
     try {
         if(meta.route) {
-            $("#stopTitle").textContent=p.kind+" · рядом с маршрутом";
             const {items}=await post("directory",{source:"2gis",lat:p.lat,lon:p.lon,kind:p.kind,ref:null});
             if(!valid())return;
-            if(!items.length){$("#stopTitle").textContent=p.name;status.textContent="2ГИС не нашёл организации рядом с этой остановкой.";return;}
-            root.replaceChildren(node("strong","Организации рядом с остановкой"), ...items.map(business));
-            root.querySelector("details").open=true;
+            if(!items.length){fallback("Организации 2ГИС рядом не найдены.");return;}
+            display(items[0],items);
             return;
         }
-        if(meta.item && meta.item.type !== "branch"){display(meta.item);return;}
         const {items}=await post("map-catalog",{action:"inspect",id:meta.id??null,lat:p.lat,lon:p.lon});
         if(!valid())return;
         if(items.length)display(items[0]);
         else if(meta.item)display(meta.item);
-        else status.textContent="Адрес не найден. Можно выбрать точку по координатам.";
+        else fallback("Адрес не найден. Можно выбрать точку по координатам.");
     }catch(e){if(valid()){
-        if(meta.route)$("#stopTitle").textContent=p.name;
-        status.textContent=e.message;
+        fallback(e.message);
         const retry=node("button","Повторить запрос");retry.type="button";retry.className="soft";
-        retry.onclick=()=>inspectPlace(p,meta);root.append(retry);
+        retry.onclick=()=>inspectPlace(p,meta,selectPoint);root.append(retry);
     }}
 }

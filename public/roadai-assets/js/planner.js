@@ -1,5 +1,5 @@
-import { directory } from "./directory.js?v=gis2";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=2";
+import { directory } from "./directory.js?v=gis3";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=3";
 import { calculateBudget, money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=gis2";
+import { initMap, draw, pins, focusPlace } from "./map.js?v=gis3";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -759,7 +759,7 @@ function showStop(p, custom = false, meta = null) {
     text("stopTitle", p.name);
     clearNearby();
     resetInspection();
-    directory(p, custom);
+    directory(p, custom, false);
     text(
         "stopInfo",
         !key
@@ -773,7 +773,7 @@ function showStop(p, custom = false, meta = null) {
     );
     $("#features").replaceChildren();
     const catalog = $("#directory").dataset.gis === "1";
-    $("#osmDetails").hidden = custom;
+    $("#osmDetails").hidden = custom || catalog;
     $("#osmDetails").open = !catalog && !custom;
     if (!custom) details(p);
     else if (!meta || !catalog)
@@ -783,7 +783,7 @@ function showStop(p, custom = false, meta = null) {
             showStop(item);
         });
     $("#customLabel").style.display = custom && !saved ? "block" : "none";
-    $("#customName").value = meta?.name || "";
+    $("#customName").value = meta?.item?.name || meta?.name || "";
     const err = $("#stopError");
     err.textContent = existing
         ? "Эта точка уже в маршруте."
@@ -805,9 +805,17 @@ function showStop(p, custom = false, meta = null) {
     if (!key)
         err.textContent =
             "Чтобы добавить остановку, сначала постройте маршрут.";
+    let chosenPlace = null;
+    function destination() {
+        return chosenPlace && Number.isFinite(chosenPlace.lat) && Number.isFinite(chosenPlace.lon)
+            ? {lat:+chosenPlace.lat.toFixed(6), lon:+chosenPlace.lon.toFixed(6)} : {lat:p.lat,lon:p.lon};
+    }
     function include() {
-        if (custom && !saved)
-            p.name = $("#customName").value.trim() || p.name || "Остановка на карте";
+        if (!saved)
+            p = {...p, name: $("#customName").value.trim() || p.name || "Остановка на карте", ...destination()};
+        if (points.some(v=>identity(v)===identity(p))) {
+            err.textContent="Эта точка уже в маршруте."; return false;
+        }
         if (!reserve(p)) {
             err.textContent = "Не удалось добавить остановку.";
             return false;
@@ -827,15 +835,15 @@ function showStop(p, custom = false, meta = null) {
     };
     function endpoint(i) {
         if (basket.size && !confirm("Смена точки сбросит выбор остановок. Продолжить?")) return;
-        points[i] = {name: ($("#customName").value.trim() || p.name).slice(0,140), lat:p.lat, lon:p.lon};
+        points[i] = {name: ($("#customName").value.trim() || p.name).slice(0,140), ...destination()};
         card.close();
         mode();
         invalidate();
     }
     $("#stopFrom").onclick = () => endpoint(0);
     $("#stopTo").onclick = () => endpoint(points.length-1);
-    if (!card.open) card.showModal();
-    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}));
+    if (!card.open) { if (matchMedia("(max-width: 760px)").matches) card.showModal(); else card.show(); }
+    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
 }
 $("#stopClose").onclick = () => card.close();
 card.addEventListener("click", (e) => {

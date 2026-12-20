@@ -71,9 +71,14 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
             if(next.has(k))return;
             let entry=placeOverlays.get(k);
             if(!entry){
-                const mark=new api.Marker(map,{coordinates:[+p.lon,+p.lat],label:{text:({АЗС:"⛽",Отели:"🏨",Еда:"🍴",Магазины:"🛒",Виды:"📸",Курорты:"🏝"})[p.kind] || "•",offset:[0,0]}});
+                const icons={АЗС:["⛽","#1665b5"],Отели:["🏨","#8154c3"],Еда:["🍴","#d77720"],Магазины:["🛒","#08765c"],Виды:["📸","#387a45"],Смотровые:["📸","#387a45"],Курорты:["🏝","#277e93"]};
+                const [icon,color]=icons[p.kind]||["•","#08765c"];
+                const node=document.createElement("button");
+                node.type="button";node.className="gisMarker gisPoiMarker";node.textContent=icon;
+                node.style.backgroundColor=color;node.setAttribute("aria-label",p.kind+": "+(p.name||""));
+                const mark=new api.HtmlMarker(map,{coordinates:[+p.lon,+p.lat],html:node,interactive:true,anchor:[16,16]});
                 entry={mark,index:i};
-                mark.on("click",()=>{lastMarkerClick=Date.now();choosePlace?.(entry.index);});
+                node.addEventListener("click",e=>{e.stopPropagation();lastMarkerClick=Date.now();choosePlace?.(entry.index);});
             }
             entry.index=i;next.set(k,entry);
         });

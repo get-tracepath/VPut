@@ -179,6 +179,18 @@ class RoadAiTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson('/roadai/places', ['key' => $key, 'category' => 'АЗС', 'section' => 0])->assertUnprocessable();
     }
 
+    public function test_yandex_assistant_returns_routes_and_conversation(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.ai_provider' => 'yandex', 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
+        $points = $this->data()['points'];
+        $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
+        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим', []))]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'YandexGPT')->assertJsonCount(2, 'points');
+        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'YandexGPT')->assertJsonCount(0, 'points');
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/yandexgpt-lite/latest');
+    }
+
     public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void
     {
         $this->actingAs(User::factory()->create());
