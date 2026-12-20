@@ -92,7 +92,7 @@ body.club { padding-top:0; }
 #planner .plannerMap .mapcard #map { height:calc(100dvh - 128px); min-height:430px; }
 #planner .plannerMap .mapResults { border-top:1px solid var(--line); }
 #planner .plannerMap #pickMode:not([hidden]),#planner .plannerMap #borderNote:not([hidden]) { position:relative; z-index:3; margin-top:0; }
-#planner .plannerMap .mapcard:has(#pickMode:not([hidden])) .mapFilters,#planner .plannerMap .mapcard:has(#borderNote:not([hidden])) .mapFilters { position:static; }
+#planner .plannerMap .mapcard:has(#pickMode:not([hidden])) .mapFilters { position:static; }
 #planner .plannerMap #filters { flex-wrap:wrap; }
 /* Real search + timeline cards. */
 .club[data-page="ra.drivers"] .searchHeading { padding:20px 24px; border-radius:16px; }

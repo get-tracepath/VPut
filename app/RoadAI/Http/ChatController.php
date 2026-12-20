@@ -31,7 +31,7 @@ class ChatController
 
         $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? ($chat->user_id == auth()->id() ? 'out' : 'in');
 
-        return view('roadai.inbox.chat', \App\RoadAI\Services\RequestWorkspace::data($side) + ['chat' => $chat, 'threads' => Conversation::sidebar()->withQueryString()]);
+        return view('roadai.inbox.chat', ['side' => $side, 'chat' => $chat, 'threads' => Conversation::sidebar()->withQueryString()]);
     }
 
     public function feed(Request $r, int $thread)

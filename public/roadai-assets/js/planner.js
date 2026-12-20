@@ -1,5 +1,5 @@
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=3";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui4";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=gis3";
+import { initMap, draw, pins, focusPlace } from "./map.js?v=ui4";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -107,7 +107,8 @@ function invalidate(reset = true) {
     variants = [];
     text("variants", "");
     text("sections", "");
-    $("#borderNote").hidden = true;
+    $("#borderAlert").hidden = true;
+    $("#borderAlert").open = false;
     if (selected >= 0) {
         selected = -1;
         document
@@ -310,7 +311,8 @@ function setRoute(data, keep = false, index = null) {
     text("poiState", "Выберите категорию над картой.");
     calculate();
     const crossings = data.borders;
-    $("#borderNote").hidden = Array.isArray(crossings) && !crossings.length;
+    $("#borderAlert").hidden = Array.isArray(crossings) && !crossings.length;
+    $("#borderAlert").open = false;
     text(
         "borderNote",
         crossings

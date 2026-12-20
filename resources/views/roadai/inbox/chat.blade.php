@@ -1,29 +1,31 @@
 @extends('roadai.layouts.app')
 @section('title','Чат поездки')
 @section('content')
-@include('roadai.parts.request-workspace')
-<div class="threadDock requestDock">
-<aside class="card stack"><h2>Диалоги</h2>@include('roadai.parts.threads')</aside>
+<section class="communicationShell">
+@include('roadai.parts.chat-tabs')
+<div class="threadDock requestDock activeThread">
+<aside class="card stack">@include('roadai.parts.threads')</aside>
 <section class="card mailbox conversation" id="thread" data-feed="{{ route('ra.feed',$chat->id) }}" data-seen="{{ route('ra.seen',$chat->id) }}">
-<div class="threadTop row flow"><a href="{{ route('ra.chats') }}">← Диалоги</a>
-<span class="avatar">{{ mb_strtoupper(mb_substr($chat->peer()->name,0,1)) }}</span>
+<div class="threadTop row flow"><a class="chatMobileBack" href="{{ route('ra.chats') }}" aria-label="Все диалоги">←</a>
+@include('roadai.parts.chat-avatar',['peer'=>$chat->peer()])
 <div><h2>{{ $chat->peer()->name }}</h2><small>{{ $chat->trip->title() }} · {{ $chat->trip->departure }}</small></div>
 @if($chat->writable() || $chat->status==='accepted' || $chat->trip->user_id==auth()->id())
-<a class="rideBack" href="{{ route('ra.show',$chat->trip_id) }}">К поездке →</a>
+<a class="rideBack btn soft" href="{{ route('ra.show',$chat->trip_id) }}">К поездке</a>
 @endif
-<a class="chatSafety" href="{{ route('ra.person',$chat->peer()) }}#safety">Пожаловаться или заблокировать</a>
+<details class="chatSafety"><summary aria-label="Безопасность">⋯</summary><a href="{{ route('ra.person',$chat->peer()) }}#safety">Пожаловаться или заблокировать</a></details>
 </div>
-<div class="context"><small>Договоритесь о встрече в общественном месте. Не отправляйте коды, документы и банковские данные.</small></div>
 <div id="threadScroll"><button class="soft" id="earlier" hidden>Предыдущие сообщения</button>
 <div id="threadLog" role="log" aria-live="polite"></div><p id="blank">Загрузка переписки…</p></div>
 <button id="jump" class="link" hidden>Новые сообщения ↓</button>
 <div id="chatNote" role="status"></div>
 <form id="writer" class="row" action="{{ route('ra.message',$chat->id) }}" method="post" @if(!$chat->writable()) hidden @endif>@csrf
-<textarea required maxlength="2000" rows="2" name="body" aria-label="Текст сообщения" placeholder="Напишите сообщение…" autocomplete="off"></textarea>
-<button aria-label="Отправить">Отправить</button>
+<div class="chatQuickReplies" aria-label="Быстрые ответы">@foreach(['Во сколько выезд?','Есть место для багажа?','Буду вовремя!'] as $reply)<button type="button" class="soft" data-chat-reply="{{ $reply }}">{{ $reply }}</button>@endforeach</div>
+<div class="chatCompose"><textarea required maxlength="2000" rows="2" name="body" aria-label="Текст сообщения" placeholder="Напишите сообщение…" autocomplete="off"></textarea>
+<button type="submit" aria-label="Отправить">Отправить</button></div>
 </form>
 <p id="archive" @if($chat->writable()) hidden @endif>Диалог завершён. Сообщения доступны для чтения.</p>
 <noscript>Для переписки включите JavaScript.</noscript>
 </section>
 </div>
+</section>
 @endsection

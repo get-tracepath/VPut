@@ -1,7 +1,7 @@
 import { $ } from "./app.js";
 import { createMapGL } from "./mapgl.js?v=3";
 import { bindRoadEvents } from "./road-events.js?v=1";
-import { bindMapSearch } from "./map-catalog.js?v=3";
+import { bindMapSearch } from "./map-catalog.js?v=ui4";
 let gis;
 let clickPoint,
     others = [],

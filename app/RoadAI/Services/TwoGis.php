@@ -12,7 +12,7 @@ class TwoGis
 
     public function find(float $lat, float $lon, string $kind): array
     {
-        $fields = 'items.point,items.full_address_name,items.rubrics,items.schedule,items.reviews,items.attribute_groups';
+        $fields = 'items.point,items.full_address_name,items.rubrics,items.schedule,items.reviews,items.attribute_groups,items.flags,items.description';
         if (config('roadplaces.contacts')) {
             $fields .= ',items.contact_groups';
         }
@@ -88,7 +88,7 @@ class TwoGis
         $query = ['fields' => $fields, 'page_size' => 10];
         if ($d['action'] === 'building') {
             $query += ['building_id' => $d['id'], 'type' => 'branch', 'search_type' => 'indoor'];
-            $query['fields'] .= ',items.schedule,items.reviews';
+            $query['fields'] .= ',items.schedule,items.reviews,items.attribute_groups,items.flags,items.description';
             if (config('roadplaces.contacts')) {
                 $query['fields'] .= ',items.contact_groups';
             }
@@ -98,13 +98,13 @@ class TwoGis
         } elseif ($d['action'] === 'search') {
             $items = $this->request('items', $query + ['q' => $d['q'], 'location' => $point]);
         } else {
-            $detailFields = $fields.',items.schedule,items.reviews,items.attribute_groups';
+            $detailFields = $fields.',items.schedule,items.reviews,items.attribute_groups,items.flags,items.description';
             if (config('roadplaces.contacts')) {
                 $detailFields .= ',items.contact_groups';
             }
             $items = isset($d['id']) ? $this->request('items/byid', ['id' => $d['id'], 'fields' => $detailFields]) : [];
             if (! $items) {
-                $items = $this->request('items/geocode', $query + ['lon' => $d['lon'], 'lat' => $d['lat'], 'radius' => 40]);
+                $items = $this->request('items/geocode', array_merge($query, ['fields' => $detailFields]) + ['lon' => $d['lon'], 'lat' => $d['lat'], 'radius' => 40]);
             }
         }
 
@@ -184,6 +184,9 @@ class TwoGis
         $count = $r['general_review_count'] ?? $r['review_count'] ?? null;
 
         return ['name' => mb_substr($item['name'], 0, 180), 'address' => $item['full_address_name'] ?? $item['address_name'] ?? null, 'category' => $item['rubrics'][0]['name'] ?? null, 'rating' => $rating, 'count' => is_numeric($count) ? (int) $count : null,
+            'photo_available' => isset($item['flags']['photos']) && is_bool($item['flags']['photos']) ? $item['flags']['photos'] : null,
+            'description' => is_string($item['description'] ?? null) ? mb_substr($item['description'], 0, 1000) : null,
+            'rating_count' => is_numeric($r['general_review_count_with_stars'] ?? null) ? (int) $r['general_review_count_with_stars'] : null,
             'hours' => $hours, 'contacts' => array_slice($contacts, 0, 6), 'services' => array_slice(array_values(array_unique($services)),0,40), 'fuels' => array_values(array_unique($fuels))];
     }
 }

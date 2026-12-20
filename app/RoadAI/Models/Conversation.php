@@ -18,6 +18,11 @@ class Conversation extends Member
         return $this->hasMany(InboxItem::class, 'member_id')->where('kind', 'message');
     }
 
+    public function latestMessage()
+    {
+        return $this->hasOne(InboxItem::class, 'member_id')->ofMany('id', 'max', fn ($q) => $q->where('kind', 'message'));
+    }
+
     public function scopeVisible($q, ?int $viewer = null)
     {
         $id = $viewer ?? auth()->id();
@@ -39,10 +44,18 @@ class Conversation extends Member
         return $this->user_id == auth()->id() ? $this->trip->owner : $this->user;
     }
 
-    public static function sidebar()
+    public static function sidebar(string $search = '')
     {
-        return static::visible()->with(['trip.points', 'trip.owner:id,name', 'user:id,name'])
+        return static::visible()->with(['trip.points', 'trip.owner:id,name', 'user:id,name', 'latestMessage'])
             ->where(fn ($q) => $q->whereIn('status', ['pending', 'accepted'])->orWhereHas('messages'))
+            ->when($search !== '', function ($q) use ($search) {
+                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+                $q->where(fn ($w) => $w->where(fn ($driver) => $driver->where('user_id', '!=', auth()->id())
+                        ->whereHas('user', fn ($u) => $u->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])))
+                    ->orWhere(fn ($passenger) => $passenger->where('user_id', auth()->id())
+                        ->whereHas('trip.owner', fn ($u) => $u->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])))
+                    ->orWhereHas('trip.points', fn ($p) => $p->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])));
+            })
             ->withCount(['messages as unread' => fn ($q) => $q->mine()->whereNull('read_at')])
             ->withMax('messages', 'id')
             ->orderByDesc('messages_max_id')->orderByDesc('id')->paginate(20);

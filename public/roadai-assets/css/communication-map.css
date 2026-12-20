@@ -1,0 +1,80 @@
+/* VPut communication workspace and map controls. */
+.club .communicationShell{background:#f8faf9;border:1px solid #dfe6e2;border-radius:24px;overflow:hidden;min-width:0;max-width:1180px;width:100%;margin-inline:auto}
+.communicationHeader{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #dfe6e2;background:#f8faf9}
+.communicationTabs{display:flex;align-items:center;gap:4px;padding:4px;background:#e9eef0;border-radius:13px}
+.communicationTabs a{display:flex;align-items:center;gap:6px;padding:10px 17px;font-weight:650;color:#53616c;border-radius:10px;white-space:nowrap}
+.communicationTabs a[aria-current=page]{background:#fff;color:#08765c;box-shadow:0 2px 6px #152b2510}
+.communicationTabs .counter,.requestCount{background:#08765c;color:white;border-radius:30px;font-size:12px;padding:2px 7px;margin:0}
+.communicationSafety{color:#64736e}
+.club .communicationShell .requestDock{border:0;border-radius:0;box-shadow:none;grid-template-columns:minmax(230px,29%) minmax(0,1fr);background:#fff}
+.club .communicationShell .requestDock>aside{padding:0;background:#fff;max-height:720px}
+.dialogSearch{display:flex;gap:5px;padding:12px;border-bottom:1px solid #e4e9e6}
+.dialogSearch input{min-width:0;flex:1;background:#f1f4f4;border:0;border-radius:12px;padding:10px;font-size:14px}
+.dialogSearch button{padding:8px;font-size:12px}
+.club .communicationShell .requestDock>aside .mailRow{border:0;border-radius:0;padding:16px;margin:0}
+.club .communicationShell .requestDock>aside .mailRow[aria-current]{background:#ecfaf3}
+.dialogPreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;color:#52645e}
+.chatAvatar{width:44px;height:44px;object-fit:cover;flex-shrink:0;border-radius:50%}
+.club .communicationShell .threadTop{background:#fff;padding:14px 18px}
+.threadTop h2{font-size:17px;margin:0}.threadTop small{color:#08765c}
+.chatMobileBack{display:none}.chatSafety{position:relative}
+.chatSafety summary{cursor:pointer;list-style:none;padding:6px;font-size:20px}
+.chatSafety[open] a{position:absolute;right:0;top:100%;background:#fff;box-shadow:0 4px 14px #0002;padding:12px;border-radius:10px;z-index:5;width:185px}
+.club .communicationShell #threadScroll{height:clamp(310px,49dvh,580px);background:#f1f5f3;padding:18px}
+.chatDay{align-self:center;background:#fff;border:1px solid #e0e6e2;border-radius:20px;padding:4px 12px;color:#62726c;font-size:12px;font-weight:600;margin:8px 0}
+.club .communicationShell #writer{display:grid;gap:8px;background:#fff;padding:12px 16px}
+.chatCompose{display:flex;gap:8px;align-items:stretch}.chatCompose textarea{min-width:0;flex:1}
+.chatQuickReplies{display:flex;gap:6px;overflow:auto;scrollbar-width:thin}
+.chatQuickReplies button{white-space:nowrap;background:#f5f7f6;color:#425650;border:1px solid #e1e8e4;border-radius:20px;font-size:12px;padding:6px 10px}
+.requestContent{padding:18px;min-height:360px;display:grid;gap:18px}
+.club .requestContent .requestNav{justify-self:start}
+.club .requestContent .requestsBoard{display:grid;grid-template-columns:1fr;gap:18px}
+.requestGroup{display:grid;gap:10px}.requestGroupHead{padding:4px 6px}
+.requestGroupHead small,.requestFlatContent small{display:block;color:#63736c}
+.requestFlat{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px;border-radius:16px}
+.requestFlatContent{min-width:0;flex:1;overflow-wrap:anywhere}.requestFlatContent h3{margin:8px 0 3px;font-size:18px}
+.requestFlatContent h3 a{color:inherit}.requestFlatContent p{margin:6px 0 0}
+.requestFlatActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.requestStatus{display:inline-block;font-size:12px;font-weight:650;border-radius:20px;padding:3px 9px}.requestStatus.waiting{background:#fff2ce;color:#8b4e0b}.requestStatus.accepted{background:#d9f7e9;color:#08765c}
+.club .itinerary.tripDetail{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);align-items:start;gap:24px}
+.tripOverview{padding:26px}.tripOverview h1{font-size:clamp(24px,3vw,38px);line-height:1.15;overflow-wrap:anywhere}
+.tripPoints{border-left:2px solid #b2ded0;margin:6px 0 6px 9px;padding-left:17px;display:grid;gap:20px}
+.tripPoints>div{position:relative;overflow-wrap:anywhere}.tripPoints>div::before{content:"";position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;background:#08765c;border:2px solid white;box-sizing:content-box}
+.tripPoints>div:last-child::before{background:#fff;border-color:#08765c;width:10px;height:10px;left:-23px}
+.tripPoints small{display:block;color:#687970;margin-top:3px}.tripIntermediate strong{font-size:14px}
+.tripDriverCard{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.tripPrice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tripPrice strong{display:block;font-size:30px;line-height:1.15;color:#172125;font-weight:800}.tripQuantity{display:grid;gap:5px;padding:10px 12px;border-radius:12px;background:#f4f7f6}
+.tripBooking form>button,.tripBooking>button{width:100%}
+.club .front .popularGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club .front .popularDestination{display:grid;align-content:center;gap:10px;padding:18px;min-height:100px}
+.popularDestination small{color:#63736d}.popularDestination .chip{white-space:nowrap}
+#planner .plannerMap .mapToolbar .gisSearch{width:min(360px,100%);background:transparent;padding:0;box-shadow:none;display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+#planner .plannerMap .mapToolbar .gisSearch[hidden]{display:none}
+.gisSearchField{display:flex;align-items:center;flex:1 1 190px;background:#fff;border:1px solid #e1e8e4;box-shadow:0 2px 9px #263a3020;border-radius:12px;padding:3px}
+#planner .gisSearchField input{min-width:0;flex:1;border:0;background:transparent;padding:8px;font-size:13px}
+#planner .gisSearchField button{padding:5px 10px;font-size:20px;line-height:1}
+.gisTools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#planner .gisTools button{background:#fff;color:#08765c;border:1px solid #e1e8e4;border-radius:10px;width:34px;height:34px;padding:0;font-size:15px;box-shadow:0 2px 7px #263a3015}
+#planner .gisTools button[aria-pressed=true]{background:#08765c;color:white}
+#gisEventStatus:not(:empty){width:100%;background:#fff;padding:5px 8px;border-radius:8px;font-size:11px}
+#gisResults{order:3;flex:1 0 100%;background:#fff;border:1px solid #e1e8e4;border-radius:12px;box-shadow:0 4px 12px #263a3020}
+#gisResults button strong,#gisResults button small{display:block;font-size:13px}#gisResults button small{font-weight:400;color:#64736e;font-size:11px}
+.mapBorderAlert{position:absolute;z-index:6;right:12px;bottom:74px;max-width:min(320px,calc(100% - 24px))}
+.mapBorderAlert[hidden]{display:none}.mapBorderAlert summary{margin-left:auto;display:grid;place-items:center;list-style:none;cursor:pointer;background:#fff1c8;color:#8a4c00;font-weight:850;font-size:20px;width:38px;height:38px;border:1px solid #e1bd63;border-radius:50%;box-shadow:0 3px 12px #0002}
+.mapBorderAlert summary::-webkit-details-marker{display:none}
+#planner .mapBorderAlert #borderNote{position:absolute;right:0;bottom:46px;width:min(310px,calc(100vw - 54px));max-width:calc(100vw - 54px);max-height:40dvh;overflow:auto;padding:14px;background:#fffaf0;border:1px solid #ead3a1;border-radius:12px;box-shadow:0 6px 20px #0002;font-size:13px;overflow-wrap:anywhere}
+#stopCard .placeDialogTop{padding-bottom:8px;border-bottom:1px solid #e4ebe7}
+#stopCard .placeDirections{margin-top:5px}
+#stopCard .placeTabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+#stopCard .placeTabs button{flex-shrink:0;white-space:nowrap;background:#f0f4f2;color:#43554e}
+#stopCard .placeTabs [aria-pressed=true]{background:#dff5e9;color:#08765c}
+#stopCard .placePhotoLink{display:block;padding:12px;border-radius:12px;background:#edf8f1;margin:4px 0 12px}
+#stopCard .placeReviewScore{display:flex;align-items:center;gap:14px}
+.placeReviewScore strong{font-size:42px;line-height:1;color:#182b23}.placeStars{color:#b67809;font-size:24px;letter-spacing:1px}
+#stopCard .placeCompany{display:grid;gap:5px;text-align:left;background:#f5f8f6;color:#18342a;padding:12px;border:1px solid #e2ebe6;border-radius:12px;white-space:normal}
+#stopCard .placeCompany small{font-size:12px}
+@media(min-width:761px){#stopCard[open]{width:min(415px,calc(100vw - 24px));inset:90px auto auto 16px;max-height:calc(100dvh - 106px)}}
+@media(max-width:760px){.club .communicationShell{border-radius:16px}.communicationHeader{padding:10px;flex-wrap:wrap;gap:6px}.communicationSafety{font-size:11px}.club .communicationShell .requestDock{grid-template-columns:minmax(0,1fr)}.club .communicationShell .requestDock>aside{max-height:none}.club .communicationShell .activeThread>aside{display:none}.club .communicationShell .noThread{display:none}.chatMobileBack{display:inline-block}.club .communicationShell .threadTop{padding:10px}.threadTop h2{font-size:15px}.threadTop .rideBack{font-size:12px;padding:8px}.club .communicationShell #threadScroll{height:clamp(250px,46dvh,500px)}.requestFlat{align-items:flex-start;flex-direction:column;gap:12px;padding:14px}.requestFlatActions{justify-content:flex-start}.requestContent{padding:12px}.club .itinerary.tripDetail{grid-template-columns:minmax(0,1fr);gap:14px}.tripOverview{padding:18px}.club .front .popularGrid{grid-template-columns:1fr}.mapBorderAlert{bottom:68px;right:8px}}
+@media(max-width:390px){.communicationTabs a{padding:8px 12px}.chatCompose button{font-size:12px;padding:10px}.threadTop .chatAvatar{width:34px;height:34px}.tripPrice strong{font-size:25px}}
+@media print{.communicationShell{display:none}}

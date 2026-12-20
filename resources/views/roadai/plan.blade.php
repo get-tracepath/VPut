@@ -73,10 +73,13 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
 <div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
-<div id="gisSearch" class="gisSearch" hidden><div class="row"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Адрес, организация или место"><button type="button" class="soft" id="gisFind">Найти</button><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button></div><div id="gisResults" role="status" hidden></div><div class="row"><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false">⚠ Дорожные события</button><small id="gisEventStatus" role="status"></small></div></div>
+<div id="gisSearch" class="gisSearch" hidden>
+<div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Адрес или организация"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти">⌕</button></div>
+<div id="gisResults" role="status" hidden></div>
+<div class="gisTools" aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><small id="gisEventStatus" role="status"></small></div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
-<div id="borderNote" class="borderWarning" role="alert" hidden></div>
 </div>
+<details id="borderAlert" class="mapBorderAlert" hidden><summary aria-label="Предупреждение о пересечении границы" title="Документы для поездки">!</summary><div id="borderNote" class="borderWarning" role="status"></div></details>
 <div id="map" data-mode="schematic" data-key="{{ config('roadai.maps') }}" data-gis-key="{{ config('roadplaces.map_key') }}"></div>
 <div id="mapStatus" class="mapStatus" role="status">Загрузка карты…</div>
 <details class="mapDrawer" id="mapDrawer"><summary>Места по пути</summary>
@@ -104,10 +107,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 <dialog id="stopCard" aria-labelledby="stopTitle">
 <div class="stack">
-<div class="row spread"><strong class="chip" id="stopKind"></strong><button type="button" class="soft" aria-label="Закрыть" id="stopClose" autofocus>✕</button></div>
+<div class="row spread placeDialogTop"><strong class="chip" id="stopKind"></strong><button type="button" class="soft" aria-label="Закрыть" id="stopClose" autofocus>✕</button></div>
 <h2 id="stopTitle" style="overflow-wrap:anywhere"></h2>
 <p id="stopInfo" style="overflow-wrap:anywhere"></p>
-<div id="mapObject" hidden></div><div class="row flow placeDirections"><button type="button" class="soft" id="stopFrom">Отсюда</button><button type="button" class="soft" id="stopTo">Сюда</button></div>
+<div class="row flow placeDirections"><button type="button" class="soft" id="stopFrom">Отсюда</button><button type="button" class="soft" id="stopTo">Сюда</button></div>
+<div id="mapObject" hidden></div>
 <div id="neighbors"></div><details id="osmDetails" hidden><summary>Дополнительные данные OpenStreetMap</summary><div id="features"></div>
 <section id="directory" data-gis="{{ filled(config('roadplaces.key'))?'1':'0' }}" hidden>
 <div class="dirActions"></div><small role="status"></small><div class="dirList"></div>
@@ -117,5 +121,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=gis3') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui4') }}"></script>@endpush
 

@@ -23,7 +23,7 @@ function counters(data){
         document.querySelectorAll('[data-count="'+key+'"]').forEach(n=>n.textContent=data[key]);
     }
     const refresh=$('#syncLink');
-    if(refresh&&data.last>Number(bar.dataset.last))refresh.hidden=false;
+    if(refresh&&bar&&data.last>Number(bar.dataset.last))refresh.hidden=false;
 }
 if(bar){
     let loading=false;
@@ -47,8 +47,22 @@ if(thread){
         const el=document.createElement('div'), t=document.createElement('time');
         el.className='msg'+(m.mine?' own':'');
         el.textContent=m.body;
-        t.dateTime=m.time;localTime(t);
+        t.dateTime=m.time;
+        const date=new Date(m.time);
+        t.textContent=date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        el.dataset.day=date.toLocaleDateString('ru-RU');
         el.append(t);return el;
+    }
+    function groupDays(){
+        log.querySelectorAll('.chatDay').forEach(n=>n.remove());
+        let previous='';
+        for(const m of [...log.children]){
+            if(m.dataset.day===previous) continue;
+            previous=m.dataset.day;
+            const label=document.createElement('div');label.className='chatDay';
+            label.textContent=previous===new Date().toLocaleDateString('ru-RU')?'Сегодня':previous;
+            m.before(label);
+        }
     }
     function failure(e,send=false){
         const messages={401:'Войдите заново.',419:'Сессия истекла. Обновите страницу.',403:'Нет доступа к переписке.',404:'Чат больше недоступен.',409:'Диалог закрыт.',422:'Введите от 1 до 2000 символов.',429:'Слишком часто. Подождите минуту.'};
@@ -79,9 +93,9 @@ if(thread){
                 frag.append(item(m));
             }
             if(initial||older)earlier.hidden=!data.more;
-            if(older){log.prepend(frag);box.scrollTop+=box.scrollHeight-height;}
+            if(older){log.prepend(frag);groupDays();box.scrollTop+=box.scrollHeight-height;}
             else{
-                log.append(frag);initialized=true;
+                log.append(frag);groupDays();initialized=true;
                 blank.textContent='Здесь пока нет сообщений. Напишите первым!';
                 blank.hidden=last>0;
                 if(initial||keep||data.messages.some(m=>m.mine))down();
@@ -102,15 +116,18 @@ if(thread){
         e.preventDefault();
         const body=field.value.trim();
         if(!body||sending||stopped)return;
-        sending=true;form.querySelector('button').disabled=true;
+        sending=true;form.querySelector('button[type=submit]').disabled=true;
         note.textContent='';
         try{
             await request(form.action,{body});
             if(field.value.trim()===body)field.value='';
             await sync();
         }catch(e){failure(e,true)}
-        finally{sending=false;form.querySelector('button').disabled=false;field.focus()}
+        finally{sending=false;form.querySelector('button[type=submit]').disabled=false;field.focus()}
     };
+    form.querySelectorAll('[data-chat-reply]').forEach(button=>button.onclick=()=>{
+        field.value=button.dataset.chatReply;field.focus();
+    });
     field.onkeydown=e=>{
         if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();form.requestSubmit()}
     };
@@ -120,5 +137,5 @@ if(thread){
 
 document.addEventListener('submit',event=>{
     if(event.target.matches('form[action$="/withdraw"]') &&
-        !window.confirm('Отозвать заявку? Переписка удалится у вас и у водителя.')) event.preventDefault();
+        !window.confirm('Отозвать заявку? История переписки сохранится.')) event.preventDefault();
 });

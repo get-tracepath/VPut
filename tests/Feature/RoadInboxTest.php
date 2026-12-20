@@ -33,6 +33,28 @@ class RoadInboxTest extends TestCase
         return [$driver, $passenger, $other, $url, Member::firstOrFail()->id];
     }
 
+    public function test_chat_tabs_search_and_private_preview(): void
+    {
+        [$driver, $passenger, $other, $url, $id] = $this->ride();
+        $chat = '/roadai/chats/'.$id;
+        $this->postJson($chat.'/messages', ['body' => 'Встречаемся у входа'])->assertCreated();
+        $this->get('/roadai/chats?q='.urlencode($driver->name))->assertOk()->assertSee('Встречаемся у входа')->assertSee('Поиск по диалогам');
+        $this->get('/roadai/chats?q=zzznomatch')->assertOk()->assertSee('Диалоги не найдены')->assertDontSee('Встречаемся у входа');
+        $this->get($chat)->assertOk()->assertSee('Быстрые ответы')->assertDontSee('Входящие (я водитель)');
+        $this->actingAs($other)->get('/roadai/chats?q='.urlencode($driver->name))->assertOk()->assertDontSee('Встречаемся у входа');
+        $this->actingAs($driver)->get('/roadai/people')->assertOk()->assertSee('Принять')->assertSee('Отклонить')->assertDontSee('Напишите сообщение…');
+        $this->actingAs($passenger)->get($url)->assertOk()->assertSee('Ориентировочное прибытие')->assertSee('Цена за место')->assertSee('Написать водителю');
+    }
+
+    public function test_popular_directions_show_available_trips(): void
+    {
+        [$driver, $passenger] = $this->ride();
+        Trip::firstOrFail()->update(['departure' => today()->toDateString()]);
+        $this->actingAs($passenger)->get('/')->assertOk()->assertSeeInOrder(['Популярные направления', 'Опубликованные поездки'])
+            ->assertSee('Сегодня: 1')->assertSee('325 км');
+        $this->actingAs($driver)->get('/')->assertOk()->assertDontSee('Сегодня: 1');
+    }
+
     public function test_bell_and_request_events(): void
     {
         [$driver,$passenger,$other,$url,$id] = $this->ride();

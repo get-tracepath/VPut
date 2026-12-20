@@ -1,5 +1,5 @@
 import { $, post } from "./app.js";
-import { renderPlace } from "./place-card.js";
+import { renderPlace } from "./place-card.js?v=ui4";
 const node = (tag, text) => {const e=document.createElement(tag); e.textContent=text; return e;};
 let inspection = 0;
 export function bindMapSearch(map) {
@@ -19,7 +19,7 @@ export function bindMapSearch(map) {
             root.replaceChildren();
             if(!items.length) root.textContent="Ничего не найдено.";
             for(const p of items) {
-                const b=node("button",p.name+(p.address?" · "+p.address:""));
+                const b=node("button","");b.append(node("strong",p.name),node("small",p.address||p.category||""));
                 b.type="button"; b.className="soft";
                 b.onclick=()=>{clearTimeout(timer);version++;button.disabled=false;root.hidden=true;map.select(p);};
                 root.append(b);

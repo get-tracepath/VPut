@@ -60,6 +60,8 @@ class InboxController
     {
         $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
 
-        return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side) + ['threads' => Conversation::sidebar()->withQueryString()]);
+        $dialogQuery = trim($r->validate(['q' => 'nullable|string|max:100'])['q'] ?? '');
+
+        return view('roadai.people', ['side' => $side, 'dialogQuery' => $dialogQuery, 'threads' => Conversation::sidebar($dialogQuery)->withQueryString()]);
     }
 }
