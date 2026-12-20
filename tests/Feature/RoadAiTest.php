@@ -221,6 +221,28 @@ class RoadAiTest extends TestCase
         $this->assertSame([], $decode(json_encode(['answer' => 'Маршрут', 'points' => $invalid]))['points']);
     }
 
+    public function test_assistant_resolves_named_destination_and_offers_draft_when_missing(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.ai_provider' => 'yandex', 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder', 'roadplaces.key' => null]);
+        $answer = fn ($destination) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(['answer' => 'Предлагаю поездку', 'destination' => $destination, 'points' => []])]]]]];
+        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($answer('Екатеринбург'))->push($answer('Неизвестный объект'))]);
+        $payload = ['prompt' => 'Куда поехать на выходные?', 'weather' => false, 'lat' => 57.15, 'lon' => 65.53];
+        $this->postJson('/roadai/ai', $payload)->assertOk()->assertJsonCount(2, 'points')->assertJsonPath('points.1.name', 'Екатеринбург');
+        $this->postJson('/roadai/ai', $payload)->assertOk()->assertJsonCount(0, 'points')->assertJsonPath('routeDraft.1.name', 'Неизвестный объект')->assertJsonPath('routeDraft.1.lat', '');
+        $this->get('/roadai/ai')->assertSee('уточнить точку');
+    }
+
+    public function test_assistant_daily_limit_blocks_external_requests(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.ai_provider' => 'yandex', 'roadai.ai_daily_limit' => 1, 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
+        Http::fake(['ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Ответ","points":[]}']]]]])]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk();
+        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('failure', 'daily_limit');
+        Http::assertSentCount(1);
+    }
+
     public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void
     {
         $this->actingAs(User::factory()->create());

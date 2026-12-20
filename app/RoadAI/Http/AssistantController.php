@@ -2,6 +2,7 @@
 
 namespace App\RoadAI\Http;
 
+use App\RoadAI\Services\AssistantDestination;
 use App\RoadAI\Services\AssistantProvider;
 use App\RoadAI\Services\CityPair;
 use App\RoadAI\Services\RouteEnds;
@@ -10,6 +11,7 @@ use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AssistantController
 {
@@ -30,7 +32,7 @@ class AssistantController
         return to_route('ra.ai');
     }
 
-    public function ask(Request $r, AssistantProvider $ai, TripWeather $weather)
+    public function ask(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination)
     {
         $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
         $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging']);
@@ -48,6 +50,22 @@ class AssistantController
         } else {
             $answer = $this->reply($ai, $ctx);
         }
+        if (! isset($answer['failure']) && empty($answer['points']) && ! empty($ctx['origin'])) {
+            $isTravel = $confirm || preg_match('/маршрут|поезд|поех|выходн|отдых|куда|отпуск|где побывать/ui', $prompt);
+            if ($isTravel) {
+                $name = $answer['destination'] ?? '';
+                if ($name !== '' && ! RouteEnds::same($name, $ctx['origin']['name'])) {
+                    $point = $destination->resolve($name, $ctx['origin']);
+                    if ($point && ! RouteEnds::repeated([$ctx['origin'], $point])) {
+                        $answer['points'] = [$ctx['origin'], $point];
+                    }
+                }
+                if (empty($answer['points'])) {
+                    $answer['routeDraft'] = [$ctx['origin'], ['name' => $name, 'lat' => '', 'lon' => '']];
+                }
+            }
+        }
+        unset($answer['destination']);
         if (isset($ctx['weather'])) {
             if (isset($answer['failure']) && array_key_exists('Красная Поляна', $ctx['weather'])) {
                 $sochi = $ctx['weather']['Сочи'];
@@ -67,7 +85,7 @@ class AssistantController
         if (isset($answer['failure'])) {
             return $answer;
         }
-        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points']];
+        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? []];
         $r->session()->put($this->key(), array_slice($history, -4));
 
         return $answer;
@@ -93,6 +111,11 @@ class AssistantController
         $reason = 'ИИ пока не подключён.';
         $provider = $ai->name();
         if ($ai->configured()) {
+            $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
+            $key = 'vput:ai:daily:'.auth()->id().':'.now()->toDateString();
+            if (! RateLimiter::attempt($key, $daily, fn () => true, 86400)) {
+                return $simple('Дневной лимит ИИ исчерпан. Продолжите завтра или откройте планировщик.') + ['failure' => 'daily_limit'];
+            }
             try {
                 return $ai->generate($ctx) + ['source' => $provider];
             } catch (\Throwable $e) {

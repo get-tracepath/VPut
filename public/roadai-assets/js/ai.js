@@ -35,6 +35,7 @@ $("#ask").onsubmit = async (e) => {
     $("#clearChat").disabled = true;
     const wait = say("Печатаю…");
     try {
+        await locationPending;
         const data = await post("ai", {
             prompt,
             weather: $("#useWeather").checked,
@@ -53,13 +54,15 @@ $("#ask").onsubmit = async (e) => {
             };
             wait.append(document.createElement("br"), retry);
         }
-        if (data.points?.length >= 2) {
+        if (data.points?.length >= 2 || data.routeDraft?.length >= 2) {
+            const route = data.points?.length >= 2 ? data.points : data.routeDraft;
+            const draft = data.points?.length < 2;
             const label = document.createElement("p");
-            label.textContent = data.points.map((p) => p.name).join(" → ");
+            label.textContent = route.map((p) => p.name || "Выберите место назначения").join(" → ");
             const btn = document.createElement("button");
-            btn.textContent = "+ Добавить маршрут";
+            btn.textContent = draft ? "+ Добавить маршрут (уточнить точку)" : "+ Добавить маршрут";
             btn.type = "button";
-            btn.onclick = () => addRoute(data.points);
+            btn.onclick = () => addRoute(route);
             wait.append(label, btn);
         }
     } catch (err) {
@@ -75,26 +78,40 @@ $("#ask").onsubmit = async (e) => {
 
 let locationPoint = {};
 let locationRevision = 0;
+let locationPending = Promise.resolve(), finishLocation = () => {};
 const locate = $("#locate"),
     skip = $("#skipLocation"),
     help = $("#locationHelp"),
     originState = $("#originState"),
-    cityText = originState.textContent;
+    cityText = originState.textContent,
+    consentKey = "vput.ai.geolocation." + locate.dataset.user;
+function consent(value) {
+    try {
+        if (value) localStorage.setItem(consentKey, value);
+        return localStorage.getItem(consentKey);
+    } catch { return null; }
+}
 function useCity() {
+    consent("city");
     locationRevision++;
+    finishLocation();
     locationPoint = {};
     originState.textContent = cityText;
-    help.textContent = "Используем город анкеты. Можно разрешить передачу приблизительных координат ИИ и погодному сервису."
+    help.textContent = "Используем город анкеты. Геолокацию можно включить позже.";
     locate.disabled = false;
     locate.textContent = "Разрешить геолокацию";
     skip.hidden = true;
 }
 skip.onclick = useCity;
-locate.onclick = () => {
-    if (locationPoint.lat != null) return useCity();
+function requestLocation() {
+    finishLocation();
     const current = ++locationRevision;
+    locationPending = new Promise(resolve => { finishLocation = resolve; });
+    const finish = finishLocation;
     const failed = () => {
+        finish();
         if (current !== locationRevision) return;
+        consent("city");
         locate.disabled = false;
         originState.textContent = "Геолокация недоступна · " + cityText;
         help.textContent = "Можете продолжить с городом анкеты или повторить запрос.";
@@ -104,18 +121,23 @@ locate.onclick = () => {
     skip.hidden = false;
     navigator.geolocation.getCurrentPosition(
         ({ coords }) => {
+            finish();
             if (current !== locationRevision) return;
+            consent("allow");
             locate.disabled = false;
             locationPoint = {
                 lat: +coords.latitude.toFixed(2),
                 lon: +coords.longitude.toFixed(2),
             };
             originState.textContent = "Старт · ваше местоположение";
-            help.textContent = "Используются приблизительные координаты. Разрешение можно отключить.";
-            locate.textContent = "Сбросить геопозицию";
+            help.textContent = "Геолокация включена. Координаты обновляются при входе на страницу.";
+            locate.textContent = "Отключить геолокацию";
             skip.hidden = true;
         },
         failed,
         { timeout: 8000, maximumAge: 300000 },
     );
-};
+}
+locate.onclick = () => locationPoint.lat != null ? useCity() : requestLocation();
+if (consent() === "allow") requestLocation();
+else if (consent() === "city") useCity();

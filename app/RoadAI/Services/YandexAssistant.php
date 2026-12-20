@@ -19,7 +19,7 @@ final class YandexAssistant
                 'modelUri' => 'gpt://'.$folder.'/'.$model,
                 'completionOptions' => ['stream' => false, 'temperature' => 0.3, 'maxTokens' => '1800'],
                 'messages' => [
-                    ['role' => 'system', 'text' => AssistantResponse::instruction().' Верни объект JSON с полями answer и points согласно схеме. Не повторяй массив в answer.'],
+                    ['role' => 'system', 'text' => AssistantResponse::instruction().' Верни объект JSON с полями answer, destination и points согласно схеме. Не повторяй массив в answer.'],
                     ['role' => 'user', 'text' => json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)],
                 ],
                 'jsonSchema' => ['schema' => AssistantResponse::schema()],
