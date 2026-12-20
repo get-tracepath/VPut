@@ -188,15 +188,16 @@ class TrustController
     public function moderate(Request $r)
     {
         $d = $r->validate(['id' => 'required|integer', 'kind' => 'required|in:license,report', 'decision' => 'required|in:approved,rejected,resolved']);
-        if ($d['kind'] === 'report') {
-            abort_unless($d['decision'] === 'resolved', 422);
-            abort_unless(DB::table('ra_reports')->where('id', $d['id'])->whereNull('resolved_at')->update(['resolved_at' => now()]), 409);
-        } else {
-            abort_if($d['id'] == auth()->id() || $d['decision'] === 'resolved', 403);
-            abort_unless(Identity::whereKey($d['id'])->where($d['kind'], 'pending')->update([$d['kind'] => $d['decision']]), 409);
-        }
-
-        \App\RoadAI\Services\StaffAudit::record('moderation', $d['kind'], $d['id'], ['decision' => $d['decision']]);
+        DB::transaction(function () use ($d) {
+            if ($d['kind'] === 'report') {
+                abort_unless($d['decision'] === 'resolved', 422);
+                abort_unless(DB::table('ra_reports')->where('id', $d['id'])->whereNull('resolved_at')->update(['resolved_at' => now()]), 409);
+            } else {
+                abort_if($d['id'] == auth()->id() || $d['decision'] === 'resolved', 403);
+                abort_unless(Identity::whereKey($d['id'])->where($d['kind'], 'pending')->update([$d['kind'] => $d['decision']]), 409);
+            }
+            \App\RoadAI\Services\StaffAudit::record('moderation', $d['kind'], $d['id'], ['decision' => $d['decision']]);
+        });
         logger()->notice('VPut staff moderation', ['actor' => auth()->id(), 'kind' => $d['kind'], 'target' => $d['id'], 'decision' => $d['decision']]);
 
         return to_route('ra.admin')->with('ok', 'Решение сохранено.');

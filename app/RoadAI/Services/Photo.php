@@ -48,7 +48,7 @@ final class Photo
             if (! imagepng($image, $temporary, 6) || ! rewind($temporary)) {
                 throw new \RuntimeException('Image encoding failed');
             }
-            $path = ($avatar ? 'road-avatars/' : 'road-cars/').Str::uuid().'.png';
+            $path = ($avatar ? 'road-avatars/' : 'road-cars/sanitized/').Str::uuid().'.png';
             if (! Storage::disk('local')->put($path, $temporary)) {
                 throw new \RuntimeException('Image storage failed');
             }

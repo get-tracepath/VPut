@@ -117,3 +117,28 @@ Artisan::command('vput:admin-totp {user_id} {--rotate}', function () {
     $this->warn('Не пересылайте секрет и не сохраняйте его в Git. Очистите историю вывода терминала.');
     return 0;
 })->purpose('Настроить второй фактор администратора');
+
+Artisan::command('vput:sanitize-car-photos {--apply : Перекодировать старые фотографии}', function () {
+    $pending = \App\RoadAI\Services\CarPhotoSanitizer::pending();
+    $this->info('Фотографии для проверки: '.$pending->count());
+    if (! $this->option('apply')) {
+        $this->comment('Предпросмотр. Ничего не изменено. Используйте --apply после резервного копирования.');
+        return 0;
+    }
+    if (! $this->confirm('Перекодировать старые фотографии и заменить оригиналы?')) {
+        return 1;
+    }
+    $done = $failed = 0;
+    $pending->chunkById(50, function ($cars) use (&$done, &$failed) {
+        foreach ($cars as $car) {
+            try {
+                \App\RoadAI\Services\CarPhotoSanitizer::sanitize($car) ? $done++ : $failed++;
+            } catch (\Throwable $e) {
+                $failed++;
+                logger()->warning('VPut car photo sanitation', ['car_id' => $car->id, 'type' => $e::class]);
+            }
+        }
+    });
+    $this->info("Перекодировано: $done. Пропущено или не удалось: $failed.");
+    return $failed ? 1 : 0;
+})->purpose('Удалить метаданные старых фотографий автомобилей');

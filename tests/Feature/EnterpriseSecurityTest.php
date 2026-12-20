@@ -54,6 +54,36 @@ class EnterpriseSecurityTest extends TestCase
         $this->assertDatabaseHas('ra_api_usage', ['service' => '2gis', 'requests' => 1]);
     }
 
+    public function test_trusted_proxy_configuration(): void
+    {
+        config(['trustedproxy.proxies' => ['10.0.0.2']]);
+        $middleware = new \Illuminate\Http\Middleware\TrustProxies;
+        foreach (['10.0.0.2' => true, '10.0.0.3' => false] as $remote => $trusted) {
+            $request = \Illuminate\Http\Request::create('/', 'GET', [], [], [], [
+                'REMOTE_ADDR' => $remote, 'HTTP_X_FORWARDED_FOR' => '203.0.113.1', 'HTTP_X_FORWARDED_PROTO' => 'https',
+            ]);
+            $middleware->handle($request, function ($r) use ($trusted, $remote) {
+                $this->assertSame($trusted, $r->isSecure());
+                $this->assertSame($trusted ? '203.0.113.1' : $remote, $r->ip());
+            });
+        }
+    }
+
+    public function test_old_car_photo_sanitizer_preview_and_apply(): void
+    {
+        $disk = \Illuminate\Support\Facades\Storage::fake('local');
+        $file = \Illuminate\Http\UploadedFile::fake()->image('old.jpg', 10, 10);
+        $old = $file->store('road-cars', 'local');
+        $car = \App\Models\Car::create(['user_id' => User::factory()->create()->id, 'model' => 'Rio', 'fuel' => 'АИ-95', 'consumption' => 7, 'image_path' => $old]);
+        $this->artisan('vput:sanitize-car-photos')->assertExitCode(0);
+        $this->assertSame($old, $car->fresh()->image_path);
+        $disk->assertExists($old);
+        $this->artisan('vput:sanitize-car-photos', ['--apply' => true])->expectsConfirmation('Перекодировать старые фотографии и заменить оригиналы?', 'yes')->assertExitCode(0);
+        $this->assertStringStartsWith('road-cars/sanitized/', $car->fresh()->image_path);
+        $disk->assertExists($car->fresh()->image_path);
+        $disk->assertMissing($old);
+    }
+
     public function test_account_closure_requires_password_and_removes_login_identity(): void
     {
         $user = User::factory()->create(['password' => 'sample-password']);
