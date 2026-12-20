@@ -5,7 +5,9 @@
 <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#087666">
 <meta name="description" content="VPut — планирование автопутешествий, расчёт бюджета и поиск попутчиков.">
-@if(!request()->routeIs('ra.home','ra.privacy'))<meta name="robots" content="noindex,nofollow">@endif
+@if(!request()->routeIs('ra.home','ra.privacy'))<meta name="robots" content="noindex,nofollow">@else
+<meta property="og:type" content="website"><meta property="og:title" content="@yield('title','VPut')"><meta property="og:description" content="Планирование автопутешествий, расчёт бюджета и поиск попутчиков."><meta property="og:url" content="{{ url()->current() }}">
+@endif
 <link rel="icon" href="{{ asset('favicon-vput.svg') }}" type="image/svg+xml">
 <link rel="manifest" href="{{ asset('vput.webmanifest') }}">
 <link rel="apple-touch-icon" href="{{ asset('vput-192.png') }}">

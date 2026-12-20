@@ -12,6 +12,16 @@ final class Budget
         return "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
     }
 
+    public static function estimateFromInput(array $input): array
+    {
+        $estimate = \Illuminate\Support\Arr::only($input, ['consumption', 'factor', 'days', 'rooms', 'nights']);
+        foreach (['price', 'night', 'food', 'toll', 'extra'] as $field) {
+            $estimate[$field] = (int) round($input[$field] * 100);
+        }
+
+        return $estimate;
+    }
+
     public static function calculate(array $e, int $meters, int $people): array
     {
         // Hundredths of l/100km and hundredths of the correction factor.
@@ -25,6 +35,6 @@ final class Budget
             $shares[$i]++;
         }
 
-        return compact('fuel', 'hotel', 'meals', 'total', 'shares', 'people') + ['litres' => $volume / 1e9];
+        return compact('fuel', 'hotel', 'meals', 'total', 'shares', 'people') + ['litres' => $volume / 1e9, 'toll' => $e['toll']];
     }
 }

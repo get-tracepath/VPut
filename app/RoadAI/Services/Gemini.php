@@ -12,7 +12,9 @@ final class Gemini
         $schema = AssistantResponse::schema();
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(config('roadai.model')).':generateContent';
         $instruction = AssistantResponse::instruction();
-        $res = Http::withHeaders(['x-goog-api-key' => config('roadai.key')])->timeout(max(5, min(50, (int) config('roadai.gemini_timeout', 25))))->connectTimeout(5)->post($url, [
+        $res = Http::withHeaders(['x-goog-api-key' => config('roadai.key')])->timeout(max(5, min(50, (int) config('roadai.gemini_timeout', 25))))->connectTimeout(5)->retry(2, 600, fn ($e) => $e instanceof RequestException
+            && in_array($e->response->status(), [500, 502, 503, 504], true)
+            && ApiQuota::reserve('ai', (int) config('roadai.ai_global_daily_limit', 100)))->post($url, [
             'systemInstruction' => ['parts' => [['text' => $instruction]]],
             'contents' => [['role' => 'user', 'parts' => [['text' => json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]]]],
             'generationConfig' => ['maxOutputTokens' => 1800, 'responseMimeType' => 'application/json', 'responseJsonSchema' => $schema],

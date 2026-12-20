@@ -1,6 +1,6 @@
 import { directory } from "./directory.js?v=gis3";
 import { inspectPlace, resetInspection } from "./map-catalog.js?v=3";
-import { calculateBudget, money } from "./planner-budget.js";
+import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=11";
@@ -36,31 +36,46 @@ const routeFields = () =>
 const same = () => sameEnds(points);
 
 const text = (id, value) => ($("#" + id).textContent = value);
-function calculate() {
-    const { litres, fuel, hotel, meals, toll, total } = calculateBudget(n);
-    text(
-        "gasLabel",
-        litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо",
-    );
+let quoteTimer, quoteSequence = 0, quoteSignature = "", quoteResult = null;
+function renderQuote(result) {
+    const { litres, fuel, hotel, meals, toll, total, shares } = result || {};
+    text("gasLabel", litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо");
     for (const [id, value] of Object.entries({
-        gas: fuel,
-        roads: toll,
-        hotel,
-        meals,
-        total,
-        share: Math.ceil(total / Math.max(1, n("crew"))),
+        gas: fuel, roads: toll, hotel, meals, total, share: shares?.[0],
     })) {
-        text(
-            id,
-            id === "roads" && !tollKnown(fields.toll.value) ? "Не учтены" :
-            (!n("km") ||
-                !n("consumption") ||
-                !n("price") ||
-                ((!n("crew") || !n("days")) && id !== "gas")) &&
-                ["total", "share", "gas"].includes(id)
-                ? "—"
-                : money(value),
-        );
+        text(id, id === "roads" && !tollKnown(fields.toll.value) ? "Не учтены" : Number.isFinite(value) ? money(value) : "—");
+    }
+    text("limit", !result ? "Заполните данные для расчёта" :
+        +config.limit && total > config.limit * 100 ? "Выше бюджета" :
+        tollKnown(fields.toll.value) ? "С учётом прочих трат" : "Тариф не включён");
+}
+function calculate() {
+    const payload = Object.fromEntries(["km","crew","consumption","factor","price","days","rooms","nights","night","food","toll","extra"].map(k => [k,n(k)]));
+    payload.key = key;
+    const signature = JSON.stringify(payload);
+    if (signature !== quoteSignature) {
+        quoteSignature = signature;
+        clearTimeout(quoteTimer);
+        const sequence = ++quoteSequence;
+        quoteResult = null;
+        renderQuote(null);
+        if (payload.km > 0 && payload.crew > 0 && payload.days > 0 && payload.price > 0 && payload.consumption > 0 && payload.rooms > 0) {
+            text("limit", "Расчёт бюджета…");
+            quoteTimer = setTimeout(async () => {
+                try {
+                    const result = await post("budget-quote", payload);
+                    if (sequence !== quoteSequence) return;
+                    quoteResult = result;
+                    renderQuote(result);
+                } catch {
+                    if (sequence !== quoteSequence) return;
+                    quoteSignature = "";
+                    text("limit", "Не удалось рассчитать бюджет. Проверьте данные.");
+                }
+            }, 300);
+        }
+    } else if (quoteResult) {
+        renderQuote(quoteResult);
     }
     text(
         "direction",
@@ -85,12 +100,6 @@ function calculate() {
     );
     text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
     text("totalLabel", tollKnown(fields.toll.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
-    text(
-        "limit",
-        +config.limit && total > config.limit * 100
-            ? "Выше бюджета"
-            : tollKnown(fields.toll.value) ? "С учётом прочих трат" : "Тариф не включён",
-    );
 }
 function invalidate(reset = true) {
     for (const id of ["altLegend", "trafficLegend", "paidLegend"])

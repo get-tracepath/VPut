@@ -48,6 +48,7 @@ class RoadAtlasTest extends TestCase
         Http::fake(['*' => Http::sequence()->pushStatus(503)->push(['candidates' => [['content' => ['parts' => [['text' => '{"answer":"Ответ","points":[]}']]]]]])]);
         $this->postJson('/roadai/ai', ['prompt' => 'Как собраться?'])->assertOk()->assertJsonPath('answer', 'Ответ');
         Http::assertSentCount(2);
+        $this->assertDatabaseHas('ra_api_usage', ['service' => 'ai', 'requests' => 2]);
     }
 
     public function test_quota_is_explicit_and_does_not_pollute_history(): void

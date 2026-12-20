@@ -19,6 +19,9 @@ final class SecurityHeaders
         if (! $headers->has('Content-Security-Policy')) {
             $headers->set('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
         }
+        if ($request->routeIs('staff.*', 'ra.admin', 'ra.home', 'ra.privacy', 'ra.login', 'ra.signup', 'ra.forgot', 'ra.reset', 'ra.account')) {
+            $headers->set('Content-Security-Policy', $headers->get('Content-Security-Policy')."; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; worker-src 'self'");
+        }
         // External map SDKs require an integration-tested allowlist before enforcement.
         $headers->set('Content-Security-Policy-Report-Only', "default-src 'self'; script-src 'self' https://api-maps.yandex.ru https://mapgl.2gis.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; worker-src 'self' blob:; frame-src 'none'");
         if (app()->isProduction() && $request->isSecure()) {

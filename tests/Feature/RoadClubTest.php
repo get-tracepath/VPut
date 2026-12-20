@@ -49,14 +49,16 @@ class RoadClubTest extends TestCase
         $this->actingAs($a)->get($url)->assertRedirect();
         $this->assertSame($a->email, Identity::mine()->verified_email);
         $this->post('/roadai/account/document', ['kind' => 'license'])->assertSessionHasErrors('phone');
-        Identity::mine()->update(['verified_at' => now(), 'birthday' => '1990-01-01', 'photo' => 'example.jpg']);
+        Identity::mine()->forceFill(['verified_at' => now(), 'birthday' => '1990-01-01', 'photo' => 'example.jpg'])->save();
         $this->post('/roadai/account/document', ['kind' => 'license'])->assertRedirect();
         $this->post('/roadai/account/document', ['kind' => 'passport'])->assertSessionHasErrors('kind');
         $payload = ['kind' => 'license', 'id' => $a->id, 'decision' => 'approved'];
         $this->post('/roadai/moderation', $payload)->assertForbidden();
         $this->actingAs($b)->get('/roadai/traveller/'.$a->id)->assertOk();
         Profile::whereKey($b->id)->update(['role' => 'admin']);
-        $this->withSession(['staff_id' => $b->id])->get('/roadai/admin')->assertOk()->assertSee('Оригинал сверен');
+        $secret = \App\RoadAI\Services\StaffTotp::enroll($b->id, false);
+        $version = \App\RoadAI\Services\StaffTotp::verify($b->id, \App\RoadAI\Services\StaffTotp::code($secret, intdiv(now()->timestamp, 30)));
+        $this->withSession(['staff_id' => $b->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])->get('/roadai/admin')->assertOk()->assertSee('Оригинал сверен');
         $this->post('/roadai/moderation', ['kind' => 'passport'] + $payload)->assertSessionHasErrors('kind');
         $this->post('/roadai/moderation', $payload)->assertRedirect();
         $this->assertSame('approved', Identity::find($a->id)->license);

@@ -38,6 +38,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::post('cars/{car}/style', [AccountController::class, 'style'])->name('carstyle');
         Route::post('path', [MapController::class, 'path'])->middleware('throttle:10,1,ra-path')->name('path');
         Route::post('places', [MapController::class, 'places'])->middleware('throttle:30,1,ra-places')->name('places');
+        Route::post('budget-quote', [TripController::class, 'quote'])->middleware('throttle:90,1,vput-budget')->name('budget.quote');
         Route::post('trips', [TripController::class, 'store'])->middleware('throttle:20,1')->name('store');
         Route::get('trips/{trip}', [TripController::class, 'show'])->name('show');
         Route::post('trips/{trip}/share', [TripController::class, 'share'])->middleware('throttle:10,1,ra-share')->name('share');

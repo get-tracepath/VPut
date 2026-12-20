@@ -42,6 +42,18 @@ class EnterpriseSecurityTest extends TestCase
         $this->assertDatabaseHas('ra_api_usage', ['service' => 'ai', 'requests' => 1, 'tokens' => 100]);
     }
 
+    public function test_2gis_cache_reuses_response_without_spending_another_request(): void
+    {
+        config(['roadplaces.key' => 'fake-gis', 'roadplaces.daily' => 1, 'roadplaces.cache_seconds' => 60]);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['meta' => ['code' => 200], 'result' => ['items' => []]])]);
+        $gis = app(\App\RoadAI\Services\TwoGis::class);
+        $point = ['action' => 'search', 'q' => 'АЗС', 'lat' => 57.15, 'lon' => 65.53];
+        $this->assertSame([], $gis->mapItems($point));
+        $this->assertSame([], $gis->mapItems($point));
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+        $this->assertDatabaseHas('ra_api_usage', ['service' => '2gis', 'requests' => 1]);
+    }
+
     public function test_account_closure_requires_password_and_removes_login_identity(): void
     {
         $user = User::factory()->create(['password' => 'sample-password']);

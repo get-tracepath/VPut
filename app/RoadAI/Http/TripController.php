@@ -23,6 +23,14 @@ class TripController
         return view('roadai.plan', ['cars' => Car::where('user_id', auth()->id())->get(), 'copy' => $copy]);
     }
 
+    public function quote(Request $r)
+    {
+        $input = $r->validate(TripRequest::budgetRules() + ['key' => 'nullable|uuid']);
+        $meters = empty($input['key']) ? (int) round($input['km'] * 1000) : (int) MapController::cached($input['key'])['meters'];
+
+        return \App\RoadAI\Services\Budget::calculate(\App\RoadAI\Services\Budget::estimateFromInput($input), $meters, (int) $input['crew']);
+    }
+
     public function store(TripRequest $r)
     {
         $d = $r->validated();
@@ -64,11 +72,7 @@ class TripController
             foreach ($d['points'] as $i => $point) {
                 $trip->points()->create($point + ['position' => $i]);
             }
-            $e = Arr::only($d, ['consumption', 'factor', 'days', 'rooms', 'nights']);
-            foreach (['price', 'night', 'food', 'toll', 'extra'] as $field) {
-                $e[$field] = (int) round($d[$field] * 100);
-            }
-            $trip->estimate()->create($e);
+            $trip->estimate()->create(\App\RoadAI\Services\Budget::estimateFromInput($d));
 
             return $trip;
         });

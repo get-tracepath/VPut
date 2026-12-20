@@ -90,10 +90,12 @@ class RoadNavigationTest extends TestCase
     {
         Storage::fake('local');
         [$a,$b] = User::factory()->count(2)->create();
-        $file = UploadedFile::fake()->createWithContent('car.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
+        $file = UploadedFile::fake()->image('car.png', 20, 20);
         $this->actingAs($a)->post('/roadai/cars', ['model' => 'Rio', 'fuel' => 'АИ-95', 'consumption' => 7, 'body_type' => 'van', 'image' => $file])->assertSessionHasNoErrors();
         $car = Car::firstOrFail();
         $this->assertSame('van', $car->body_type);
+        $this->assertStringEndsWith('.png', $car->image_path);
+        Storage::disk('local')->assertExists($car->image_path);
         $url = '/roadai/cars/'.$car->id;
         $this->get($url.'/image')->assertOk();
         $this->actingAs($b)->get($url.'/image')->assertNotFound();

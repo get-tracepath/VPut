@@ -116,6 +116,14 @@ class RoadAiTest extends TestCase
         $this->withSession(['staff_id' => $user->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])->get('/roadai/admin')->assertOk();
     }
 
+    public function test_quote_matches_saved_budget(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $payload = $this->data();
+        $quote = $this->postJson('/roadai/budget-quote', $payload)->assertOk()->json();
+        $this->postJson('/roadai/trips', $payload)->assertCreated()->assertJsonPath('budget.total', $quote['total'])->assertJsonPath('budget.shares', $quote['shares']);
+    }
+
     public function test_idempotent_trip_save(): void
     {
         $this->actingAs(User::factory()->create());
