@@ -30,6 +30,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::delete('cars/{car}', [AccountController::class, 'remove'])->name('remove');
         Route::get('ai', [AssistantController::class, 'index'])->name('ai');
         Route::post('ai', [AssistantController::class, 'ask'])->middleware('throttle:12,1,ra-ai');
+        Route::post('map-catalog', [DirectoryController::class, 'map'])->middleware('throttle:10,1,ra-map-catalog')->name('map-catalog');
         Route::post('directory', DirectoryController::class)->middleware('throttle:10,1,ra-directory')->name('directory');
         Route::post('nearby', [MapController::class, 'nearby'])->middleware('throttle:20,1,ra-nearby')->name('nearby');
         Route::get('cars/{car}/image', [AccountController::class, 'image'])->name('carimage');

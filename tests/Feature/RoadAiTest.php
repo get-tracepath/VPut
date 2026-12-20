@@ -30,6 +30,28 @@ class RoadAiTest extends TestCase
         ];
     }
 
+    public function test_map_catalog_resolves_clicked_building_and_search(): void
+    {
+        config(['roadplaces.key' => 'fake-gis-key', 'roadplaces.daily' => 100]);
+        Http::fake(['https://catalog.api.2gis.com/*' => Http::response([
+            'meta' => ['code' => 200],
+            'result' => ['items' => [[
+                'id' => '70030076195691401', 'type' => 'building', 'name' => 'Дом',
+                'full_address_name' => 'Тюмень, улица Ленина, 1', 'point' => ['lat' => 57.15, 'lon' => 65.53],
+            ]]],
+        ])]);
+        $this->actingAs(User::factory()->create());
+        $point = ['lat' => 57.15, 'lon' => 65.53];
+        $this->postJson('/roadai/map-catalog', $point + ['action' => 'inspect', 'id' => '70030076195691401'])
+            ->assertOk()->assertJsonPath('items.0.id', '70030076195691401')
+            ->assertJsonPath('items.0.address', 'Тюмень, улица Ленина, 1');
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/items/byid') && $request['id'] === '70030076195691401');
+        $this->postJson('/roadai/map-catalog', $point + ['action' => 'search', 'q' => 'Тюмень'])
+            ->assertOk()->assertJsonPath('items.0.lat', 57.15);
+        $this->postJson('/roadai/map-catalog', $point + ['action' => 'inspect', 'id' => 'bad'])
+            ->assertUnprocessable();
+    }
+
     public function test_budget_and_split(): void
     {
         $e = $this->data();

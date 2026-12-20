@@ -457,3 +457,17 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
     #planner .plannerMap .mapToolbar #borderNote { max-height:20dvh; font-size:12px; }
     .club .landingHero h1 { font-size:32px; }
 }
+
+#planner .gisSearch { pointer-events:auto; width:min(440px,100%); background:white; border-radius:14px; padding:6px; box-shadow:0 2px 12px #11182720; }
+#planner .gisSearch .row { gap:5px; flex-wrap:nowrap; }
+#planner .gisSearch input { min-width:0; flex:1; padding:9px; font-size:14px; }
+#planner .gisSearch button { flex-shrink:0; padding:9px 10px; font-size:13px; }
+#gisResults { max-height:min(28dvh,230px); overflow:auto; padding:6px; }
+#gisResults button { display:block; white-space:normal; width:100%; text-align:left; margin:4px 0; overflow-wrap:anywhere; }
+#planner .mapStatus { position:absolute; z-index:5; bottom:78px; left:12px; max-width:calc(100% - 24px); padding:8px 12px; border-radius:10px; background:white; box-shadow:0 2px 12px #11182720; font-size:13px; }
+#planner #map[data-mode="live"] { background:none; }
+#planner #map[data-mode="live"]:after { content:none !important; }
+#planner .gisMarker { background:#08765c; color:white; border:2px solid white; box-shadow:0 1px 5px #11182744; border-radius:50%; padding:0; min-width:32px; height:32px; font-size:14px; display:grid; place-items:center; cursor:pointer; }
+#mapObject { overflow-wrap:anywhere; display:grid; gap:8px; }
+#mapObject[hidden], #planner .gisSearch[hidden], #planner .mapStatus[hidden], #gisResults[hidden] { display:none; }
+#planner .mapcard:has(#gisSearch:not([hidden])) .mapAttribution { bottom:36px; }

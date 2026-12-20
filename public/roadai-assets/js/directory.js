@@ -15,7 +15,7 @@ function line(parent, label, value) {
     );
     parent.append(row);
 }
-function business(item) {
+export function business(item) {
     const el = node("details", "", "business");
     const summary = node("summary");
     summary.append(

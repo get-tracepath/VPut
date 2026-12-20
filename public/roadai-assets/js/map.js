@@ -1,4 +1,7 @@
 import { $ } from "./app.js";
+import { createMapGL } from "./mapgl.js?v=1";
+import { bindMapSearch } from "./map-catalog.js?v=1";
+let gis;
 let clickPoint,
     others = [],
     stretches = [],
@@ -12,10 +15,49 @@ const box = $("#map"),
     note = $("#mapNote");
 export function initMap(click) {
     clickPoint = click;
+    const status = $("#mapStatus");
+    if (box.dataset.gisKey) {
+        const script = document.createElement("script");
+        let failed = false;
+        const fallback = () => {
+            if (failed) return;
+            failed = true;
+            gis = null;
+            $("#gisSearch").hidden = true;
+            box.dataset.mode = "schematic";
+            render(false);
+            initYandex(click, "2ГИС недоступен. ");
+        };
+        script.src = "https://mapgl.2gis.com/api/js/v1";
+        const timeout = setTimeout(fallback, 12000);
+        script.onerror = () => { clearTimeout(timeout); fallback(); };
+        script.onload = () => {
+            clearTimeout(timeout);
+            if (failed) return;
+            try {
+                box.replaceChildren();
+                gis = createMapGL(box, box.dataset.gisKey, click, () => {
+                    box.dataset.mode = "live";
+                    status.hidden = true;
+                    note.textContent = "2ГИС · нажмите на здание или место";
+                    $("#gisSearch").hidden = false;
+                    bindMapSearch(gis);
+                    render(true);
+                }, fallback);
+                box.dataset.mode = "live";
+            } catch { fallback(); }
+        };
+        document.head.append(script);
+        return;
+    }
+    initYandex(click);
+}
+function initYandex(click, prefix = "") {
+    const status = $("#mapStatus");
+    status.hidden = false;
     const key = box.dataset.key;
     if (!key) {
-        note.textContent =
-            "Ключ Яндекса не задан. Показана схема без подложки.";
+        status.textContent = note.textContent = prefix + "Ключ карты не задан. Показана схема без подложки.";
         return;
     }
     const script = document.createElement("script");
@@ -24,7 +66,7 @@ export function initMap(click) {
         encodeURIComponent(key) +
         "&lang=ru_RU";
     script.onerror = () =>
-        (note.textContent = "Карта не загрузилась. Проверьте ключ и домен.");
+        (status.textContent = note.textContent = prefix + "Карта не загрузилась. Проверьте ключ и домен.");
     script.onload = () => {
         if (!window.ymaps) {
             script.onerror();
@@ -46,17 +88,21 @@ export function initMap(click) {
                             "trafficControl",
                         ],
                     },
-                    { yandexMapDisablePoiInteractivity: true },
+                    { yandexMapDisablePoiInteractivity: false },
                 );
                 map.events.add("click", (e) => {
                     if (e.get("target") !== map || !e.get("coords")) return;
                     click(e.get("coords"), map.getZoom());
                 });
+                box.dataset.mode = "live";
+                status.hidden = !prefix;
+                status.textContent = prefix + "Используется Яндекс Карта.";
                 render(true);
                 note.textContent =
                     "Яндекс Карты · выберите метку для просмотра места";
             } catch {
                 map = null;
+                box.dataset.mode = "schematic";
                 script.onerror();
                 render(false);
             }
@@ -89,12 +135,14 @@ export function pins(list, choose) {
     render(false);
 }
 export function focusPlace(p) {
-    map?.setCenter([p.lat, p.lon], 14);
+    if (gis) gis.center(p);
+    else map?.setCenter([p.lat, p.lon], 14);
 }
 function render(fit) {
     const coords = points
         .filter((p) => p.lat !== "" && p.lon !== "")
         .map((p) => [+p.lat, +p.lon]);
+    if (gis) { gis.render({coords, points, line, others, stretches, crossings, items, select, fit}); return; }
     if (!map) {
         const canvas = document.createElement("canvas");
         canvas.width = 1000;

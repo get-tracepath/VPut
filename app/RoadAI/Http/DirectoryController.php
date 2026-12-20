@@ -9,6 +9,27 @@ use Illuminate\Validation\ValidationException;
 
 class DirectoryController
 {
+    public function map(Request $request, TwoGis $gis)
+    {
+        $d = $request->validate([
+            'action' => 'required|in:inspect,search,suggest,building',
+            'lat' => 'required|numeric|between:-85,85',
+            'lon' => 'required|numeric|between:-180,180',
+            'id' => ['nullable', 'required_if:action,building', 'string', 'regex:/^[0-9]{1,24}$/D'],
+            'q' => 'nullable|required_if:action,search,suggest|string|min:2|max:140',
+        ]);
+
+        try {
+            return ['items' => $gis->mapItems($d)];
+        } catch (ValidationException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            logger()->warning('VPut map catalog', ['type' => $e::class]);
+
+            return response()->json(['message' => 'Справочник 2ГИС временно недоступен.'], 503);
+        }
+    }
+
     public function __invoke(Request $request, TwoGis $gis, Places $osm)
     {
         $d = $request->validate(['source' => 'required|in:osm,2gis', 'lat' => 'required|numeric|between:-85,85', 'lon' => 'required|numeric|between:-180,180', 'kind' => 'required|string|max:60', 'ref' => ['nullable', 'required_if:source,osm', 'string', 'regex:~^https://www\.openstreetmap\.org/(node|way|relation)/[0-9]{1,16}$~D']]);

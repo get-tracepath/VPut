@@ -12,6 +12,33 @@ class TwoGis
 
     public function find(float $lat, float $lon, string $kind): array
     {
+        $fields = 'items.point,items.rubrics,items.schedule,items.reviews,items.attribute_groups';
+        if (config('roadplaces.contacts')) {
+            $fields .= ',items.contact_groups';
+        }
+        $query = ['point' => round($lon, 6).','.round($lat, 6), 'radius' => 150, 'page_size' => 8, 'sort' => 'distance', 'type' => 'branch', 'fields' => $fields];
+        if (isset(self::CATEGORIES[$kind])) {
+            $query['q'] = self::CATEGORIES[$kind];
+        }
+        $data = $this->request('items', $query);
+        $list = [];
+        foreach (array_slice($data, 0, 8) as $item) {
+            $p = $item['point'] ?? null;
+            if (! isset($item['name']) || ! is_numeric($p['lat'] ?? null) || ! is_numeric($p['lon'] ?? null)) {
+                continue;
+            }
+            $distance = (int) round(111200 * hypot($lat - $p['lat'], ($lon - $p['lon']) * cos(deg2rad($lat))));
+            if ($distance > 150) {
+                continue;
+            }
+            $list[] = $this->card($item) + compact('distance');
+        }
+
+        return collect($list)->sortBy('distance')->values()->all();
+    }
+
+    private function request(string $endpoint, array $query): array
+    {
         $key = config('roadplaces.key');
         if (! filled($key)) {
             throw ValidationException::withMessages(['directory' => 'Справочник 2ГИС не подключён.']);
@@ -20,15 +47,7 @@ class TwoGis
         if ($limit < 1 || ! RateLimiter::attempt('ra:gis:'.now()->format('Ymd'), $limit, fn () => true, 86400)) {
             throw ValidationException::withMessages(['directory' => 'Дневной лимит справочника RoadAI исчерпан.']);
         }
-        $fields = 'items.point,items.rubrics,items.schedule,items.reviews,items.attribute_groups';
-        if (config('roadplaces.contacts')) {
-            $fields .= ',items.contact_groups';
-        }
-        $query = ['key' => $key, 'point' => round($lon, 6).','.round($lat, 6), 'radius' => 150, 'page_size' => 8, 'sort' => 'distance', 'type' => 'branch', 'fields' => $fields];
-        if (isset(self::CATEGORIES[$kind])) {
-            $query['q'] = self::CATEGORIES[$kind];
-        }
-        $response = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting()->get('https://catalog.api.2gis.com/3.0/items', $query);
+        $response = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting()->get('https://catalog.api.2gis.com/3.0/'.$endpoint, $query + ['key' => $key]);
         $data = $response->json();
         $code = $response->successful() ? (int) ($data['meta']['code'] ?? 0) : $response->status();
         if ($code === 404 && isset($data['meta'])) {
@@ -42,20 +61,54 @@ class TwoGis
                 default => 'Справочник временно недоступен. Попробуйте позже.'
             }]);
         }
-        $list = [];
-        foreach (array_slice($data['result']['items'], 0, 8) as $item) {
-            $p = $item['point'] ?? null;
+        return $data['result']['items'];
+    }
+
+    public function mapItems(array $d): array
+    {
+        $fields = 'items.point,items.full_address_name,items.rubrics';
+        $point = round($d['lon'], 6).','.round($d['lat'], 6);
+        $query = ['fields' => $fields, 'page_size' => 10];
+        if ($d['action'] === 'building') {
+            $query += ['building_id' => $d['id'], 'type' => 'branch', 'search_type' => 'indoor'];
+            $query['fields'] .= ',items.schedule,items.reviews';
+            if (config('roadplaces.contacts')) {
+                $query['fields'] .= ',items.contact_groups';
+            }
+            $items = $this->request('items', $query);
+        } elseif ($d['action'] === 'suggest') {
+            $items = $this->request('suggests', ['q' => $d['q'], 'location' => $point, 'suggest_type' => 'object', 'fields' => 'items.point,items.full_address_name', 'page_size' => 6]);
+        } elseif ($d['action'] === 'search') {
+            $items = $this->request('items', $query + ['q' => $d['q'], 'location' => $point]);
+        } else {
+            $detailFields = $fields.',items.schedule,items.reviews';
+            if (config('roadplaces.contacts')) {
+                $detailFields .= ',items.contact_groups';
+            }
+            $items = isset($d['id']) ? $this->request('items/byid', ['id' => $d['id'], 'fields' => $detailFields]) : [];
+            if (! $items) {
+                $items = $this->request('items/geocode', $query + ['lon' => $d['lon'], 'lat' => $d['lat'], 'radius' => 40]);
+            }
+        }
+
+        $result = [];
+        foreach (array_slice($items, 0, 10) as $item) {
+            $p = $item['point'] ?? [];
             if (! isset($item['name']) || ! is_numeric($p['lat'] ?? null) || ! is_numeric($p['lon'] ?? null)) {
                 continue;
             }
-            $distance = (int) round(111200 * hypot($lat - $p['lat'], ($lon - $p['lon']) * cos(deg2rad($lat))));
-            if ($distance > 150) {
-                continue;
-            }
-            $list[] = $this->card($item) + compact('distance');
+            $id = explode('_', (string) ($item['id'] ?? ''), 2)[0];
+            $result[] = array_merge($this->card($item), [
+                'id' => preg_match('/^[0-9]{1,24}$/D', $id) ? $id : null,
+                'type' => $item['type'] ?? '',
+                'address' => $item['full_address_name'] ?? $item['address_name'] ?? null,
+                'lat' => (float) $p['lat'],
+                'lon' => (float) $p['lon'],
+                'distance' => (int) round(111200 * hypot($d['lat'] - $p['lat'], ($d['lon'] - $p['lon']) * cos(deg2rad($d['lat'])))),
+            ]);
         }
 
-        return collect($list)->sortBy('distance')->values()->all();
+        return $result;
     }
 
     private function card(array $item): array

@@ -1,4 +1,5 @@
-import { directory } from "./directory.js";
+import { directory } from "./directory.js?v=gis1";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=1";
 import { calculateBudget, money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -7,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=9";
+import { initMap, draw, pins, focusPlace } from "./map.js?v=gis1";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -737,7 +738,7 @@ function reserve(p) {
     reflect();
     return true;
 }
-function showStop(p, custom = false) {
+function showStop(p, custom = false, meta = null) {
     if (applying) return;
     if (selected >= 0) mode();
     const id = identity(p),
@@ -747,6 +748,7 @@ function showStop(p, custom = false) {
     text("stopKind", p.kind);
     text("stopTitle", p.name);
     clearNearby();
+    resetInspection();
     directory(p, custom);
     text(
         "stopInfo",
@@ -761,14 +763,14 @@ function showStop(p, custom = false) {
     );
     $("#features").replaceChildren();
     if (!custom) details(p);
-    else
+    else if (!meta)
         nearby(p, (item) => {
             card.close();
             item.progress = p.progress;
             showStop(item);
         });
     $("#customLabel").style.display = custom && !saved ? "block" : "none";
-    $("#customName").value = "";
+    $("#customName").value = meta?.name || "";
     const err = $("#stopError");
     err.textContent = existing
         ? "Эта точка уже в маршруте."
@@ -792,7 +794,7 @@ function showStop(p, custom = false) {
             "Чтобы добавить остановку, сначала постройте маршрут.";
     function include() {
         if (custom && !saved)
-            p.name = $("#customName").value.trim() || "Остановка на карте";
+            p.name = $("#customName").value.trim() || p.name || "Остановка на карте";
         if (!reserve(p)) {
             err.textContent = "Не удалось добавить остановку.";
             return false;
@@ -810,7 +812,17 @@ function showStop(p, custom = false) {
     now.onclick = () => {
         if (include()) $("#applyStops").click();
     };
-    card.showModal();
+    function endpoint(i) {
+        if (basket.size && !confirm("Смена точки сбросит выбор остановок. Продолжить?")) return;
+        points[i] = {name: ($("#customName").value.trim() || p.name).slice(0,140), lat:p.lat, lon:p.lon};
+        card.close();
+        mode();
+        invalidate();
+    }
+    $("#stopFrom").onclick = () => endpoint(0);
+    $("#stopTo").onclick = () => endpoint(points.length-1);
+    if (!card.open) card.showModal();
+    if (meta) inspectPlace(p, meta);
 }
 $("#stopClose").onclick = () => card.close();
 card.addEventListener("click", (e) => {
@@ -825,7 +837,7 @@ card.addEventListener("click", (e) => {
             card.close();
     }
 });
-function fromMap([lat, lon], zoom) {
+function fromMap([lat, lon], zoom, meta = null) {
     if (
         !Number.isFinite(lat) ||
         !Number.isFinite(lon) ||
@@ -841,7 +853,7 @@ function fromMap([lat, lon], zoom) {
         )
             return;
         points[i] = {
-            name: "Точка " + (i + 1),
+            name: (meta?.item?.name || meta?.name || "Точка " + (i + 1)).slice(0,140),
             lat: +lat.toFixed(6),
             lon: +lon.toFixed(6),
         };
@@ -860,14 +872,14 @@ function fromMap([lat, lon], zoom) {
             distance = d;
         }
     }
-    if (match) return showStop(match);
+    if (match && !meta?.id && !meta?.item) return showStop(match);
     const p = {
-        name: "Остановка на карте",
+        name: meta?.item?.name || meta?.name || "Остановка на карте",
         kind: "Выбранное место",
         lat: +lat.toFixed(6),
         lon: +lon.toFixed(6),
     };
-    const idx = nearest(p);
+    const idx = line.length ? nearest(p) : -1;
     let total = 0,
         km = 0;
     for (let i = 1; i < line.length; i++) {
@@ -877,7 +889,7 @@ function fromMap([lat, lon], zoom) {
         if (i === idx) km = total;
     }
     p.progress = Math.round((km / Math.max(1e-8, total)) * n("km"));
-    showStop(basket.get(identity(p)) || p, true);
+    showStop(basket.get(identity(p)) || p, true, meta);
 }
 
 const vehicle = new URLSearchParams(location.search).get("vehicle");
