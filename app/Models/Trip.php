@@ -10,7 +10,7 @@ class Trip extends Model
 {
     protected $table = 'ra_trips';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
 
     protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime'];
 

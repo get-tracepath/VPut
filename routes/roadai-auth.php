@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::controller(IdentityController::class)->group(function () {
     Route::get('login', 'login')->name('login');
     Route::get('register', 'login')->name('signup');
-    Route::post('login', 'authenticate')->middleware('throttle:6,1,ra-login')->name('authenticate');
+    Route::post('login', 'authenticate')->middleware('throttle:vput-login')->name('authenticate');
     Route::post('register', 'register')->middleware('throttle:4,1,ra-signup')->name('register');
     Route::post('logout', 'logout')->name('logout');
     Route::get('forgot-password', 'forgot')->name('forgot');

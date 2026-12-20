@@ -69,6 +69,9 @@ class RoadNetwork
     {
         $coords = implode(':', array_map(fn ($p) => round($p['lat'], 6).','.round($p['lon'], 6), $points));
         $url = "https://api.tomtom.com/routing/1/calculateRoute/$coords/json?sectionType=traffic&sectionType=toll&sectionType=tollVignette&traffic=true&routeType=fastest&travelMode=car&maxAlternatives=2".($avoid ? '&avoid=tollRoads' : '').'&key='.rawurlencode(config('navigation.tomtom'));
+        if (! ApiQuota::reserve('tomtom', (int) config('navigation.tomtom_daily_limit', 200))) {
+            throw new \DomainException('Дневной лимит TomTom исчерпан.');
+        }
         $rows = Http::connectTimeout(3)->timeout(8)->get($url)->throw()->json('routes');
         $list = [];
         foreach (array_slice($rows ?? [], 0, 3) as $row) {

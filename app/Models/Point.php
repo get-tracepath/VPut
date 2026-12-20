@@ -8,7 +8,7 @@ class Point extends Model
 {
     protected $table = 'ra_points';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['trip_id', 'position', 'name', 'lat', 'lon'];
 
     public $timestamps = false;
 }

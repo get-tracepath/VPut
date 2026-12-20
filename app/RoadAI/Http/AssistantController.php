@@ -116,6 +116,9 @@ class AssistantController
             if (! RateLimiter::attempt($key, $daily, fn () => true, 86400)) {
                 return $simple('Дневной лимит ИИ исчерпан. Продолжите завтра или откройте планировщик.') + ['failure' => 'daily_limit'];
             }
+            if (! \App\RoadAI\Services\ApiQuota::reserve('ai', (int) config('roadai.ai_global_daily_limit', 100))) {
+                return $simple('Общий дневной лимит ИИ исчерпан. Продолжите завтра.') + ['failure' => 'global_limit'];
+            }
             try {
                 return $ai->generate($ctx) + ['source' => $provider];
             } catch (\Throwable $e) {

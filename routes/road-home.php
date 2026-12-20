@@ -4,6 +4,8 @@ use App\RoadAI\Http\HomeController;
 use App\RoadAI\Http\Privacy;
 use Illuminate\Support\Facades\Route;
 
+Route::view('/privacy', 'roadai.privacy-policy')->middleware(Privacy::class)->name('ra.privacy');
+
 Route::get('/', HomeController::class)->middleware(Privacy::class)->name('ra.home');
 
 

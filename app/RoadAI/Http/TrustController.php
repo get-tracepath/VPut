@@ -75,7 +75,7 @@ class TrustController
     public function confirm(Request $r, int $id, string $hash)
     {
         abort_unless($r->user()->id == $id && hash_equals(hash('sha256', $r->user()->email), $hash), 403);
-        Identity::mine()->update(['verified_email' => $r->user()->email]);
+        Identity::mine()->forceFill(['verified_email' => $r->user()->email])->save();
 
         return $this->account('Почта подтверждена.');
     }
@@ -196,6 +196,7 @@ class TrustController
             abort_unless(Identity::whereKey($d['id'])->where($d['kind'], 'pending')->update([$d['kind'] => $d['decision']]), 409);
         }
 
+        \App\RoadAI\Services\StaffAudit::record('moderation', $d['kind'], $d['id'], ['decision' => $d['decision']]);
         logger()->notice('VPut staff moderation', ['actor' => auth()->id(), 'kind' => $d['kind'], 'target' => $d['id'], 'decision' => $d['decision']]);
 
         return to_route('ra.admin')->with('ok', 'Решение сохранено.');

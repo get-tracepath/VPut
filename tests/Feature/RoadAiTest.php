@@ -110,7 +110,21 @@ class RoadAiTest extends TestCase
         $this->post('/roadai/profile', ['role' => 'admin', 'city' => 'Пермь', 'budget' => 8000, 'lodging' => 'Отель', 'pace' => 'Активный'])->assertSessionHasNoErrors();
         $this->get('/roadai/admin')->assertForbidden();
         Profile::whereKey($user->id)->update(['role' => 'admin']);
-        $this->withSession(['staff_id' => $user->id])->get('/roadai/admin')->assertOk();
+        $secret = \App\RoadAI\Services\StaffTotp::enroll($user->id, false);
+        $version = \App\RoadAI\Services\StaffTotp::verify($user->id, \App\RoadAI\Services\StaffTotp::code($secret, intdiv(now()->timestamp, 30)));
+        $this->assertNotNull($version);
+        $this->withSession(['staff_id' => $user->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])->get('/roadai/admin')->assertOk();
+    }
+
+    public function test_idempotent_trip_save(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $payload = $this->data() + ['request_id' => (string) \Illuminate\Support\Str::uuid()];
+        $url = $this->postJson('/roadai/trips', $payload)->assertCreated()->json('url');
+        $this->postJson('/roadai/trips', $payload)->assertCreated()->assertJsonPath('url', $url);
+        $this->assertDatabaseCount('ra_trips', 1);
+        $payload['km']++;
+        $this->postJson('/roadai/trips', $payload)->assertStatus(409);
     }
 
     public function test_trip_lifecycle(): void
@@ -309,6 +323,11 @@ class RoadAiTest extends TestCase
         $this->post($url.'/decide', ['member' => Member::firstOrFail()->id, 'status' => 'accepted'])->assertRedirect();
         $this->actingAs($other)->get('/roadai/drivers')->assertDontSee('Подать заявку');
         $this->actingAs($passenger)->get('/roadai/account')->assertSee('Вы в поездке');
+        $member = Member::firstOrFail();
+        $this->post($url.'/withdraw')->assertRedirect();
+        $this->assertNotNull($member->fresh()->withdrawn_at);
+        $this->assertSame('declined', $member->fresh()->status);
+        $this->assertCount(0, $trip->fresh()->accepted());
     }
 
     public function test_chat_and_permissions(): void
@@ -331,7 +350,10 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/trips', $this->data())->assertCreated();
         Profile::whereKey($other->id)->update(['role' => 'admin']);
         $this->actingAs($other)->get('/roadai/trips/'.Trip::firstOrFail()->id)->assertForbidden();
-        $this->withSession(['staff_id' => $other->id])->postJson('/roadai/admin/'.$user->id, ['role' => 'admin'])->assertUnprocessable();
+        $secret = \App\RoadAI\Services\StaffTotp::enroll($other->id, false);
+        $version = \App\RoadAI\Services\StaffTotp::verify($other->id, \App\RoadAI\Services\StaffTotp::code($secret, intdiv(now()->timestamp, 30)));
+        $this->assertNotNull($version);
+        $this->withSession(['staff_id' => $other->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])->postJson('/roadai/admin/'.$user->id, ['role' => 'admin'])->assertUnprocessable();
     }
 
     public function test_club_lifecycle()
@@ -342,7 +364,7 @@ class RoadAiTest extends TestCase
         $url = '/roadai/trips/'.$t->id;
         $this->postJson($url.'/publish', ['seats' => 2])->assertUnprocessable();
         foreach ([$a, $b] as $u) {
-            Identity::create(['user_id' => $u->id, 'verified_at' => now()]);
+            Identity::create(['user_id' => $u->id])->forceFill(['verified_at' => now()])->save();
         }
         $this->post($url.'/publish', ['seats' => 2])->assertRedirect();
         $this->actingAs($b)->get('/')->assertOk()->assertSee('Можно с животными')->assertSee('11:23')->assertSee('У вокзала');

@@ -83,7 +83,8 @@ Artisan::command('vput:admin {user_id : ID пользователя в табл�
         if ($profile->suspended_at) {
             return false;
         }
-        $profile->update(['role' => 'admin']);
+        $profile->forceFill(['role' => 'admin'])->save();
+        \App\RoadAI\Services\StaffAudit::record('role_changed', 'user', $id, ['role' => 'admin']);
 
         return true;
     });
@@ -96,3 +97,23 @@ Artisan::command('vput:admin {user_id : ID пользователя в табл�
 
     return 0;
 })->purpose('Назначить администратора через доверенную консоль');
+
+Artisan::command('vput:admin-totp {user_id} {--rotate}', function () {
+    $id = filter_var($this->argument('user_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (! $id || ! \App\Models\Profile::whereKey($id)->where('role', 'admin')->whereNull('suspended_at')->exists()) {
+        $this->error('Активный администратор не найден.');
+        return 1;
+    }
+    if (! $this->confirm('Выпустить секрет TOTP? При ротации старый код перестанет работать.')) {
+        return 1;
+    }
+    $secret = \App\RoadAI\Services\StaffTotp::enroll($id, (bool) $this->option('rotate'));
+    if (! $secret) {
+        $this->error('TOTP уже настроен. Для замены используйте --rotate.');
+        return 1;
+    }
+    $this->line('Добавьте вручную в приложение-аутентификатор (TOTP, SHA1, 6 цифр, 30 секунд):');
+    $this->line($secret);
+    $this->warn('Не пересылайте секрет и не сохраняйте его в Git. Очистите историю вывода терминала.');
+    return 0;
+})->purpose('Настроить второй фактор администратора');

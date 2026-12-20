@@ -10,7 +10,7 @@ class InboxItem extends Model
 {
     protected $table = 'ra_inbox';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['trip_id', 'user_id', 'sender_id', 'member_id', 'kind', 'body', 'read_at'];
 
     protected $hidden = ['body'];
 

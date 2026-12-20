@@ -76,9 +76,7 @@ class RidesController
                 }
             });
         }
-        // Highest individual share in kopecks, including the prospective passenger.
-        $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
-        $price = "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
+        $price = \App\RoadAI\Services\Budget::prospectiveShareSql();
         if (! empty($filters['max_price'])) {
             $query->whereRaw("$price <= ?", [auth()->id(), $filters['max_price'] * 100]);
         }
@@ -96,9 +94,11 @@ class RidesController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless($t->status === 'open' && $t->departure >= today()->toDateString(), 409);
-            abort_unless($t->members()->where('user_id', auth()->id())->where('status', 'pending')->delete(), 403);
-            TripEvents::emit($t, 'withdrawn', $t->user_id);
+            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->completed_at && ! $t->cancelled_at && $t->departure >= today()->toDateString(), 409);
+            $member = $t->members()->where('user_id', auth()->id())->whereIn('status', ['pending', 'accepted'])->lockForUpdate()->first();
+            abort_unless($member, 403);
+            $member->update(['status' => 'declined', 'withdrawn_at' => now()]);
+            TripEvents::emit($t, 'withdrawn', $t->user_id, $member);
         });
 
         return to_route('ra.drivers')->with('ok', 'Заявка отозвана.');

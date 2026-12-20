@@ -646,6 +646,7 @@ $("#cars").onchange = () => {
         calculate();
     }
 };
+let lastSavePayload = '', lastSaveId = null;
 form.onsubmit = async (e) => {
     e.preventDefault();
     if (!validPoints()) return;
@@ -668,13 +669,19 @@ form.onsubmit = async (e) => {
     if (!publish) delete input.publish_seats;
     $("#save").disabled = $("#publishTrip").disabled = true;
     try {
-        const result = await post("trips", {
+        const payload = {
             ...input,
             ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
             points,
             key,
             toll_known: tollKnown(fields.toll.value),
-        });
+        };
+        const signature = JSON.stringify(payload);
+        if (signature !== lastSavePayload) {
+            lastSavePayload = signature;
+            lastSaveId = crypto.randomUUID();
+        }
+        const result = await post("trips", {...payload, request_id: lastSaveId});
         location.href = result.url;
     } catch (err) {
         text("error", err.message);

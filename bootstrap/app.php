@@ -11,8 +11,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Explicit proxy addresses only; never trust forwarded headers from arbitrary clients.
+        $proxies = array_filter(array_map('trim', explode(',', (string) env('APP_TRUSTED_PROXIES', ''))));
+        if ($proxies && ! in_array('*', $proxies, true)) {
+            $middleware->trustProxies(at: $proxies);
+        }
+        $middleware->append(\App\RoadAI\Http\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['otp', 'current_password', 'password', 'password_confirmation']);
     })->create();

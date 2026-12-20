@@ -32,3 +32,11 @@
 <div class="two"><label>Имя<input name="contact_name" value="{{ $identity->contact['name']??'' }}" maxlength="60"></label>
 <label>Телефон<input type="tel" name="contact_number" placeholder="+7…" value="{{ $identity->contact['phone']??'' }}"></label></div>
 <button>Сохранить настройки</button></form></section>
+
+<section class="card stack"><h2>Удаление аккаунта</h2>
+<p>Данные входа и профиля будут обезличены. История общих поездок и переписка могут сохраниться. Действие необратимо. <a href="{{ route('ra.privacy') }}">Подробнее о конфиденциальности</a>.</p>
+<details><summary>Закрыть аккаунт</summary>
+<form method="post" action="{{ route('ra.account.delete') }}" class="stack">@csrf @method('DELETE')
+<label>Текущий пароль<input type="password" name="current_password" required autocomplete="current-password"></label>
+<label class="tick"><input type="checkbox" name="confirm_delete" value="1" required> Подтверждаю закрытие аккаунта</label>
+<button class="soft">Закрыть аккаунт</button></form></details></section>

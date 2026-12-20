@@ -3,7 +3,7 @@
 namespace App\RoadAI\Services;
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 class TwoGis
@@ -44,8 +44,14 @@ class TwoGis
         if (! filled($key)) {
             throw ValidationException::withMessages(['directory' => 'Справочник 2ГИС не подключён.']);
         }
-        $limit = config('roadplaces.daily');
-        if ($limit < 1 || ! RateLimiter::attempt('ra:gis:'.now()->format('Ymd'), $limit, fn () => true, 86400)) {
+        ksort($query);
+        $ttl = max(0, min(300, (int) config('roadplaces.cache_seconds', 0)));
+        $cacheKey = 'vput:gis:'.hash('sha256', $key.'|'.$endpoint.'|'.json_encode($query, JSON_THROW_ON_ERROR));
+        if ($ttl && ($cached = Cache::get($cacheKey)) !== null) {
+            return $cached;
+        }
+        $limit = (int) config('roadplaces.daily');
+        if (! ApiQuota::reserve('2gis', $limit)) {
             throw ValidationException::withMessages(['directory' => 'Дневной лимит справочника RoadAI исчерпан.']);
         }
         $response = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting()->get('https://catalog.api.2gis.com/3.0/'.$endpoint, $query + ['key' => $key]);
@@ -68,6 +74,9 @@ class TwoGis
                 429 => 'Лимит запросов 2ГИС исчерпан.',
                 default => 'Справочник временно недоступен. Попробуйте позже.'
             }]);
+        }
+        if ($ttl) {
+            Cache::put($cacheKey, $data['result']['items'], $ttl);
         }
         return $data['result']['items'];
     }

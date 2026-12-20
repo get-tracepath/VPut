@@ -69,4 +69,13 @@
 <a href="{{ route('ra.show',$review->trip_id) }}">№ {{ $review->trip_id }}</a><span>{{ $review->rating }} ★ · {{ $review->comment }}</span><button class="soft">Удалить</button></form>
 @empty<p>Отзывов пока нет</p>@endforelse
 @include('roadai.parts.pages',['list'=>$reviews->fragment('reviews')])</section></div></div></div>
+<section class="card stack" id="api-usage"><h2>Расход API</h2><p>Учтённые серверные попытки и токены, сообщённые ИИ. Суммы в рублях проверяйте у поставщиков.</p>
+<div class="tableWrap"><table><thead><tr><th>Дата</th><th>Сервис</th><th>Попытки</th><th>Токены</th></tr></thead><tbody>
+@forelse($usage as $row)<tr><td>{{ $row->day }}</td><td>{{ $row->service }}</td><td>{{ $row->requests }}</td><td>{{ $row->tokens }}</td></tr>@empty<tr><td colspan="4">Нет записей.</td></tr>@endforelse
+</tbody></table></div></section>
+<section class="card stack" id="audit"><h2>Журнал действий администраторов</h2>
+<div class="tableWrap"><table><thead><tr><th>Время</th><th>Администратор</th><th>Действие</th><th>Объект</th><th>Детали</th></tr></thead><tbody>
+@forelse($audit as $event)<tr><td>{{ $event->created_at }}</td><td>{{ $event->actor_id ?? 'Консоль' }}</td><td>{{ $event->action }}</td><td>{{ $event->target_type }} №{{ $event->target_id }}</td><td>{{ $event->context }}</td></tr>
+@empty<tr><td colspan="5">Нет записей.</td></tr>@endforelse
+</tbody></table></div>{{ $audit->links() }}</section>
 @endsection

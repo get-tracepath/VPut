@@ -48,7 +48,7 @@ final class TripPolicy
 
     private function staff(User $user): bool
     {
-        return session('staff_id') === $user->id
+        return \App\RoadAI\Services\StaffTotp::authorized((int) $user->id)
             && Profile::whereKey($user->id)->where('role', 'admin')->whereNull('suspended_at')->exists();
     }
 }

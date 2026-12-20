@@ -67,8 +67,13 @@ class CommunityController
             abort_if($t->ambiguous(), 409);
             abort_if($t->accepted()->count() >= $t->seats, 409);
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
-            if ($m->wasRecentlyCreated) {
+            if ($m->withdrawn_at) {
+                $m->update(['status' => 'pending', 'withdrawn_at' => null, 'passenger_note' => $d['passenger_note'] ?? null]);
                 TripEvents::emit($t, 'request', $t->user_id, $m);
+            } elseif ($m->wasRecentlyCreated) {
+                TripEvents::emit($t, 'request', $t->user_id, $m);
+            } elseif ($m->status === 'declined') {
+                throw ValidationException::withMessages(['trip' => 'Водитель отклонил заявку.']);
             }
         });
     }

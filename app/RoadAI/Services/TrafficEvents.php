@@ -17,6 +17,9 @@ class TrafficEvents
         $box = implode(',', array_map(fn ($v) => round($v, 3), $bounds));
 
         return Cache::remember('vput:traffic-events:'.hash('sha256', $box), 60, function () use ($key, $box) {
+            if (! ApiQuota::reserve('tomtom', (int) config('navigation.tomtom_daily_limit', 200))) {
+                throw new \DomainException('Дневной лимит дорожных событий исчерпан.');
+            }
             $data = Http::acceptJson()->connectTimeout(3)->timeout(7)->withoutRedirecting()
                 ->get('https://api.tomtom.com/traffic/services/5/incidentDetails', [
                     'key' => $key, 'bbox' => $box, 'language' => 'ru-RU', 'timeValidityFilter' => 'present',

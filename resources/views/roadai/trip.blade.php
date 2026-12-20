@@ -9,7 +9,7 @@
 <section class="card stack side" id="crew">
 <div class="row spread flow"><h2>{{ $trip->owner->name }} · {{ $trip->completed_at ? 'Поездка завершена' : ['open'=>'Опубликовано','private'=>'Личная поездка','closed'=>'Набор закрыт'][$trip->status] }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
-@if(!$own && $trip->status==='open' && !$me)
+@if(!$own && $trip->status==='open' && (!$me || $me->withdrawn_at))
 <div class="bookingCost"><small>С человека при вашем участии@if(!$trip->tollKnown()) · без платных дорог@endif</small><h2>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽</h2>Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</div>
 @endif
 @include('roadai.parts.sos')
@@ -39,8 +39,8 @@
 @elseif($me)
 @include('roadai.parts.status')
 @if(in_array($me->status,['pending','accepted']))<a class="chatLink" href="{{ route('ra.chat',$me->id) }}">Написать водителю</a>@endif
-@if($me->status==='pending' && $trip->status==='open' && $trip->departure>=today()->toDateString())
-<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">Отозвать заявку и удалить чат</button></form>
+@if(in_array($me->status,['pending','accepted']) && in_array($trip->status,['open','closed']) && !$trip->cancelled_at && !$trip->completed_at && $trip->departure>=today()->toDateString())
+<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">{{ $me->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>
 @endif
 @elseif($trip->status==='open' && $trip->departure>=today()->toDateString() && $trip->accepted()->count()<$trip->seats)
 @include('roadai.parts.join')

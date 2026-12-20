@@ -7,6 +7,8 @@ use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
+use App\RoadAI\Services\StaffAudit;
+use App\RoadAI\Services\StaffTotp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -15,12 +17,23 @@ class AdminController
 {
     public function authenticate(Request $r)
     {
-        $data = $r->validate(['email' => 'required|email|max:200', 'password' => 'required|string|max:256']);
+        $data = $r->validate(['email' => 'required|email|max:200', 'password' => 'required|string|max:256', 'otp' => 'required|digits:6']);
+        $otp = (string) $data['otp'];
+        unset($data['otp']);
         if (! auth()->attemptWhen($data, fn ($user) => Profile::whereKey($user->id)->where('role', 'admin')->whereNull('suspended_at')->exists())) {
             return to_route('staff.login')->withErrors(['email' => 'Проверьте данные и права администратора.'])->withInput($r->only('email'));
         }
+        $version = StaffTotp::verify((int) auth()->id(), $otp);
+        if (! $version) {
+            auth()->logout();
+            $r->session()->invalidate();
+            $r->session()->regenerateToken();
+
+            return to_route('staff.login')->withErrors(['email' => 'Проверьте данные и код приложения-аутентификатора.'])->withInput($r->only('email'));
+        }
         $r->session()->regenerate();
-        $r->session()->put('staff_id', auth()->id());
+        $r->session()->put(['staff_id' => auth()->id(), 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp]);
+        StaffAudit::record('login', 'user', auth()->id());
 
         return to_route('staff.home');
     }
@@ -95,8 +108,10 @@ class AdminController
             ->when(($filters['report_state'] ?? 'open') === 'open', fn ($q) => $q->whereNull('resolved_at'), fn ($q) => $q->whereNotNull('resolved_at'))
             ->latest('id')->paginate(15, ['*'], 'reports')->withQueryString();
         $reviews = Review::latest('id')->paginate(15, ['*'], 'reviews');
+        $usage = DB::table('ra_api_usage')->orderByDesc('day')->orderBy('service')->limit(90)->get();
+        $audit = DB::table('ra_staff_audit')->latest('id')->paginate(20, ['*'], 'audit')->withQueryString();
 
-        return view('roadai.admin', compact('requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports'));
+        return view('roadai.admin', compact('requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
     }
 
     public function block(Request $r, User $user)
@@ -108,7 +123,8 @@ class AdminController
             Profile::firstOrCreate(['user_id' => $user->id], ['preferences_saved' => false, 'city' => '', 'budget' => 0, 'pace' => '', 'lodging' => '']);
             $p = Profile::lockForUpdate()->findOrFail($user->id);
             abort_if($p->role === 'admin', 403);
-            $p->update(['suspended_at' => $r->boolean('blocked') ? now() : null]);
+            $p->forceFill(['suspended_at' => $r->boolean('blocked') ? now() : null])->save();
+            StaffAudit::record('access_changed', 'user', $user->id, ['blocked' => $r->boolean('blocked')]);
         });
 
         logger()->notice('VPut staff access changed', ['actor' => auth()->id(), 'target' => $user->id, 'blocked' => $r->boolean('blocked')]);
@@ -118,7 +134,12 @@ class AdminController
 
     public function hide(Trip $trip)
     {
-        $response = app(CommunityController::class)->close($trip);
+        $response = DB::transaction(function () use ($trip) {
+            $result = app(CommunityController::class)->close($trip);
+            StaffAudit::record('trip_closed', 'trip', $trip->id);
+
+            return $result;
+        });
         logger()->notice('VPut staff trip closed', ['actor' => auth()->id(), 'trip' => $trip->id]);
 
         return $response;
@@ -131,6 +152,7 @@ class AdminController
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             abort_if($t->status !== 'closed' || DB::table('ra_distress')->where('trip_id', $t->id)->whereNull('resolved_at')->exists(), 409);
             $t->delete();
+            StaffAudit::record('trip_deleted', 'trip', $trip->id);
         });
 
         logger()->notice('VPut staff trip deleted', ['actor' => auth()->id(), 'trip' => $trip->id]);
@@ -154,8 +176,10 @@ class AdminController
 
     public function resolve(int $id)
     {
-        abort_unless(DB::table('ra_distress')->where('id', $id)->whereNull('resolved_at')->update(['resolved_at' => now(), 'resolved_by' => auth()->id(), 'updated_at' => now()]), 404);
-
+        DB::transaction(function () use ($id) {
+            abort_unless(DB::table('ra_distress')->where('id', $id)->whereNull('resolved_at')->update(['resolved_at' => now(), 'resolved_by' => auth()->id(), 'updated_at' => now()]), 404);
+            StaffAudit::record('sos_resolved', 'signal', $id);
+        });
         logger()->notice('VPut staff SOS resolved', ['actor' => auth()->id(), 'signal' => $id]);
 
         return back()->with('ok', 'Сигнал обработан.');
@@ -165,15 +189,27 @@ class AdminController
     {
         abort_if($profile->suspended_at || $profile->user_id == auth()->id(), 403);
         $r->validate(['current_password' => 'required|string|current_password:web'], ['current_password.current_password' => 'Пароль администратора не подошёл.']);
-        $profile->update($r->validate(['role' => 'required|in:user,admin']));
-        logger()->notice('VPut staff role changed', ['actor' => auth()->id(), 'target' => $profile->user_id, 'role' => $profile->role]);
+        $role = $r->validate(['role' => 'required|in:user,admin'])['role'];
+        DB::transaction(function () use ($profile, $role) {
+            $locked = Profile::lockForUpdate()->findOrFail($profile->user_id);
+            abort_if($locked->suspended_at || $locked->user_id == auth()->id(), 403);
+            $locked->forceFill(['role' => $role])->save();
+            if ($role !== 'admin') {
+                DB::table('ra_staff_totp')->where('user_id', $locked->user_id)->delete();
+            }
+            StaffAudit::record('role_changed', 'user', $locked->user_id, ['role' => $role]);
+        });
+        logger()->notice('VPut staff role changed', ['actor' => auth()->id(), 'target' => $profile->user_id, 'role' => $role]);
 
         return back();
     }
 
     public function delete(Review $review)
     {
-        $review->delete();
+        DB::transaction(function () use ($review) {
+            $review->delete();
+            StaffAudit::record('review_deleted', 'review', $review->id);
+        });
         logger()->notice('VPut staff review deleted', ['actor' => auth()->id(), 'review' => $review->id]);
 
         return back();

@@ -8,7 +8,7 @@ class Profile extends Model
 {
     protected $table = 'ra_profiles';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['user_id', 'city', 'pace', 'budget', 'lodging', 'preferences_saved', 'interests', 'bio', 'accessible'];
 
     protected $primaryKey = 'user_id';
 

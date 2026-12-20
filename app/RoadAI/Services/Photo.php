@@ -14,7 +14,7 @@ final class Photo
     public static function store(UploadedFile $file, string $field): string
     {
         try {
-            $path = $field === 'picture' ? self::avatar($file) : $file->store('road-cars', 'local');
+            $path = self::reencode($file, $field === 'picture');
             if ($path) {
                 return $path;
             }
@@ -25,13 +25,13 @@ final class Photo
     }
 
     /** Decode and resample user avatars; never retain original metadata or EXIF. */
-    private static function avatar(UploadedFile $file): string
+    private static function reencode(UploadedFile $file, bool $avatar): string
     {
         $source = imagecreatefromstring(file_get_contents($file->getRealPath()));
         if (! $source) {
             throw new \RuntimeException('Invalid image');
         }
-        $scale = min(1, 1024 / max(imagesx($source), imagesy($source)));
+        $scale = min(1, ($avatar ? 1024 : 2048) / max(imagesx($source), imagesy($source)));
         $width = max(1, (int) round(imagesx($source) * $scale));
         $height = max(1, (int) round(imagesy($source) * $scale));
         $image = imagecreatetruecolor($width, $height);
@@ -48,7 +48,7 @@ final class Photo
             if (! imagepng($image, $temporary, 6) || ! rewind($temporary)) {
                 throw new \RuntimeException('Image encoding failed');
             }
-            $path = 'road-avatars/'.Str::uuid().'.png';
+            $path = ($avatar ? 'road-avatars/' : 'road-cars/').Str::uuid().'.png';
             if (! Storage::disk('local')->put($path, $temporary)) {
                 throw new \RuntimeException('Image storage failed');
             }

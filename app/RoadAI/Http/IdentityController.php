@@ -109,7 +109,7 @@ final class IdentityController
         if (! Auth::attemptWhen($v->validated(), fn ($user) => ! Profile::whereKey($user->id)->whereNotNull('suspended_at')->exists())) {
             return $this->error($r, 'login', ['email' => 'Почта или пароль не подошли. Проверьте данные или восстановите пароль.']);
         }
-        $r->session()->forget('staff_id');
+        $r->session()->forget(['staff_id', 'staff_version', 'staff_2fa_at']);
         $r->session()->regenerate();
 
         $wanted = $r->session()->pull('url.intended');

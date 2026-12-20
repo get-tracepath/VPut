@@ -8,7 +8,7 @@ class Estimate extends Model
 {
     protected $table = 'ra_estimates';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['trip_id', 'consumption', 'factor', 'days', 'rooms', 'nights', 'price', 'night', 'food', 'toll', 'extra'];
 
     public $timestamps = false;
 

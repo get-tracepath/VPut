@@ -85,11 +85,12 @@ class RoadInboxTest extends TestCase
         $chat = '/roadai/chats/'.$id;
         $this->postJson($chat.'/messages', ['body' => 'Тест'])->assertCreated();
         $this->post($url.'/withdraw')->assertRedirect();
-        $this->getJson($chat.'/feed')->assertNotFound();
-        $this->assertDatabaseMissing('ra_inbox', ['kind' => 'message']);
+        $this->getJson($chat.'/feed')->assertOk()->assertJsonPath('messages.0.body', 'Тест')->assertJsonPath('write', false);
+        $this->assertDatabaseHas('ra_inbox', ['kind' => 'message', 'member_id' => $id]);
+        $this->postJson($chat.'/messages', ['body' => 'После отмены'])->assertStatus(409);
         $this->actingAs($driver)->get('/roadai/notifications')->assertSee('Заявка отозвана');
         $this->actingAs($other)->post($url.'/join')->assertRedirect();
-        $next = Member::firstOrFail()->id;
+        $next = Member::where('user_id', $other->id)->firstOrFail()->id;
         $this->actingAs($driver)->post($url.'/decide', ['member' => $next, 'status' => 'declined'])->assertRedirect();
         $this->actingAs($other)->postJson('/roadai/chats/'.$next.'/messages', ['body' => 'test'])->assertStatus(409);
         $this->get('/roadai/notifications')->assertSee('Заявка отклонена');

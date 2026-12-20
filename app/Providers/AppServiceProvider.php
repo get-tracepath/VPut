@@ -22,6 +22,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        foreach (['vput-login', 'vput-staff-login'] as $name) {
+            \Illuminate\Support\Facades\RateLimiter::for($name, function (\Illuminate\Http\Request $request) use ($name) {
+                $email = $request->input('email');
+                $account = hash('sha256', is_string($email) ? mb_strtolower(trim($email)) : '');
+                return [
+                    \Illuminate\Cache\RateLimiting\Limit::perMinute(6)->by($name.':ip:'.$request->ip()),
+                    \Illuminate\Cache\RateLimiting\Limit::perHour(20)->by($name.':account:'.$account),
+                ];
+            });
+        }
         Gate::policy(Trip::class, TripPolicy::class);
         Gate::policy(Car::class, CarPolicy::class);
         Gate::policy(Conversation::class, ConversationPolicy::class);

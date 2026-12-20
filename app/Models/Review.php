@@ -8,5 +8,5 @@ class Review extends Model
 {
     protected $table = 'ra_reviews';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['trip_id', 'author_id', 'target_id', 'rating', 'comment'];
 }

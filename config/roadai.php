@@ -4,6 +4,7 @@ return [
     'maps' => env('ROADAI_YANDEX_KEY'),
     'osrm' => env('ROADAI_OSRM', 'https://router.project-osrm.org'),
     'overpass' => env('ROADAI_OVERPASS', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'),
+    'ai_global_daily_limit' => (int) env('ROADAI_AI_GLOBAL_DAILY_LIMIT', 100),
     'ai_daily_limit' => (int) env('ROADAI_AI_DAILY_LIMIT', 30),
     'ai_provider' => env('ROADAI_AI_PROVIDER', 'auto'),
     'yandex_ai_key' => env('ROADAI_YANDEX_AI_KEY'),

@@ -23,9 +23,21 @@ class RoadWorkspaceTest extends TestCase
     private function admin()
     {
         $a = User::factory()->create(['password' => Hash::make('sample-password')]);
-        Profile::create(['user_id' => $a->id, 'role' => 'admin']);
+        Profile::create(['user_id' => $a->id])->forceFill(['role' => 'admin'])->save();
 
         return $a;
+    }
+
+    private function otp(User $user): string
+    {
+        $secret = \App\RoadAI\Services\StaffTotp::enroll($user->id, false);
+        return \App\RoadAI\Services\StaffTotp::code($secret, intdiv(now()->timestamp, 30));
+    }
+
+    private function staffSession(User $user): array
+    {
+        $version = \App\RoadAI\Services\StaffTotp::verify($user->id, $this->otp($user));
+        return ['staff_id' => $user->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp];
     }
 
     private function ride($user)
@@ -39,12 +51,12 @@ class RoadWorkspaceTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('staff.login'));
         $u = User::factory()->create(['password' => Hash::make('sample-password')]);
-        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password', 'otp' => '000000'])->assertSessionHasErrors('email');
         $this->assertGuest();
         $this->actingAs($u)->get('/admin')->assertForbidden();
         $a = $this->admin();
         $this->actingAs($a)->get('/admin')->assertRedirect(route('staff.login'));
-        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
+        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password', 'otp' => $this->otp($a)])->assertRedirect(route('staff.home'));
         $this->get('/admin?q='.urlencode($u->email))->assertOk()->assertSee($u->email)->assertSee('Регистрации');
         $this->post('/admin/users/'.$a->id.'/block', ['blocked' => 1])->assertForbidden();
         $this->post('/admin/users/'.$u->id.'/block', ['blocked' => 1])->assertRedirect();
@@ -64,7 +76,7 @@ class RoadWorkspaceTest extends TestCase
         $this->assertDatabaseHas('ra_profiles', ['user_id' => $user->id, 'role' => 'admin']);
         $this->actingAs($user)->get('/')->assertOk()->assertDontSee('aria-label="Администрирование"', false);
         $this->get('/admin')->assertRedirect(route('staff.login'));
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
+        $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password', 'otp' => $this->otp($user)])->assertRedirect(route('staff.home'));
         $this->get('/admin')->assertOk();
     }
 
@@ -75,7 +87,7 @@ class RoadWorkspaceTest extends TestCase
         $passenger = User::factory()->create(['name' => 'Пассажир Проверка']);
         $trip = $this->ride($driver);
         Member::create(['trip_id' => $trip->id, 'user_id' => $passenger->id, 'status' => 'pending']);
-        $this->actingAs($admin)->withSession(['staff_id' => $admin->id])
+        $this->actingAs($admin)->withSession($this->staffSession($admin))
             ->get('/admin?trip_q='.urlencode('Маршрутный').'&request_state=pending&role_filter=user')
             ->assertOk()->assertSee('Заявки пассажиров')->assertSee('Пассажир Проверка')->assertSee('Маршрутный Водитель');
         $this->get('/admin?request_state=accepted')->assertOk()->assertSee('Нет заявок');
@@ -169,7 +181,7 @@ class RoadWorkspaceTest extends TestCase
         $this->assertDatabaseCount('ra_distress', 1);
         $path = '/admin/trips/'.$trip->id;
         $this->post($path.'/hide')->assertForbidden();
-        $this->actingAs($a)->withSession(['staff_id' => $a->id])->post($path.'/hide')->assertRedirect();
+        $this->actingAs($a)->withSession($this->staffSession($a))->post($path.'/hide')->assertRedirect();
         $this->assertSame('closed', $trip->fresh()->status);
         $this->deleteJson($path, ['current_password' => 'sample-password'])->assertStatus(409);
         $this->post('/admin/alerts/'.DB::table('ra_distress')->value('id'))->assertRedirect();

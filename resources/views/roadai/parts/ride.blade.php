@@ -17,11 +17,11 @@ $price=$trip->cost($me?->status==='accepted'?0:1)['shares'][0];
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">
 @include('roadai.parts.ride-person',['traveller'=>$trip->owner])
-<div class="rideActions"><a class="btn" @if(!$me && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',$trip) }}">Подробнее</a></div></div>
+<div class="rideActions"><a class="btn" @if((!$me || $me->withdrawn_at) && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',$trip) }}">Подробнее</a></div></div>
 @if($trip->user_id==auth()->id())<a href="{{ route('ra.show',$trip) }}">Моя публикация →</a>
 @elseif($me)
 @include('roadai.parts.status')
 @if(in_array($me->status,['pending','accepted']))<a class="chatLink" href="{{ route('ra.chat',$me->id) }}">Написать водителю</a>@endif
-@if($me->status==='pending')<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">Отозвать заявку и удалить чат</button></form>@endif
+@if(in_array($me->status,['pending','accepted'])&&!$trip->cancelled_at&&!$trip->completed_at&&$trip->departure>=today()->toDateString())<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">{{ $me->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
 @endif
 </article>

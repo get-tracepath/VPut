@@ -14,7 +14,7 @@ class Identity extends Model
 
     public $incrementing = false;
 
-    protected $guarded = [];
+    protected $fillable = ['user_id', 'birthday', 'gender', 'photo', 'contact', 'events', 'reviews'];
 
     protected $hidden = ['phone', 'phone_key', 'contact', 'birthday', 'verified_email'];
 

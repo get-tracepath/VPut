@@ -29,11 +29,21 @@ class TripController
         if (! empty($d['publish_seats'])) {
             Identity::requirePhone();
         }
-        $path = empty($d['key']) ? null : MapController::cached($d['key']);
-        if ($path) {
-            abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
-        }
-        $trip = DB::transaction(function () use ($d, $path) {
+        $trip = DB::transaction(function () use ($d) {
+            \App\Models\User::lockForUpdate()->findOrFail(auth()->id());
+            $requestId = $d['request_id'] ?? null;
+            $hash = hash('sha256', json_encode(Arr::except($d, ['request_id']), JSON_THROW_ON_ERROR));
+            if ($requestId) {
+                $existing = Trip::where('user_id', auth()->id())->where('request_id', $requestId)->first();
+                if ($existing) {
+                    abort_unless(hash_equals($existing->request_hash, $hash), 409, 'Ключ сохранения уже использован для другой поездки.');
+                    return $existing;
+                }
+            }
+            $path = empty($d['key']) ? null : MapController::cached($d['key']);
+            if ($path) {
+                abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
+            }
             if (! empty($d['car_id'])) {
                 Car::where('user_id', auth()->id())->findOrFail($d['car_id']);
             }
@@ -48,6 +58,9 @@ class TripController
                 'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
                 'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
             ]);
+            if ($requestId) {
+                $trip->forceFill(['request_id' => $requestId, 'request_hash' => $hash])->save();
+            }
             foreach ($d['points'] as $i => $point) {
                 $trip->points()->create($point + ['position' => $i]);
             }

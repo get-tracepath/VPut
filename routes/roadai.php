@@ -44,6 +44,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::get('people', [RidesController::class, 'people'])->name('people');
         Route::get('drivers', [RidesController::class, 'drivers'])->middleware('throttle:60,1,ra-search')->name('drivers');
         Route::post('trips/{trip}/withdraw', [RidesController::class, 'withdraw'])->middleware('throttle:10,1,ra-withdraw')->name('withdraw');
+        Route::delete('account', [CabinetController::class, 'delete'])->middleware('throttle:3,1,ra-delete-account')->name('account.delete');
         Route::post('account/name', [CabinetController::class, 'name'])->middleware('throttle:6,1,ra-name')->name('name');
         Route::post('account/password', [CabinetController::class, 'password'])->middleware('throttle:5,1,ra-password')->name('password');
         Route::post('ai/clear', [AssistantController::class, 'clear'])->middleware('throttle:10,1,ra-clear')->name('clear');
@@ -60,7 +61,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
 
 Route::middleware(Privacy::class)->prefix('admin')->controller(AdminController::class)->group(function () {
     Route::view('login', 'roadai.staff-login')->name('staff.login');
-    Route::post('login', 'authenticate')->middleware('throttle:5,1,staff-login')->name('staff.auth');
+    Route::post('login', 'authenticate')->middleware('throttle:vput-staff-login')->name('staff.auth');
     Route::middleware(Access::class.':admin')->group(function () {
         Route::get('/', 'index')->name('staff.home');
         Route::post('users/{user}/block', 'block')->name('staff.block');

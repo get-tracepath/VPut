@@ -48,7 +48,7 @@
 @if($entry->passenger_note)<p>{{ $entry->passenger_note }}</p>@endif
 <div class="row flow"><a class="btn soft" href="{{ route('ra.chat',$entry->id) }}">Чат</a>
 @if($entry->status==='accepted'||$entry->trip->status==='open')<a href="{{ route('ra.show',$entry->trip) }}">К поездке →</a>@endif
-@if($entry->status==='pending'&&$entry->trip->status==='open'&&$entry->trip->departure>=today()->toDateString())<form action="{{ route('ra.withdraw',$entry->trip) }}" method="post">@csrf<button class="soft">Отозвать заявку</button></form>@endif
+@if(in_array($entry->status,['pending','accepted'])&&in_array($entry->trip->status,['open','closed'])&&!$entry->trip->cancelled_at&&!$entry->trip->completed_at&&$entry->trip->departure>=today()->toDateString())<form action="{{ route('ra.withdraw',$entry->trip) }}" method="post">@csrf<button class="soft">{{ $entry->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
 </div></article>
 @empty<section class="card"><h2>Исходящих заявок нет</h2><a href="{{ route('ra.drivers') }}">Найти поездку →</a></section>@endforelse
 @include('roadai.parts.pages',['list'=>$outgoing])

@@ -4,6 +4,14 @@ namespace App\RoadAI\Services;
 
 final class Budget
 {
+    // Same integer-kopeck rounding as calculate(), for search before pagination.
+    public static function prospectiveShareSql(): string
+    {
+        $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+
+        return "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
+    }
+
     public static function calculate(array $e, int $meters, int $people): array
     {
         // Hundredths of l/100km and hundredths of the correction factor.

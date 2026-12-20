@@ -30,7 +30,7 @@ class PhoneCode
         if (! Cache::add('sms:wait:'.$digest, true, 60) || RateLimiter::tooManyAttempts('sms:day:'.$digest, 6)) {
             throw ValidationException::withMessages(['phone' => 'Подождите минуту. На один номер доступно до 6 отправок за сутки.']);
         }
-        if (config('roadclub.sms') === 'smsru' && ! RateLimiter::attempt('sms:total', max(1, (int) config('roadclub.sms_limit')), fn () => true, 86400)) {
+        if (config('roadclub.sms') === 'smsru' && ! ApiQuota::reserve('sms', (int) config('roadclub.sms_limit'))) {
             throw ValidationException::withMessages(['phone' => 'Отправка SMS временно недоступна. Попробуйте позже.']);
         }
         RateLimiter::hit('sms:day:'.$digest, 86400);
@@ -92,6 +92,6 @@ class PhoneCode
 
     public static function bind(int $user, string $phone)
     {
-        Identity::updateOrCreate(['user_id' => $user], ['phone_key' => self::key($phone), 'phone' => $phone, 'verified_at' => now()]);
+        Identity::firstOrNew(['user_id' => $user])->forceFill(['phone_key' => self::key($phone), 'phone' => $phone, 'verified_at' => now()])->save();
     }
 }

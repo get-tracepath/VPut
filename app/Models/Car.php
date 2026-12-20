@@ -8,5 +8,5 @@ class Car extends Model
 {
     protected $table = 'ra_cars';
 
-    protected $guarded = ['id'];
+    protected $fillable = ['user_id', 'model', 'fuel', 'consumption', 'body_type', 'image_path'];
 }

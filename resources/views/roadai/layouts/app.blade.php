@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#087666">
+<meta name="description" content="VPut — планирование автопутешествий, расчёт бюджета и поиск попутчиков.">
+@if(!request()->routeIs('ra.home','ra.privacy'))<meta name="robots" content="noindex,nofollow">@endif
+<link rel="icon" href="{{ asset('favicon-vput.svg') }}" type="image/svg+xml">
+<link rel="manifest" href="{{ asset('vput.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ asset('vput-192.png') }}">
+<script type="module" src="{{ asset('roadai-assets/js/pwa.js') }}"></script>
 <title>@yield('title','Планировщик') · VPut</title>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/base.css') }}?v=guide1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/screens.css') }}?v=guide1">
@@ -61,6 +68,7 @@
 @if(auth()->check() && !request()->routeIs('ra.shared'))
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js') }}"></script>
 @endif
+@if(!request()->routeIs('ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif
 @stack('scripts')
 <script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
 </body></html>

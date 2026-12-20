@@ -25,6 +25,7 @@ final class YandexAssistant
                 'jsonSchema' => ['schema' => AssistantResponse::schema()],
             ])->throw();
 
+        ApiQuota::tokens('ai', (int) $res->json('result.usage.totalTokens', 0));
         return AssistantResponse::decode((string) $res->json('result.alternatives.0.message.text'), allowPlain: true);
     }
 }
