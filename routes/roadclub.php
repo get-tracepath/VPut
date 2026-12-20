@@ -10,6 +10,7 @@ Route::controller(TrustController::class)->group(function () {
         foreach (['edit', 'settings', 'verify', 'document', 'email'] as $action) {
             Route::post('account/'.$action, $action)->middleware('throttle:5,1,club-'.$action)->name($action);
         }
+        Route::post('account/avatar', 'updateAvatar')->middleware('throttle:5,1,club-avatar')->name('avatar.update');
         Route::get('account/verify/{id}/{hash}', 'confirm')->middleware('signed')->name('confirm');
         Route::get('traveller/{person}', 'person')->name('person');
         Route::get('traveller/{person}/photo', 'avatar')->name('avatar');

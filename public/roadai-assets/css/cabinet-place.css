@@ -1,0 +1,81 @@
+/* Compact map inspection and responsive account workspace. */
+#stopCard:not([open]) { display:none; }
+#stopCard[open] {
+    box-sizing:border-box; padding:0; display:flex; flex-direction:column;
+    width:min(340px,calc(100% - 24px)); max-width:none; min-width:0;
+    border:1px solid #dfe8e4; border-radius:20px; background:#fff;
+    box-shadow:0 12px 36px #172f2926; overflow:hidden;
+}
+#stopCard .placeDialogShell { display:flex; flex-direction:column; min-height:0; width:100%; overflow:hidden; }
+#stopCard .placeDialogTop { flex:none; margin:0; padding:10px 14px; background:#fff; gap:8px; }
+#stopCard .placeDialogTop .chip { max-width:calc(100% - 52px); overflow-wrap:anywhere; white-space:normal; }
+#stopCard #stopClose { flex:none; width:36px; height:36px; padding:0; }
+#stopCard .placeDialogScroll { min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px 14px; display:grid; gap:10px; scrollbar-width:thin; }
+#stopCard #stopTitle { font-size:clamp(18px,2vw,22px); line-height:1.2; margin:0; }
+#stopCard #stopInfo { font-size:12px; }
+#stopCard .placeHeadline { font-size:12px; margin:0; gap:5px 9px; }
+#stopCard .placeHeadline[hidden],#stopCard [hidden] { display:none; }
+#stopCard .placeRating { font-size:15px; }
+#stopCard .placeDirections { display:flex; flex-wrap:nowrap; margin:0; }
+#stopCard .placeDirections button { padding:9px; min-width:0; }
+#stopCard .placeTabs { padding-bottom:6px; gap:4px; }
+#stopCard .placeTabs button { padding:7px 9px; }
+#stopCard .placeBody { padding:10px 0; gap:8px; font-size:13px; }
+#stopCard .placeFact { padding:8px 10px; background:#f4faf7; border-radius:10px; overflow-wrap:anywhere; }
+#stopCard .placeLink { overflow-wrap:anywhere; }
+#stopCard .placeDialogFooter { flex:none; display:grid; gap:6px; border-top:1px solid #e1e8e4; padding:10px 14px; background:#fff; }
+#stopCard .placeDialogFooter button { width:100%; padding:9px 10px; white-space:normal; }
+#stopCard #stopError { color:#6c5340; font-size:12px; overflow-wrap:anywhere; }
+#stopCard #stopError:empty,#stopCard #neighbors:empty { display:none; }
+@media (min-width:1025px) {
+    #stopCard[open] { position:absolute; inset:12px 12px auto auto; margin:0; z-index:20; max-height:calc(100% - 24px); }
+}
+@media (max-width:1024px) {
+    #stopCard[open] { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:640px; max-height:min(85dvh,720px); border-radius:22px 22px 0 0; z-index:1000; }
+    #stopCard::backdrop { background:#142a2340; }
+    #stopCard .placeDialogFooter { padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+}
+@media (max-height:440px) {
+    #stopCard[open] { max-height:95dvh; }
+    #stopCard .placeDialogFooter { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #stopCard #stopError { grid-column:1/-1; }
+}
+.club .cabinet { align-items:start; }
+.club .cabinet .deskBody,.club .cabinet .deskLeft,.club .cabinet .deskBody > section { min-width:0; }
+.club .cabinet .deskBody > section[hidden] { display:none; }
+.club .cabinet .deskBody > section { overflow-wrap:anywhere; }
+.club .cabinet .deskLeft .who > div { min-width:0; overflow-wrap:anywhere; }
+.club .cabinet .cabinetAvatar { position:relative; flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:50%; padding:0; background:#08765c; color:#fff; border:0; font-size:22px; font-weight:750; }
+.club .cabinet .cabinetAvatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.club .cabinet .avatarEdit { position:absolute; bottom:-2px; right:-2px; display:grid; place-items:center; width:22px; height:22px; border:2px solid #fff; background:#08765c; color:#fff; border-radius:50%; font-size:13px; }
+.club .cabinet .cabinetProfileIdentity { gap:16px; padding-bottom:14px; border-bottom:1px solid #e3ebe7; align-items:center; }
+.club .cabinet .cabinetProfileIdentity .cabinetAvatar { width:76px; height:76px; font-size:29px; }
+.club .cabinet .cabinetProfileIdentity small { display:block; margin-top:4px; color:#62736b; }
+.club .cabinet #profile form > button { justify-self:start; }
+.club .cabinet .cabinetDelete { padding-top:18px; border-top:1px solid #e3ebe7; }
+.club .cabinetError { color:#a52a2a; font-size:13px; }
+.club #avatarDialog { width:min(460px,calc(100vw - 24px)); max-height:85dvh; box-sizing:border-box; overflow:auto; padding:18px; }
+.club #avatarDialog .photoBox { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+.club #avatarDialog .profileInitial { display:grid; place-items:center; width:78px; height:78px; border-radius:50%; background:#08765c; color:#fff; font-size:24px; }
+.club #avatarDialog .photoBox:has(img:not([hidden])) .profileInitial { display:none; }
+.club #avatarDialog .photoBox img { object-fit:cover; border-radius:50%; }
+.club #avatarDialog .photoBox small { display:block; }
+@media(max-width:1024px) {
+    .club .cabinet.desk { grid-template-columns:minmax(0,1fr); gap:14px; }
+    .club .cabinet .deskLeft { position:static; min-width:0; padding:12px; }
+    .club .cabinet .deskMenu { display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; gap:4px; padding:2px; }
+    .club .cabinet .deskMenu a { flex:none; min-height:44px; white-space:nowrap; padding:9px 12px; }
+    .club .cabinet .deskMenu svg { flex:none; }
+}
+@media(max-width:600px) {
+    .club .cabinet .deskBody > section.card { padding:16px; gap:16px; border-radius:16px; }
+    .club .cabinet .two,.club .cabinet .duo { grid-template-columns:minmax(0,1fr); }
+    .club .cabinet .two > *,.club .cabinet .duo > * { min-width:0; }
+    .club .cabinet input,.club .cabinet select,.club .cabinet textarea { min-width:0; max-width:100%; }
+    .club .cabinet #profile form > button { width:100%; }
+    .club .cabinet .profileHeading h1 { font-size:24px; }
+    .club .cabinet .profileHeading button { padding:8px 10px; font-size:13px; }
+    .club .cabinet #garage .vehicle { min-width:0; }
+}
+
+.club .cabinet #rides #requests { padding:14px; box-shadow:none; border-radius:14px; }

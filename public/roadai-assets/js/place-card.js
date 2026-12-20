@@ -12,21 +12,18 @@ function fact(root,label,value) {
     row.append(node("small",label),typeof value==="string"?node("div",value):value);
     root.append(row);
 }
-export function renderPlace(root,item,{select,alternatives,route,building,valid}) {
+export function renderPlace(root,item,{select,alternatives,route,building,valid,summary}) {
     root.replaceChildren();
     const profile=/^\d{1,24}$/.test(item.id||"")?"https://2gis.ru/"+(item.type==="building"?"geo/":"firm/")+item.id:null;
-    const headline=node("div","","placeHeadline");
+    const headline=summary || node("div","","placeHeadline");
+    headline.replaceChildren();
     if(item.rating)headline.append(node("strong","★ "+item.rating.toLocaleString("ru-RU"),"placeRating"));
     if(item.rating_count!=null)headline.append(node("span","Оценок: "+item.rating_count));
     if(item.count!=null)headline.append(node("span","Отзывов: "+item.count));
     if(route && item.distance!=null)headline.append(node("span",item.distance+" м от отметки маршрута"));
-    if(headline.childElementCount)root.append(headline);
+    headline.hidden=!headline.childElementCount;
+    if(!summary && headline.childElementCount)root.append(headline);
     const tabs=node("div","","placeTabs"),body=node("div","","placeBody");
-    if(profile && item.photo_available===true){
-        const photos=link("Фото организации в 2ГИС ↗",profile);
-        photos.classList.add("placePhotoLink");
-        root.append(photos);
-    }
     root.append(tabs,body);
     function contacts() {
         fact(body,"Адрес",item.address);
@@ -67,7 +64,7 @@ export function renderPlace(root,item,{select,alternatives,route,building,valid}
         b.onclick=()=>{const v=++tabVersion;for(const t of tabs.children)t.setAttribute("aria-pressed",String(t===b));body.replaceChildren();fn(v);};
         tabs.append(b);return b;
     }
-    const first=tab("Контакты",contacts);tab("Инфо",info);
+    const first=tab("Обзор",contacts);tab("Инфо",info);
     if(item.type==="building" && item.id)tab("В здании",async v=>{
         body.textContent="Загрузка…";
         try{const items=await building();if(!valid()||v!==tabVersion||!body.isConnected)return;body.replaceChildren();

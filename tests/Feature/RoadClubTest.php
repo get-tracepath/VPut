@@ -17,6 +17,32 @@ class RoadClubTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cabinet_avatar_is_independent_of_profile_fields()
+    {
+        $user = User::factory()->create(['name' => 'Иван Иванов']);
+        $this->actingAs($user)->get('/roadai/account')->assertOk()
+            ->assertSee('Изменить фотографию профиля')->assertSee('Уведомления и SOS')
+            ->assertDontSee('Запросить проверку')->assertDontSee('Водительское удостоверение');
+        Identity::mine()->update(['birthday' => '1990-01-01', 'gender' => 'Мужской']);
+        Profile::whereKey($user->id)->update(['bio' => 'Люблю путешествия']);
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->post('/roadai/account/avatar', [])->assertSessionHasErrorsIn('avatar', 'picture');
+        $file = \Illuminate\Http\UploadedFile::fake()->image('avatar.png', 80, 80);
+        $this->post('/roadai/account/avatar', ['picture' => $file])->assertRedirect(route('ra.account').'#profile');
+        $identity = Identity::mine();
+        $path = $identity->photo;
+        $this->assertNotNull($path);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($path);
+        $this->assertSame('1990-01-01', $identity->birthday->format('Y-m-d'));
+        $this->assertSame('Мужской', $identity->gender);
+        $this->assertSame('Иван Иванов', $user->fresh()->name);
+        $this->assertSame('Люблю путешествия', Profile::find($user->id)->bio);
+        $this->post('/roadai/account/avatar', ['remove_photo' => 1])->assertRedirect();
+        $this->assertNull(Identity::mine()->photo);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($path);
+        $this->assertSame('Люблю путешествия', Profile::find($user->id)->bio);
+    }
+
     public function test_registration_requires_otp()
     {
         $this->post('/roadai/register', ['email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');

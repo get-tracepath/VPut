@@ -91,7 +91,7 @@ class RoadWorkspaceTest extends TestCase
             ->get('/admin?trip_q='.urlencode('Маршрутный').'&request_state=pending&role_filter=user')
             ->assertOk()->assertSee('Заявки пассажиров')->assertSee('Пассажир Проверка')->assertSee('Маршрутный Водитель');
         $this->get('/admin?request_state=accepted')->assertOk()->assertSee('Нет заявок');
-        $this->get('/roadai')->assertOk()->assertDontSee('Участок для поиска')->assertSee('по всему маршруту');
+        $this->get('/roadai')->assertOk()->assertDontSee('Участок для поиска')->assertSee('по всему маршруту')->assertSee('placeDialogScroll')->assertSee('placeDialogFooter');
         $this->get('/roadai/account')->assertOk()->assertDontSee('Админ-панель →');
     }
 

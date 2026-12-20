@@ -82,7 +82,13 @@ class TrustController
 
     public function edit(Request $r)
     {
-        $d = $r->validate(['birthday' => 'nullable|date_format:Y-m-d|before:today|after:1900-01-01', 'gender' => 'nullable|in:Мужской,Женский', 'bio' => 'nullable|string|max:350', 'picture' => Photo::RULE, 'remove_photo' => 'sometimes|boolean']);
+        $d = $r->validate(['birthday' => 'nullable|date_format:Y-m-d|before:today|after:1900-01-01', 'gender' => 'nullable|in:Мужской,Женский', 'bio' => 'nullable|string|max:350', 'picture' => Photo::RULE, 'remove_photo' => 'sometimes|boolean'], [
+            'birthday.date_format' => 'Введите корректную дату рождения.',
+            'birthday.before' => 'Дата рождения должна быть в прошлом.',
+            'birthday.after' => 'Введите дату рождения после 1 января 1900 года.',
+            'gender.in' => 'Выберите пол из списка или оставьте поле пустым.',
+            'bio.max' => 'Описание должно содержать не более 350 символов.',
+        ]);
         $name = null;
         if ($r->hasAny(['name', 'surname'])) {
             $rules = PersonName::rules();
@@ -122,6 +128,51 @@ class TrustController
         return to_route('ra.account')->with('ok', 'Профиль обновлён.');
     }
 
+    public function updateAvatar(Request $r)
+    {
+        $r->validateWithBag('avatar', [
+            'picture' => str_replace('nullable', $r->boolean('remove_photo') ? 'nullable' : 'required', Photo::RULE),
+            'remove_photo' => 'sometimes|boolean',
+        ], [
+            'picture.required' => 'Выберите фотографию или нажмите «Удалить».',
+            'picture.max' => 'Размер фотографии не должен превышать 3 МБ.',
+            'picture.mimetypes' => 'Выберите фотографию JPG, PNG или WebP.',
+            'picture.dimensions' => 'Размер изображения не должен превышать 4096 × 4096.',
+            'picture.file' => 'Не удалось прочитать файл фотографии.',
+        ]);
+
+        try {
+            $path = $r->hasFile('picture') ? Photo::store($r->file('picture'), 'picture') : null;
+        } catch (ValidationException $e) {
+            throw $e->errorBag('avatar');
+        }
+
+        try {
+            $old = DB::transaction(function () use ($r, $path) {
+                User::lockForUpdate()->findOrFail($r->user()->id);
+                $identity = Identity::mine();
+                $old = $identity->photo;
+                $identity->photo = $path;
+                if ($identity->isDirty('photo')) {
+                    $identity->license = 'none';
+                }
+                $identity->saveOrFail();
+
+                return $old;
+            });
+        } catch (\Throwable $e) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $e;
+        }
+        if ($old && $old !== $path) {
+            Storage::disk('local')->delete($old);
+        }
+
+        return redirect(route('ra.account').'#profile')->with('ok', 'Фото профиля обновлено.');
+    }
+
     public function avatar(User $person)
     {
         Gate::authorize('view', $person);
@@ -133,7 +184,12 @@ class TrustController
 
     public function settings(Request $r)
     {
-        $d = $r->validate(['events' => 'sometimes|boolean', 'reviews' => 'sometimes|boolean', 'contact_name' => 'nullable|string|max:60|required_with:contact_number', 'contact_number' => 'nullable|string|max:24|required_with:contact_name']);
+        $d = $r->validate(['events' => 'sometimes|boolean', 'reviews' => 'sometimes|boolean', 'contact_name' => 'nullable|string|max:60|required_with:contact_number', 'contact_number' => 'nullable|string|max:24|required_with:contact_name'], [
+            'contact_name.required_with' => 'Укажите имя доверенного контакта.',
+            'contact_name.max' => 'Имя должно содержать не более 60 символов.',
+            'contact_number.required_with' => 'Укажите телефон доверенного контакта.',
+            'contact_number.max' => 'Введите корректный номер телефона.',
+        ]);
         $phone = PhoneCode::normalize($d['contact_number'] ?? null);
         if (! empty($d['contact_number']) && ! $phone) {
             throw ValidationException::withMessages(['contact_number' => 'Укажите номер с кодом страны.']);

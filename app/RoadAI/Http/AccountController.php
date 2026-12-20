@@ -55,7 +55,20 @@ class AccountController
     {
         $data = $r->validate(['accessible' => 'sometimes|boolean', 'city' => ['required', 'string', 'max:100', 'regex:/\p{L}/u'], 'pace' => 'required|in:Спокойный,Комфортный,Активный',
             'budget' => 'required|integer|min:0|max:10000000', 'lodging' => 'required|in:Отель,Кемпинг,Апартаменты,Без ночёвки',
-            'bio' => 'nullable|string|max:350', 'interests' => 'array|max:6', 'interests.*' => ['string', 'distinct', Rule::in(config('roadai.interests'))]]);
+            'bio' => 'nullable|string|max:350', 'interests' => 'array|max:6', 'interests.*' => ['string', 'distinct', Rule::in(config('roadai.interests'))]], [
+            'city.required' => 'Укажите город выезда.',
+            'city.regex' => 'Введите название города.',
+            'city.max' => 'Название города слишком длинное.',
+            'pace.required' => 'Выберите темп путешествия.',
+            'pace.in' => 'Выберите доступный темп путешествия.',
+            'budget.required' => 'Укажите бюджет (0 — любой).',
+            'budget.integer' => 'Бюджет должен быть целым числом.',
+            'budget.min' => 'Бюджет не может быть отрицательным.',
+            'budget.max' => 'Бюджет не должен превышать 10 000 000 ₽.',
+            'lodging.required' => 'Выберите вариант ночлега.',
+            'lodging.in' => 'Выберите вариант ночлега из списка.',
+            'bio.max' => 'Описание должно содержать не более 350 символов.',
+        ]);
         $r->attributes->get('raProfile')->update($data + ['preferences_saved' => true, 'interests' => [], 'accessible' => $r->boolean('accessible')]);
 
         return to_route('ra.account')->with('ok', 'Анкета сохранена');

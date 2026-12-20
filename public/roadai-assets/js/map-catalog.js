@@ -1,5 +1,5 @@
 import { $, post } from "./app.js";
-import { renderPlace } from "./place-card.js?v=ui4";
+import { renderPlace } from "./place-card.js?v=ui5";
 const node = (tag, text) => {const e=document.createElement(tag); e.textContent=text; return e;};
 let inspection = 0;
 export function bindMapSearch(map) {
@@ -39,6 +39,7 @@ export function bindMapSearch(map) {
 export function resetInspection() {
     inspection++;
     const root=$("#mapObject"); root.hidden=true; root.replaceChildren();
+    const summary=$("#placeSummary"); summary.hidden=true; summary.replaceChildren();
 }
 export async function inspectPlace(p, meta, selectPoint = () => {}) {
     const current=++inspection, root=$("#mapObject"), card=$("#stopCard");
@@ -59,7 +60,7 @@ export async function inspectPlace(p, meta, selectPoint = () => {}) {
         selectPoint(item);
         $("#osmDetails").hidden=true;
         renderPlace(root,item,{
-            select: next=>display(next,alternatives), alternatives, route:meta.route,
+            select: next=>display(next,alternatives), alternatives, route:meta.route, summary:$("#placeSummary"),
             building:async()=>{
                 const result=await post("map-catalog",{action:"building",id:item.id,lat:p.lat,lon:p.lon});
                 return result.items;

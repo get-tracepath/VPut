@@ -1,5 +1,5 @@
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui4";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -860,7 +860,8 @@ function showStop(p, custom = false, meta = null) {
     }
     $("#stopFrom").onclick = () => endpoint(0);
     $("#stopTo").onclick = () => endpoint(points.length-1);
-    if (!card.open) { if (matchMedia("(max-width: 760px)").matches) card.showModal(); else card.show(); }
+    card.querySelector(".placeDialogScroll").scrollTop = 0;
+    if (!card.open) { if (matchMedia("(max-width: 1024px)").matches) card.showModal(); else card.show(); }
     if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
 }
 $("#stopClose").onclick = () => card.close();

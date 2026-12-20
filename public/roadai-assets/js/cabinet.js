@@ -2,7 +2,8 @@ const nav = document.querySelector(".deskMenu");
 const links = [...nav.querySelectorAll("a")];
 const panels = links.map((a) => document.getElementById(a.hash.slice(1)));
 function openPanel() {
-    const current = links.findIndex((a) => a.hash === location.hash);
+    const requested = location.hash === "#requests" ? "#rides" : location.hash;
+    const current = links.findIndex((a) => a.hash === requested);
     const index =
         current < 0
             ? Math.max(
@@ -15,7 +16,9 @@ function openPanel() {
         if (i === index) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
     });
-    nav.scrollLeft = links[index].offsetLeft - nav.offsetLeft - 10;
+    if (nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft += links[index].getBoundingClientRect().left - nav.getBoundingClientRect().left - 10;
+    }
 }
 openPanel();
 window.addEventListener("hashchange", () => {
