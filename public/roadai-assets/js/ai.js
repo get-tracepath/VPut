@@ -10,6 +10,13 @@ function say(text, me = false) {
     messages.scrollTop = messages.scrollHeight;
     return el;
 }
+function addRoute(points) {
+    sessionStorage.setItem("roadAI.points", JSON.stringify(points));
+    location.assign(root + "?ai=1");
+}
+document.querySelectorAll("[data-ai-points]").forEach(btn => {
+    btn.onclick = () => addRoute(JSON.parse(btn.dataset.aiPoints));
+});
 document.querySelectorAll(".hints button").forEach(
     (btn) =>
         (btn.onclick = () => {
@@ -31,7 +38,7 @@ $("#ask").onsubmit = async (e) => {
         const data = await post("ai", {
             prompt,
             weather: $("#useWeather").checked,
-            ...($("#useWeather").checked ? locationPoint : {}),
+            ...locationPoint,
         });
         wait.textContent = data.answer;
         if (data.failure) {
@@ -51,13 +58,8 @@ $("#ask").onsubmit = async (e) => {
             label.textContent = data.points.map((p) => p.name).join(" → ");
             const btn = document.createElement("button");
             btn.textContent = "+ Добавить маршрут";
-            btn.onclick = () => {
-                sessionStorage.setItem(
-                    "roadAI.points",
-                    JSON.stringify(data.points),
-                );
-                location.assign(root + "?ai=1");
-            };
+            btn.type = "button";
+            btn.onclick = () => addRoute(data.points);
             wait.append(label, btn);
         }
     } catch (err) {
@@ -72,32 +74,46 @@ $("#ask").onsubmit = async (e) => {
 };
 
 let locationPoint = {};
+let locationRevision = 0;
 const locate = $("#locate"),
+    skip = $("#skipLocation"),
+    help = $("#locationHelp"),
     originState = $("#originState"),
     cityText = originState.textContent;
+function useCity() {
+    locationRevision++;
+    locationPoint = {};
+    originState.textContent = cityText;
+    help.textContent = "Используем город анкеты. Можно разрешить передачу приблизительных координат ИИ и погодному сервису."
+    locate.disabled = false;
+    locate.textContent = "Разрешить геолокацию";
+    skip.hidden = true;
+}
+skip.onclick = useCity;
 locate.onclick = () => {
-    if (locationPoint.lat != null) {
-        locationPoint = {};
-        originState.textContent = cityText;
-        locate.textContent = "Моё местоположение";
-        return;
-    }
+    if (locationPoint.lat != null) return useCity();
+    const current = ++locationRevision;
     const failed = () => {
+        if (current !== locationRevision) return;
         locate.disabled = false;
         originState.textContent = "Геолокация недоступна · " + cityText;
+        help.textContent = "Можете продолжить с городом анкеты или повторить запрос.";
     };
     if (!navigator.geolocation) return failed();
     locate.disabled = true;
+    skip.hidden = false;
     navigator.geolocation.getCurrentPosition(
         ({ coords }) => {
+            if (current !== locationRevision) return;
             locate.disabled = false;
             locationPoint = {
                 lat: +coords.latitude.toFixed(2),
                 lon: +coords.longitude.toFixed(2),
             };
             originState.textContent = "Старт · ваше местоположение";
+            help.textContent = "Используются приблизительные координаты. Разрешение можно отключить.";
             locate.textContent = "Сбросить геопозицию";
-            $("#useWeather").checked = true;
+            skip.hidden = true;
         },
         failed,
         { timeout: 8000, maximumAge: 300000 },

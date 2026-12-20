@@ -185,10 +185,40 @@ class RoadAiTest extends TestCase
         config(['roadai.ai_provider' => 'yandex', 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
         $points = $this->data()['points'];
         $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим', []))]);
+        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим, points: []', []))]);
         $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(2, 'points');
-        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(0, 'points');
-        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/aliceai-llm');
+        $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonPath('answer', 'Обсудим')->assertJsonCount(0, 'points');
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/aliceai-llm' && isset($request['jsonSchema']['schema']['properties']['points']));
+    }
+
+    public function test_assistant_preserves_route_for_confirmation_and_history(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.ai_provider' => 'yandex', 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
+        $points = $this->data()['points'];
+        $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
+        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Предлагаю Екатеринбург', []))->push($response('Готово', $points))]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Куда на выходные?', 'weather' => false, 'lat' => 57.15, 'lon' => 65.53])->assertOk()->assertJsonCount(0, 'points');
+        $this->postJson('/roadai/ai', ['prompt' => 'давай'])->assertOk()->assertJsonCount(2, 'points');
+        $this->postJson('/roadai/ai', ['prompt' => 'давай'])->assertOk()->assertJsonCount(2, 'points');
+        Http::assertSentCount(2);
+        $requests = Http::recorded();
+        $context = json_decode($requests[0][0]['messages'][1]['text'], true);
+        $this->assertEquals(57.15, $context['origin']['lat']);
+        $this->assertArrayNotHasKey('weather', $context);
+        $context = json_decode($requests[1][0]['messages'][1]['text'], true);
+        $this->assertSame('Предлагаю Екатеринбург', $context['history'][0]['answer']);
+        $this->get('/roadai/ai')->assertSee('data-ai-points', false)->assertSee('Разрешить геолокацию');
+    }
+
+    public function test_assistant_only_accepts_valid_routes(): void
+    {
+        $decode = fn ($raw) => \App\RoadAI\Services\AssistantResponse::decode($raw, allowPlain: true);
+        $this->assertSame(['answer' => 'Здравствуйте!', 'points' => []], $decode('Здравствуйте! points: []'));
+        $this->assertSame(['answer' => 'Привет!', 'points' => []], $decode('{"answer":"Привет!","points":[]}'));
+        $invalid = $this->data()['points'];
+        $invalid[0]['lat'] = 91;
+        $this->assertSame([], $decode(json_encode(['answer' => 'Маршрут', 'points' => $invalid]))['points']);
     }
 
     public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void

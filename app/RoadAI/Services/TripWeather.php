@@ -33,7 +33,7 @@ class TripWeather
         }
     }
 
-    public function context(array $d, string $city, string $prompt): array
+    public function context(array $d, string $city, string $prompt, bool $includeWeather = true): array
     {
         $pair = CityPair::read($prompt);
         $towns = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')), true);
@@ -46,6 +46,9 @@ class TripWeather
         }
         $date = now(config('roadclub.zone'));
         $season = ['зима', 'весна', 'лето', 'осень'][((int) floor($date->month / 3) + (($origin['lat'] ?? 1) < 0 ? 2 : 0)) % 4];
+        if (! $includeWeather) {
+            return compact('season', 'origin') + ['date' => $date->toDateString()];
+        }
         $places = [];
         if ($origin) {
             $places[] = $origin;

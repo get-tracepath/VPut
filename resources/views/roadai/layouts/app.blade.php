@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=4"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=6">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">

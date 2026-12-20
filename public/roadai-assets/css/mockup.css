@@ -498,3 +498,9 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 #planner .gisPoiMarker { font-size:17px; font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif; width:32px; box-shadow:0 2px 6px #11182755; }
 @media(min-width:761px){#stopCard[open]{position:fixed;inset:90px 16px auto auto;margin:0;z-index:1000;}}
 @media(max-width:760px){#stopCard[open]{max-height:85dvh;margin:auto auto 10px;}}
+
+.club .aiLocation { padding:14px 18px; gap:12px; }
+.club .aiLocation small { display:block; margin-top:4px; color:var(--muted); }
+.club .aiLocation > div:first-child { flex:1 1 260px; min-width:0; }
+.club .aiSavedRoute { margin-top:10px; }
+.club .aiSavedRoute p { margin:0 0 8px; overflow-wrap:anywhere; }

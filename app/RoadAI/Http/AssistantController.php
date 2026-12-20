@@ -37,10 +37,17 @@ class AssistantController
         $history = $r->session()->get($this->key(), []);
         $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180', 'weather' => 'sometimes|boolean']);
         $ctx = compact('prompt', 'profile', 'history');
-        if ($r->boolean('weather') && (CityPair::read($prompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $prompt))) {
-            $ctx += $weather->context($d, (string) $profile['city'], $prompt);
+        $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
+        $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
+        $previous = end($history) ?: [];
+        $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'].' '.$prompt : $prompt;
+        $includeWeather = $r->boolean('weather') && (CityPair::read($weatherPrompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $weatherPrompt));
+        $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
+        if ($confirm && count($previous['points'] ?? []) >= 2) {
+            $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI'];
+        } else {
+            $answer = $this->reply($ai, $ctx);
         }
-        $answer = $this->reply($ai, $ctx);
         if (isset($ctx['weather'])) {
             if (isset($answer['failure']) && array_key_exists('Красная Поляна', $ctx['weather'])) {
                 $sochi = $ctx['weather']['Сочи'];
@@ -60,7 +67,7 @@ class AssistantController
         if (isset($answer['failure'])) {
             return $answer;
         }
-        $history[] = ['question' => $prompt, 'answer' => $answer['answer']];
+        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points']];
         $r->session()->put($this->key(), array_slice($history, -4));
 
         return $answer;
