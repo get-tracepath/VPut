@@ -31,7 +31,7 @@ class RoadNetwork
         }
         $coords = implode(';', array_map(fn ($p) => round($p['lon'], 6).','.round($p['lat'], 6), $points));
         $url = rtrim(config('roadai.osrm'), '/').'/route/v1/driving/'.$coords;
-        $data = Http::timeout(12)->connectTimeout(4)->retry(2, 300, fn ($e) => $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true)))->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
+        $data = Http::timeout(8)->connectTimeout(3)->retry(2, 200, fn ($e) => $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true)))->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
         $list = [];
         foreach (array_slice($data ?? [], 0, 4) as $r) {
             $line = array_map(fn ($p) => [$p[1], $p[0]], $r['geometry']['coordinates'] ?? []);
@@ -69,7 +69,7 @@ class RoadNetwork
     {
         $coords = implode(':', array_map(fn ($p) => round($p['lat'], 6).','.round($p['lon'], 6), $points));
         $url = "https://api.tomtom.com/routing/1/calculateRoute/$coords/json?sectionType=traffic&sectionType=toll&sectionType=tollVignette&traffic=true&routeType=fastest&travelMode=car&maxAlternatives=2".($avoid ? '&avoid=tollRoads' : '').'&key='.rawurlencode(config('navigation.tomtom'));
-        $rows = Http::connectTimeout(5)->timeout(16)->get($url)->throw()->json('routes');
+        $rows = Http::connectTimeout(3)->timeout(8)->get($url)->throw()->json('routes');
         $list = [];
         foreach (array_slice($rows ?? [], 0, 3) as $row) {
             $s = $row['summary'];

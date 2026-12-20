@@ -12,7 +12,7 @@ class TwoGis
 
     public function find(float $lat, float $lon, string $kind): array
     {
-        $fields = 'items.point,items.rubrics,items.schedule,items.reviews,items.attribute_groups';
+        $fields = 'items.point,items.full_address_name,items.rubrics,items.schedule,items.reviews,items.attribute_groups';
         if (config('roadplaces.contacts')) {
             $fields .= ',items.contact_groups';
         }
@@ -31,7 +31,8 @@ class TwoGis
             if ($distance > 150) {
                 continue;
             }
-            $list[] = $this->card($item) + compact('distance');
+            $id = explode('_', (string) ($item['id'] ?? ''), 2)[0];
+            $list[] = $this->card($item) + ['id' => preg_match('/^[0-9]{1,24}$/D', $id) ? $id : null, 'type' => 'branch'] + compact('distance');
         }
 
         return collect($list)->sortBy('distance')->values()->all();
@@ -52,6 +53,13 @@ class TwoGis
         $code = $response->successful() ? (int) ($data['meta']['code'] ?? 0) : $response->status();
         if ($code === 404 && isset($data['meta'])) {
             return [];
+        }
+        // Demo keys may not allow all optional fields. Retry once with basic metadata.
+        $basic = 'items.point,items.full_address_name';
+        if ($code === 403 && isset($query['fields']) && $query['fields'] !== $basic && str_contains($query['fields'], 'items.schedule')) {
+            $query['fields'] = $basic;
+
+            return $this->request($endpoint, $query);
         }
         if ($code !== 200 || ! is_array($data['result']['items'] ?? null)) {
             logger()->warning('RoadAI 2GIS', ['status' => $code]);
@@ -166,7 +174,7 @@ class TwoGis
         $rating = is_numeric($score) && $score > 0 && $score <= 5 ? round($score, 2) : null;
         $count = $r['general_review_count'] ?? $r['review_count'] ?? null;
 
-        return ['name' => mb_substr($item['name'], 0, 180), 'address' => $item['address_name'] ?? null, 'category' => $item['rubrics'][0]['name'] ?? null, 'rating' => $rating, 'count' => is_numeric($count) ? (int) $count : null,
+        return ['name' => mb_substr($item['name'], 0, 180), 'address' => $item['full_address_name'] ?? $item['address_name'] ?? null, 'category' => $item['rubrics'][0]['name'] ?? null, 'rating' => $rating, 'count' => is_numeric($count) ? (int) $count : null,
             'hours' => $hours, 'contacts' => array_slice($contacts, 0, 6), 'services' => array_slice(array_values(array_unique($services)),0,40), 'fuels' => array_values(array_unique($fuels))];
     }
 }

@@ -471,3 +471,10 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 #mapObject { overflow-wrap:anywhere; display:grid; gap:8px; }
 #mapObject[hidden], #planner .gisSearch[hidden], #planner .mapStatus[hidden], #gisResults[hidden] { display:none; }
 #planner .mapcard:has(#gisSearch:not([hidden])) .mapAttribution { bottom:36px; }
+
+#planner .gisEventMarker { background:#b93831; color:#fff; }
+#gisEventStatus { min-width:0; overflow-wrap:anywhere; font-size:11px; }
+#gisEvents[aria-pressed="true"] { background:#183f35; color:white; }
+#stopCard #osmDetails { color:#52605d; border-top:1px solid #e6edeb; padding:8px 0; }
+#stopCard #mapObject .business { border:1px solid #e2e8e5; border-radius:12px; padding:12px; background:white; }
+#stopCard #mapObject .directoryLink { display:block; font-weight:650; color:#08765c; padding:8px 0; }

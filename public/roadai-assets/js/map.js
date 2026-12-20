@@ -1,6 +1,7 @@
 import { $ } from "./app.js";
-import { createMapGL } from "./mapgl.js?v=1";
-import { bindMapSearch } from "./map-catalog.js?v=1";
+import { createMapGL } from "./mapgl.js?v=2";
+import { bindRoadEvents } from "./road-events.js?v=1";
+import { bindMapSearch } from "./map-catalog.js?v=2";
 let gis;
 let clickPoint,
     others = [],
@@ -29,6 +30,7 @@ export function initMap(click) {
             initYandex(click, "2ГИС недоступен. ");
         };
         script.src = "https://mapgl.2gis.com/api/js/v1";
+        script.async = true;
         const timeout = setTimeout(fallback, 12000);
         script.onerror = () => { clearTimeout(timeout); fallback(); };
         script.onload = () => {
@@ -43,11 +45,12 @@ export function initMap(click) {
                     $("#gisSearch").hidden = false;
                     bindMapSearch(gis);
                     render(true);
-                }, fallback);
+                }, fallback, bindRoadEvents);
                 box.dataset.mode = "live";
             } catch { fallback(); }
         };
-        document.head.append(script);
+        if (window.mapgl) script.onload();
+        else document.head.append(script);
         return;
     }
     initYandex(click);

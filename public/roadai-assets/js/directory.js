@@ -77,12 +77,14 @@ export function business(item) {
         data.append(
             node("small", "Для этого филиала нет подробностей в ответе 2ГИС."),
         );
-    data.append(
-        node(
-            "small",
-            "Источник · 2ГИС. Остановка остаётся на выбранной метке.",
-        ),
-    );
+    if (/^\d{1,24}$/.test(item.id || "")) {
+        const profile = node("a", "Фото, отзывы и полная карточка в 2ГИС ↗", "directoryLink");
+        profile.href = "https://2gis.ru/firm/" + item.id;
+        profile.target = "_blank";
+        profile.rel = "noopener noreferrer";
+        data.append(profile);
+    }
+    data.append(node("small", "Данные каталога 2ГИС"));
     el.append(data);
     return el;
 }

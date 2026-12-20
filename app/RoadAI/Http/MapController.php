@@ -4,6 +4,7 @@ namespace App\RoadAI\Http;
 
 use App\RoadAI\Services\Places;
 use App\RoadAI\Services\RoadNetwork;
+use App\RoadAI\Services\TrafficEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -38,6 +39,24 @@ class MapController
         $first = array_shift($options);
 
         return $first + ['alternatives' => $options];
+    }
+
+    public function incidents(Request $r, TrafficEvents $events)
+    {
+        $data = $r->validate([
+            'west' => 'required|numeric|between:-180,180', 'east' => 'required|numeric|between:-180,180|gt:west',
+            'south' => 'required|numeric|between:-85,85', 'north' => 'required|numeric|between:-85,85|gt:south',
+        ]);
+        abort_if($data['east'] - $data['west'] > 1 || $data['north'] - $data['south'] > 1, 422, 'Приблизьте карту для дорожных событий.');
+        try {
+            return ['items' => $events->nearby([$data['west'], $data['south'], $data['east'], $data['north']])];
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        } catch (\Throwable $e) {
+            logger()->warning('VPut traffic events', ['type' => $e::class]);
+
+            return response()->json(['message' => 'Дорожные события временно недоступны.'], 503);
+        }
     }
 
     public function nearby(Request $r, Places $places)

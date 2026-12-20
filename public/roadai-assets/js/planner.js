@@ -1,5 +1,5 @@
-import { directory } from "./directory.js?v=gis1";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=1";
+import { directory } from "./directory.js?v=gis2";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=2";
 import { calculateBudget, money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=gis1";
+import { initMap, draw, pins, focusPlace } from "./map.js?v=gis2";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -383,7 +383,10 @@ function spread(items) {
     }
     return result;
 }
+let placeLimit = 80;
+$("#morePlaces").onclick = () => { placeLimit += 80; showPlaces(true); };
 function showPlaces(keep = false) {
+    if (!keep) placeLimit = 80;
     const q = $("#placeQuery").value.toLocaleLowerCase().trim();
     const existing = new Set(points.map(identity));
     const items = spread(
@@ -415,7 +418,9 @@ function showPlaces(keep = false) {
               ? "Нет совпадений с подтверждённой доступностью."
               : "Нет совпадений в загруженных местах.",
     );
-    items.forEach((p, i) => {
+    const visible = items.slice(0, placeLimit);
+    $("#morePlaces").hidden = visible.length >= items.length;
+    visible.forEach((p, i) => {
         const row = document.createElement("div");
         row.className = "row spread";
         row.style.setProperty("--pin", palette[p.kind]);
@@ -510,7 +515,10 @@ async function scan() {
     text("poiState", "Загружаем места…");
     let offline = false,
         completed = 0;
-    for (const [start, span] of parts) {
+    let cursor = 0;
+    async function worker() {
+    while (cursor < parts.length) {
+        const [start, span] = parts[cursor++];
         if (id !== search) return;
         const range =
             start === null
@@ -551,9 +559,11 @@ async function scan() {
             if (!found.length) text("poiState", err.message);
         }
         completed++;
-        if (parts.length > 1 && completed < parts.length)
-            await new Promise((r) => setTimeout(r, 2100));
+        if (parts.length > 1 && cursor < parts.length)
+            await new Promise((r) => setTimeout(r, 1200));
     }
+    }
+    await Promise.all(Array.from({length:Math.min(2,parts.length)}, worker));
     if (id !== search) return;
     text(
         "scan",
@@ -762,8 +772,11 @@ function showStop(p, custom = false, meta = null) {
                 (p.offset != null ? " · " + p.offset + " м от линии" : ""),
     );
     $("#features").replaceChildren();
+    const catalog = $("#directory").dataset.gis === "1";
+    $("#osmDetails").hidden = custom;
+    $("#osmDetails").open = !catalog && !custom;
     if (!custom) details(p);
-    else if (!meta)
+    else if (!meta || !catalog)
         nearby(p, (item) => {
             card.close();
             item.progress = p.progress;
@@ -822,7 +835,7 @@ function showStop(p, custom = false, meta = null) {
     $("#stopFrom").onclick = () => endpoint(0);
     $("#stopTo").onclick = () => endpoint(points.length-1);
     if (!card.open) card.showModal();
-    if (meta) inspectPlace(p, meta);
+    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}));
 }
 $("#stopClose").onclick = () => card.close();
 card.addEventListener("click", (e) => {

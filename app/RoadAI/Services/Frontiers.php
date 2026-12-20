@@ -4,12 +4,13 @@ namespace App\RoadAI\Services;
 
 class Frontiers
 {
+    private static ?array $grid = null;
     public static function check(array $line): ?array
     {
         if (count($line) < 2 || ! is_file(resource_path('roadai/frontiers.json'))) {
             return null;
         }
-        $grid = json_decode(file_get_contents(resource_path('roadai/frontiers.json')), true);
+        $grid = self::$grid ??= json_decode(file_get_contents(resource_path('roadai/frontiers.json')), true);
         if (! $grid) {
             return null;
         }

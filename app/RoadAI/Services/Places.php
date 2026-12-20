@@ -55,8 +55,12 @@ class Places
     {
         $urls = array_unique(array_filter([config('roadai.overpass'), 'https://overpass-api.de/api/interpreter']));
         foreach ($urls as $url) {
+            $cooldown = 'ra:overpass:cooldown:'.hash('sha256', $url);
+            if (Cache::has($cooldown)) {
+                continue;
+            }
             try {
-                $http = Http::withHeaders(['Accept' => '*/*'])->connectTimeout(4)->timeout(str_contains($query, '[timeout:6]') ? 8 : 21);
+                $http = Http::withHeaders(['Accept' => '*/*'])->connectTimeout(3)->timeout(str_contains($query, '[timeout:6]') ? 7 : 12);
                 $response = strlen(urlencode($query)) < 7800 ? $http->get($url, ['data' => $query]) : $http->asForm()->post($url, ['data' => $query]);
                 $data = $response->throw()->json();
                 if (! is_array($data['elements'] ?? null) || isset($data['remark'])) {
@@ -65,6 +69,9 @@ class Places
 
                 return $data['elements'];
             } catch (\Exception $e) {
+                if (! $e instanceof RequestException || $e->response->status() === 429 || $e->response->serverError()) {
+                    Cache::put($cooldown, true, 20);
+                }
                 logger()->warning('RoadAI Overpass', ['host' => parse_url($url, PHP_URL_HOST), 'http' => $e instanceof RequestException ? $e->response->status() : 0, 'exception' => $e::class]);
             }
         }
@@ -75,7 +82,7 @@ class Places
     {
         $path = $this->simplify($route['line']);
         // A series of overlapping boxes avoids repeating a long around polyline per category.
-        $query = '[out:json][timeout:18];(';
+        $query = '[out:json][timeout:9];(';
         $line = $route['line'];
         $step = max(1, (int) ceil(count($line) / 22));
         $tag = '[~"^(amenity|shop|tourism|leisure)$"~"^(fuel|supermarket|convenience|general|bakery|hotel|motel|guest_house|hostel|resort|viewpoint|cafe|restaurant|fast_food|mall|department_store)$"]';

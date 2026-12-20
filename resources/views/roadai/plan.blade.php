@@ -1,4 +1,10 @@
 @extends('roadai.layouts.app')
+@push('head')
+@if(filled(config('roadplaces.map_key')))
+<link rel="preconnect" href="https://mapgl.2gis.com">
+<link rel="preload" as="script" href="https://mapgl.2gis.com/api/js/v1">
+@endif
+@endpush
 @section('content')
 @php
 $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')),true);
@@ -67,7 +73,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
 <div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
-<div id="gisSearch" class="gisSearch" hidden><div class="row"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Адрес, организация или место"><button type="button" class="soft" id="gisFind">Найти</button><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button></div><div id="gisResults" role="status" hidden></div></div>
+<div id="gisSearch" class="gisSearch" hidden><div class="row"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Адрес, организация или место"><button type="button" class="soft" id="gisFind">Найти</button><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button></div><div id="gisResults" role="status" hidden></div><div class="row"><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false">⚠ Дорожные события</button><small id="gisEventStatus" role="status"></small></div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 <div id="borderNote" class="borderWarning" role="alert" hidden></div>
 </div>
@@ -82,7 +88,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="row spread flow"><label>Порядок<select id="order"><option value="spread">По всей дороге</option><option value="km">От старта к финишу</option></select></label>
 <button type="button" id="applyStops" hidden>Добавить остановки</button></div>
 <div id="picked" class="row flow"></div>
-<div id="results"></div>
+<div id="results"></div><button type="button" class="soft" id="morePlaces" hidden>Показать ещё</button>
 <small id="scan" role="status"></small>
 <small>Места: Overpass. Расстояния по прямой. Данные могут быть неполными.</small>
 </div></details>
@@ -90,6 +96,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </section>
 </aside>
 </div></div>
+<dialog id="roadEvent" aria-labelledby="roadEventTitle"><div class="stack"><div class="row spread"><h2 id="roadEventTitle"></h2><button type="button" class="soft" data-close aria-label="Закрыть">✕</button></div><p id="roadEventText"></p><small>Источник: TomTom Traffic</small></div></dialog>
 <dialog id="budgetDetails" aria-labelledby="budgetTitle"><div class="stack"><div class="row spread"><h2 id="budgetTitle">Расходы по категориям</h2><button type="button" id="budgetClose" class="soft" aria-label="Закрыть" autofocus>✕</button></div><div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div><div class="metrics">
 @foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
 <div class="tile row spread"><div><small id="{{ $id }}Label">{{ $title }}</small><h3 id="{{ $id }}"></h3></div><span class="icon">{{ $emoji }}</span></div>
@@ -101,14 +108,14 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <h2 id="stopTitle" style="overflow-wrap:anywhere"></h2>
 <p id="stopInfo" style="overflow-wrap:anywhere"></p>
 <div id="mapObject" hidden></div><div class="row flow"><button type="button" class="soft" id="stopFrom">Отсюда</button><button type="button" class="soft" id="stopTo">Сюда</button></div>
-<div id="neighbors"></div><div id="features"></div>
+<div id="neighbors"></div><details id="osmDetails" hidden><summary>Дополнительные данные OpenStreetMap</summary><div id="features"></div>
 <section id="directory" data-gis="{{ filled(config('roadplaces.key'))?'1':'0' }}" hidden>
 <div class="dirActions"></div><small role="status"></small><div class="dirList"></div>
-</section><label id="customLabel">Название остановки<input id="customName" placeholder="Например, АЗС" maxlength="140"></label>
+</section></details><label id="customLabel">Название остановки<input id="customName" placeholder="Например, АЗС" maxlength="140"></label>
 <small role="status" id="stopError"></small>
 <button type="button" id="stopNow">Добавить в маршрут</button>
 <button type="button" class="soft" id="stopAdd"></button>
 </div></dialog>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=gis1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=gis2') }}"></script>@endpush
 

@@ -1,5 +1,5 @@
 import { $, post } from "./app.js";
-import { business } from "./directory.js?v=gis1";
+import { business } from "./directory.js?v=gis2";
 const node = (tag, text) => {const e=document.createElement(tag); e.textContent=text; return e;};
 let inspection = 0;
 export function bindMapSearch(map) {
@@ -74,14 +74,32 @@ export async function inspectPlace(p, meta) {
                 }catch(e){if(valid()){list.textContent=e.message;b.disabled=false;}}
             };
         }
+        if(item.type==="building" && item.id){
+            const link=node("a","Полная карточка здания в 2ГИС ↗");
+            link.href="https://2gis.ru/geo/"+item.id;link.target="_blank";link.rel="noopener noreferrer";root.append(link);
+        }
         root.append(node("small","Источник: 2ГИС"));
     }
     try {
+        if(meta.route) {
+            $("#stopTitle").textContent=p.kind+" · рядом с маршрутом";
+            const {items}=await post("directory",{source:"2gis",lat:p.lat,lon:p.lon,kind:p.kind,ref:null});
+            if(!valid())return;
+            if(!items.length){$("#stopTitle").textContent=p.name;status.textContent="2ГИС не нашёл организации рядом с этой остановкой.";return;}
+            root.replaceChildren(node("strong","Организации рядом с остановкой"), ...items.map(business));
+            root.querySelector("details").open=true;
+            return;
+        }
         if(meta.item && meta.item.type !== "branch"){display(meta.item);return;}
         const {items}=await post("map-catalog",{action:"inspect",id:meta.id??null,lat:p.lat,lon:p.lon});
         if(!valid())return;
         if(items.length)display(items[0]);
         else if(meta.item)display(meta.item);
         else status.textContent="Адрес не найден. Можно выбрать точку по координатам.";
-    }catch(e){if(valid())status.textContent=e.message;}
+    }catch(e){if(valid()){
+        if(meta.route)$("#stopTitle").textContent=p.name;
+        status.textContent=e.message;
+        const retry=node("button","Повторить запрос");retry.type="button";retry.className="soft";
+        retry.onclick=()=>inspectPlace(p,meta);root.append(retry);
+    }}
 }

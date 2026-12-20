@@ -52,6 +52,37 @@ class RoadAiTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_route_stop_catalog_preserves_business_identity(): void
+    {
+        config(['roadplaces.key' => 'fake-gis-key', 'roadplaces.daily' => 100]);
+        Http::fake(['https://catalog.api.2gis.com/*' => Http::response([
+            'meta' => ['code' => 200],
+            'result' => ['items' => [[
+                'id' => '70000001012345678', 'type' => 'branch', 'name' => 'АЗС',
+                'full_address_name' => 'Тюмень, улица Ленина, 1', 'point' => ['lat' => 57.15, 'lon' => 65.53],
+            ]]],
+        ])]);
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/roadai/directory', ['source' => '2gis', 'kind' => 'АЗС', 'lat' => 57.15, 'lon' => 65.53])
+            ->assertOk()->assertJsonPath('items.0.id', '70000001012345678')
+            ->assertJsonPath('items.0.address', 'Тюмень, улица Ленина, 1');
+    }
+
+    public function test_traffic_events_are_bounded_and_normalized(): void
+    {
+        config(['navigation.tomtom' => 'test-key']);
+        Http::fake(['https://api.tomtom.com/traffic/*' => Http::response(['incidents' => [[
+            'geometry' => ['type' => 'LineString', 'coordinates' => [[65.53, 57.15], [65.54, 57.16]]],
+            'properties' => ['iconCategory' => 1, 'events' => [['description' => 'ДТП']], 'delay' => 125],
+        ]]])]);
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/roadai/incidents', ['west' => 65.5, 'south' => 57.1, 'east' => 65.6, 'north' => 57.2])
+            ->assertOk()->assertJsonPath('items.0.title', 'ДТП')->assertJsonPath('items.0.delay', 3)
+            ->assertJsonPath('items.0.lat', 57.15);
+        $this->postJson('/roadai/incidents', ['west' => 60, 'south' => 57.1, 'east' => 65.6, 'north' => 57.2])->assertUnprocessable();
+        Http::assertSentCount(1);
+    }
+
     public function test_budget_and_split(): void
     {
         $e = $this->data();

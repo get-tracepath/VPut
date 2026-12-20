@@ -8,15 +8,16 @@ export function objectId(event) {
     }
     return null;
 }
-export function createMapGL(box, key, click, ready, fail) {
+export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () => {}) {
     const api = window.mapgl;
     const map = new api.Map(box, {
         key, center: [65.534, 57.153], zoom: 13,
-        zoomControl: "topRight", trafficControl: "topRight",
+        zoomControl: "topRight", trafficControl: "topRight", trafficOn: true,
         floorControl: "topRight", enableTrackResize: true,
         copyright: "bottomLeft",
     });
-    let overlays = [], dead = false, picked = null, timer;
+    let lastMarkerClick=0, choosePlace;
+    let overlays = [], placeOverlays = new Map(), routeLine, routePoints, dead = false, picked = null, timer;
     const stop = () => {
         if (dead) return;
         dead = true;
@@ -26,12 +27,12 @@ export function createMapGL(box, key, click, ready, fail) {
     };
     timer = setTimeout(stop, 15000);
     map.on("styleloaderror", stop);
-    map.once("idle", () => { if (!dead) { clearTimeout(timer); ready(); } });
+    map.once("styleload", () => { if (!dead) { clearTimeout(timer); ready(); } });
     map.on("click", e => {
         if (!Array.isArray(e.lngLat)) return;
         const id = objectId(e);
         map.setSelectedObjects(e.target?.id ? [e.target.id] : []);
-        click(lngLat(e.lngLat), map.getZoom(), { id });
+        setTimeout(() => { if (!dead && Date.now()-lastMarkerClick>100) click(lngLat(e.lngLat), map.getZoom(), { id }); }, 0);
     });
     function center(p) { map.setCenter([p.lon, p.lat]); map.setZoom(17); }
     function marker(coords, title, action) {
@@ -46,6 +47,9 @@ export function createMapGL(box, key, click, ready, fail) {
     }
     function render({coords, points, line, others, stretches, crossings, items, select, fit}) {
         if (dead) return;
+        const routeChanged = routeLine !== line || routePoints !== points || fit;
+        if (routeChanged) {
+        routeLine = line; routePoints = points;
         overlays.forEach(o => o.destroy());
         overlays = [];
         function stroke(path, color, width) {
@@ -59,7 +63,22 @@ export function createMapGL(box, key, click, ready, fail) {
         points.filter(p => p.lat !== "" && p.lon !== "").forEach((p,i) =>
             marker([+p.lat,+p.lon], String(i+1), () => click([+p.lat,+p.lon], map.getZoom(), {name:p.name})));
         crossings.forEach(p => marker(p, "⚠", () => click(p, map.getZoom(), {name:"Пересечение границы"})));
-        items.forEach((p,i) => marker([p.lat,p.lon], ({АЗС:"⛽",Отели:"🏨",Еда:"🍴",Магазины:"🛒",Виды:"📸",Курорты:"🏝"})[p.kind] || "•", () => select(i)));
+        }
+        choosePlace=select;
+        const next=new Map();
+        items.forEach((p,i)=>{
+            const k=p.lat+":"+p.lon+":"+p.kind;
+            if(next.has(k))return;
+            let entry=placeOverlays.get(k);
+            if(!entry){
+                const mark=new api.Marker(map,{coordinates:[+p.lon,+p.lat],label:{text:({АЗС:"⛽",Отели:"🏨",Еда:"🍴",Магазины:"🛒",Виды:"📸",Курорты:"🏝"})[p.kind] || "•",offset:[0,0]}});
+                entry={mark,index:i};
+                mark.on("click",()=>{lastMarkerClick=Date.now();choosePlace?.(entry.index);});
+            }
+            entry.index=i;next.set(k,entry);
+        });
+        for(const [k,entry] of placeOverlays)if(!next.has(k))entry.mark.destroy();
+        placeOverlays=next;
         const bounds = line.length ? line.concat(...others) : coords;
         if (fit && bounds.length > 1) {
             const b = bounds.reduce((b,[lat,lon])=>({southWest:[Math.min(b.southWest[0],lon),Math.min(b.southWest[1],lat)],northEast:[Math.max(b.northEast[0],lon),Math.max(b.northEast[1],lat)]}),{southWest:[Infinity,Infinity],northEast:[-Infinity,-Infinity]});
@@ -69,6 +88,8 @@ export function createMapGL(box, key, click, ready, fail) {
     const toolbar = box.parentElement.querySelector(".mapToolbar");
     const observer = new ResizeObserver(() => map.setControlsLayoutPadding({top:toolbar.offsetHeight+22}));
     observer.observe(toolbar);
+    map.setControlsLayoutPadding({top:toolbar.offsetHeight+22});
+    bindRoadEvents(map,api);
     map.on("destroy", () => observer.disconnect());
     return {render, center, getCenter: () => lngLat(map.getCenter()), tilt: () => map.setPitch(map.getPitch() > 0 ? 0 : 45), select(p) {
         center(p);

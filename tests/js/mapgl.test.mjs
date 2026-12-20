@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../../public/roadai-assets/js/mapgl.js', import.meta.url), 'utf8');
-const {lngLat, objectId} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {lngLat, objectId, createMapGL} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('MapGL coordinate order is explicitly converted', ()=>{
     assert.deepEqual(lngLat([57.153,65.534]),[65.534,57.153]);
     assert.deepEqual(lngLat(lngLat([57.153,65.534])),[57.153,65.534]);
@@ -12,4 +12,35 @@ test('click selection preserves long catalog IDs without numeric conversion', ()
     assert.equal(objectId({targetData:{id:'4504235299048514'},target:{id:'x'}}),'4504235299048514');
     assert.equal(objectId({target:{id:'bad?key=x'}}),null);
     assert.equal(objectId({}),null);
+});
+
+test('MapGL uses traffic and preserves markers between incremental results', () => {
+    const made=[], events={};
+    class StubMap {
+        constructor(_box,options){assert.equal(options.trafficOn,true);}
+        on(name,cb){events[name]=cb;}
+        once(name,cb){events[name]=cb;}
+        setControlsLayoutPadding(){}
+        destroy(){}
+    }
+    class StubMarker {
+        constructor(){made.push(this);}
+        on(_name,cb){this.cb=cb;}
+        destroy(){this.destroyed=true;}
+    }
+    globalThis.window={mapgl:{Map:StubMap,Marker:StubMarker}};
+    globalThis.ResizeObserver=class {observe(){} disconnect(){}};
+    const box={parentElement:{querySelector:()=>({offsetHeight:20})}};
+    const gis=createMapGL(box,'demo',()=>{},()=>{},()=>{});
+    events.styleload();
+    const base={coords:[],points:[],line:[],others:[],stretches:[],crossings:[],fit:false};
+    const a={lat:57.1,lon:65.5,kind:'АЗС'},b={lat:57.2,lon:65.6,kind:'Отели'};
+    let selected;
+    gis.render({...base,items:[a],select:i=>selected=i});
+    gis.render({...base,items:[b,a],select:i=>selected=i});
+    assert.equal(made.length,2);
+    made[0].cb();
+    assert.equal(selected,1);
+    gis.render({...base,items:[b],select:()=>{}});
+    assert.equal(made[0].destroyed,true);
 });
