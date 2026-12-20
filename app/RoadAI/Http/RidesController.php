@@ -94,7 +94,7 @@ class RidesController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->completed_at && ! $t->cancelled_at && $t->departure >= today()->toDateString(), 409);
+            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->started_at && ! $t->completed_at && ! $t->cancelled_at && $t->departure >= today()->toDateString(), 409);
             $member = $t->members()->where('user_id', auth()->id())->whereIn('status', ['pending', 'accepted'])->lockForUpdate()->first();
             abort_unless($member, 403);
             $member->update(['status' => 'declined', 'withdrawn_at' => now()]);

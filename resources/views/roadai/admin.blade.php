@@ -4,7 +4,7 @@
 <div class="staff stack">
 <div class="staffShell"><nav class="staffNav card stack" aria-label="Разделы управления">
 <div class="staffIdentity"><strong>VPUT ADMIN</strong><small>Панель администратора</small></div>
-@foreach(['overview'=>'Обзор','members'=>'Пользователи','journeys'=>'Поездки и модерация','bookings'=>'Заявки','signals'=>'SOS','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)
+@foreach(['overview'=>'Обзор','members'=>'Пользователи','journeys'=>'Поездки и модерация','arrival-disputes'=>'Споры по поездкам','bookings'=>'Заявки','signals'=>'SOS','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)
 <a href="#{{ $id }}">{{ $text }}@if($id==='signals' && $stats['Открытые SOS'])<b class="chip alertCount">{{ $stats['Открытые SOS'] }}</b>@endif @if($id==='checks' && $stats['Открытые жалобы'])<b class="chip alertCount">{{ $stats['Открытые жалобы'] }}</b>@endif</a>
 @endforeach
 <form action="{{ route('staff.logout') }}" method="post">@csrf<button class="link staffLogout">↪ Выйти</button></form></nav>
@@ -48,14 +48,31 @@
 </td></tr>
 @empty<tr><td colspan="5">Никого не нашли</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$users->fragment('members')])</section>
-<section class="card stack" id="journeys"><h2>Поездки и модерация</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['open'=>'Открыт набор','closed'=>'Набор закрыт','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
+<section class="card stack" id="journeys"><h2>Поездки и модерация</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['open'=>'Открыт набор','closed'=>'Набор закрыт','in_progress'=>'В пути','awaiting'=>'Ожидают подтверждения','disputed'=>'Открыт спор','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
 @forelse($trips as $trip)
-<tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>{{ match($trip->state()){'cancelled'=>'Отменена','done'=>'Завершена',default=>$trip->status==='open'?'Открыт набор':'Набор закрыт'} }} · {{ $trip->members_count }}</td><td>
+<tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>{{ $trip->phaseLabel() }} · {{ $trip->members_count }}</td><td>
 @if($trip->status==='open')<form method="post" action="{{ route('staff.hide',$trip) }}">@csrf<button class="soft">Снять с публикации</button></form>
-@else<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}" data-confirm="Удалить поездку и связанные данные навсегда?">@csrf @method('DELETE')
+@elseif(!$trip->started_at || $trip->completed_at || $trip->cancelled_at)<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}" data-confirm="Удалить поездку и связанные данные навсегда?">@csrf @method('DELETE')
 <p>Будут удалены заявки, переписка и отзывы поездки.</p><input type="password" name="current_password" required placeholder="Ваш пароль" autocomplete="current-password"><button class="danger">Удалить навсегда</button></form></details>@endif</td></tr>
 @empty<tr><td colspan="5">Поездок пока нет</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$trips->fragment('journeys')])</section>
+<section class="card stack" id="arrival-disputes">
+<h2>Споры по поездкам · {{ $arrivalDisputes->total() }}</h2>
+@forelse($arrivalDisputes as $dispute)
+<article class="tile stack">
+<div class="row spread flow"><strong>{{ $dispute->trip->title() }}</strong><span class="chip">{{ $dispute->arrival_disputed_at->format('d.m H:i') }}</span></div>
+<p>Пассажир: {{ $dispute->user->name }} · Водитель: {{ $dispute->trip->owner->name }}</p>
+<p style="overflow-wrap:anywhere">{{ $dispute->arrival_dispute_reason }}</p>
+<a href="{{ route('ra.show',$dispute->trip) }}">Открыть поездку</a>
+<form class="row flow" method="post" action="{{ route('staff.arrival',$dispute->trip) }}">@csrf
+<input type="hidden" name="member" value="{{ $dispute->id }}">
+<button name="decision" value="confirmed">Подтвердить участие</button>
+<button class="soft" name="decision" value="not_travelled">Участие не состоялось</button>
+</form>
+</article>
+@empty<p>Открытых споров нет.</p>@endforelse
+@include('roadai.parts.pages',['list'=>$arrivalDisputes->fragment('arrival-disputes')])
+</section>
 <section class="card stack" id="bookings"><h2>Заявки пассажиров</h2>
 <form class="row flow" action="{{ route('staff.home') }}#bookings"><label>Статус<select name="request_state"><option value="">Все</option>@foreach(['pending'=>'На рассмотрении','accepted'=>'Приняты','declined'=>'Отклонены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['request_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Показать</button></form>
 <div class="tableWrap"><table><thead><tr><th>Поездка</th><th>Пассажир</th><th>Водитель</th><th>Статус</th><th>Дата заявки</th></tr></thead><tbody>

@@ -46,6 +46,13 @@ class InboxItem extends Model
             'withdrawn' => 'Заявка отозвана',
             'closed' => 'Набор завершён, заявка не принята',
             'review' => 'Новый отзыв',
+            'trip_started' => 'Поездка началась',
+            'arrival_requested' => 'Подтвердите прибытие',
+            'arrival_reminder' => 'Напоминание: подтвердите прибытие',
+            'arrival_confirmed' => 'Пассажир подтвердил прибытие',
+            'arrival_disputed' => 'Пассажир сообщил о проблеме',
+            'arrival_resolved' => 'Модератор рассмотрел обращение',
+            'trip_completed' => 'Поездка завершена',
             default => 'Уведомление',
         };
     }

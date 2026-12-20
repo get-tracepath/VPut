@@ -15,12 +15,12 @@ final class TripEvents
             InboxItem::where('member_id', $member->id)->where('kind', 'request')->whereNull('read_at')->update(['read_at' => now()]);
         }
         $prefs = Identity::find($recipient);
-        if ($prefs && $kind !== 'cancelled' && ! ($kind === 'review' ? $prefs->reviews : $prefs->events)) {
+        if ($prefs && ! in_array($kind, ['cancelled', 'trip_started', 'arrival_requested', 'arrival_reminder', 'arrival_confirmed', 'arrival_disputed', 'arrival_resolved', 'trip_completed'], true) && ! ($kind === 'review' ? $prefs->reviews : $prefs->events)) {
             return;
         }
         InboxItem::create([
             'trip_id' => $trip->id, 'user_id' => $recipient, 'kind' => $kind,
-            'sender_id' => auth()->id(), 'member_id' => $member?->id,
+            'sender_id' => auth()->id() ?? $trip->user_id, 'member_id' => $member?->id,
         ]);
     }
 }

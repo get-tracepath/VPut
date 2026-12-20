@@ -208,8 +208,9 @@ class TrustController
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             Gate::authorize('manage', $t);
-            abort_if($t->cancelled_at || $t->completed_at || $t->status === 'private', 409);
+            abort_if($t->cancelled_at || $t->completed_at || $t->arrival_requested_at || $t->status === 'private', 409);
             $t->update(['status' => 'closed', 'cancelled_at' => now(), 'share' => null]);
+            \App\RoadAI\Services\TripLifecycle::record($t, 'cancelled');
             foreach ($t->members()->whereIn('status', ['accepted', 'pending'])->get() as $m) {
                 TripEvents::emit($t, 'cancelled', $m->user_id, $m);
                 if ($m->status === 'pending') {

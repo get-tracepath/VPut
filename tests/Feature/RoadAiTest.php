@@ -173,11 +173,119 @@ class RoadAiTest extends TestCase
         $review = ['target_id' => $owner->id, 'rating' => 5, 'comment' => 'Спасибо'];
         $this->post($url.'/review', $review)->assertForbidden();
         $this->post($url.'/complete')->assertForbidden();
+        $this->actingAs($owner)->post($url.'/complete')->assertStatus(409);
+        $this->post($url.'/start')->assertRedirect();
+        $this->assertSame('in_progress', $t->fresh()->phase());
+        $this->post($url.'/start')->assertStatus(409);
+        $this->actingAs($guest)->post($url.'/withdraw')->assertStatus(409);
         $this->actingAs($owner)->post($url.'/complete')->assertRedirect();
+        $this->assertNull($t->fresh()->completed_at);
+        $this->assertSame('awaiting_confirmation', $t->fresh()->phase());
+        $this->actingAs($guest)->get($url)->assertOk()->assertSee('Да, поездка состоялась');
+        $this->post($url.'/review', $review)->assertForbidden();
+        $this->actingAs($third)->post($url.'/arrival', ['decision' => 'confirmed'])->assertForbidden();
+        $this->actingAs($guest)->post($url.'/arrival', ['decision' => 'confirmed'])->assertRedirect();
         $this->assertNotNull($t->fresh()->completed_at);
+        $this->assertSame('confirmed', $t->fresh()->completion_method);
+        $this->get($url)->assertOk()->assertSee('Оцените поездку');
+        $this->actingAs($owner);
         $this->post($url.'/complete')->assertStatus(409);
         $this->actingAs($guest)->post($url.'/review', $review)->assertRedirect();
         $this->assertDatabaseCount('ra_reviews', 1);
+    }
+
+    private function lifecycleFixture(): array
+    {
+        [$owner, $guest, $other] = User::factory()->count(3)->afterCreating(fn ($u) => PhoneCode::bind($u->id, '+79990000'.str_pad($u->id, 3, '0', STR_PAD_LEFT)))->create();
+        $this->actingAs($owner)->postJson('/roadai/trips', $this->data())->assertCreated();
+        $trip = Trip::firstOrFail();
+        $url = '/roadai/trips/'.$trip->id;
+        $this->post($url.'/publish', ['seats' => 3])->assertRedirect();
+        $this->post($url.'/start')->assertStatus(409);
+        $trip->update(['departure' => today()->toDateString()]);
+        foreach ([$guest, $other] as $user) {
+            Member::create(['trip_id' => $trip->id, 'user_id' => $user->id, 'status' => 'accepted']);
+        }
+        $this->actingAs($owner)->post($url.'/start')->assertRedirect();
+        $this->post($url.'/complete')->assertRedirect();
+
+        return [$trip, $url, $owner, $guest, $other];
+    }
+
+    public function test_arrival_timeout_reminds_and_never_grants_unconfirmed_reviews(): void
+    {
+        [$trip, $url, $owner, $guest, $other] = $this->lifecycleFixture();
+        $this->actingAs($guest)->post($url.'/arrival', ['decision' => 'confirmed'])->assertRedirect();
+        $this->post($url.'/arrival', ['decision' => 'confirmed'])->assertStatus(409);
+        $this->travel(25)->hours();
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertDatabaseCount('ra_trip_events', 3);
+        $this->assertDatabaseHas('ra_inbox', ['user_id' => $other->id, 'kind' => 'arrival_reminder']);
+        $this->assertSame(1, \App\RoadAI\Models\InboxItem::where('kind', 'arrival_reminder')->count());
+        $this->assertNull($trip->fresh()->completed_at);
+        $this->travel(24)->hours();
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertSame('timeout', $trip->fresh()->completion_method);
+        $this->actingAs($other)->post($url.'/review', ['target_id' => $owner->id, 'rating' => 5])->assertForbidden();
+        $this->actingAs($owner)->post($url.'/review', ['target_id' => $other->id, 'rating' => 5])->assertForbidden();
+        $this->actingAs($guest)->post($url.'/review', ['target_id' => $owner->id, 'rating' => 5, 'tags' => ['Пунктуальность']])->assertRedirect();
+        $this->assertSame(['Пунктуальность'], \App\Models\Review::firstOrFail()->tags);
+    }
+
+    public function test_open_sos_prevents_timeout_completion(): void
+    {
+        [$trip, $url, $owner, $guest] = $this->lifecycleFixture();
+        $this->actingAs($guest)->post($url.'/sos')->assertRedirect();
+        $this->travel(49)->hours();
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertNull($trip->fresh()->completed_at);
+        $this->assertTrue(\App\RoadAI\Models\Conversation::where('user_id', $guest->id)->firstOrFail()->writable());
+    }
+
+    public function test_solo_trip_finishes_without_passenger_confirmation(): void
+    {
+        $owner = User::factory()->create();
+        PhoneCode::bind($owner->id, '+79990000001');
+        $this->actingAs($owner)->postJson('/roadai/trips', $this->data())->assertCreated();
+        $trip = Trip::firstOrFail();
+        $url = '/roadai/trips/'.$trip->id;
+        $this->post($url.'/publish', ['seats' => 1])->assertRedirect();
+        $trip->update(['departure' => today()->toDateString()]);
+        $this->post($url.'/start')->assertRedirect();
+        $this->post($url.'/complete')->assertRedirect();
+        $this->assertSame('solo', $trip->fresh()->completion_method);
+        $this->assertNotNull($trip->fresh()->completed_at);
+        $this->assertDatabaseCount('ra_reviews', 0);
+    }
+
+    public function test_arrival_dispute_requires_moderation_and_preserves_privacy(): void
+    {
+        [$trip, $url, $owner, $guest, $other] = $this->lifecycleFixture();
+        $this->actingAs($guest)->postJson($url.'/arrival', ['decision' => 'disputed'])->assertUnprocessable();
+        $this->post($url.'/arrival', ['decision' => 'disputed', 'reason' => 'Не состоялась'])->assertRedirect();
+        $member = Member::where('user_id', $guest->id)->firstOrFail();
+        $this->assertNotSame('Не состоялась', $member->getRawOriginal('arrival_dispute_reason'));
+        $this->assertSame('disputed', $trip->fresh()->phase());
+        $this->actingAs($other)->post($url.'/arrival', ['decision' => 'confirmed'])->assertRedirect();
+        $this->actingAs($owner)->get($url)->assertOk()->assertDontSee('Не состоялась');
+        $this->post($url.'/cancel')->assertStatus(409);
+        $this->post('/admin/trips/'.$trip->id.'/arrival-resolution', ['member' => $member->id, 'decision' => 'confirmed'])->assertForbidden();
+        $this->travel(49)->hours();
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertNull($trip->fresh()->completed_at);
+        $staff = User::factory()->create();
+        $this->actingAs($staff)->get('/roadai')->assertOk();
+        Profile::whereKey($staff->id)->firstOrFail()->forceFill(['role' => 'admin'])->save();
+        $secret = \App\RoadAI\Services\StaffTotp::enroll($staff->id, false);
+        $version = \App\RoadAI\Services\StaffTotp::verify($staff->id, \App\RoadAI\Services\StaffTotp::code($secret, intdiv(now()->timestamp, 30)));
+        $this->withSession(['staff_id' => $staff->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])
+            ->get('/admin')->assertOk()->assertSee('Не состоялась');
+        $this->post('/admin/trips/'.$trip->id.'/arrival-resolution', ['member' => $member->id, 'decision' => 'not_travelled'])->assertRedirect();
+        $this->assertSame('moderated', $trip->fresh()->completion_method);
+        $this->assertDatabaseHas('ra_staff_audit', ['action' => 'arrival_resolved']);
+        $this->assertNull($member->fresh()->arrival_confirmed_at);
+        $this->actingAs($guest)->post($url.'/review', ['target_id' => $owner->id, 'rating' => 1])->assertForbidden();
     }
 
     public function test_ai_and_route_contracts(): void

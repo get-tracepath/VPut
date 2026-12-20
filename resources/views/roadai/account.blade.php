@@ -31,6 +31,6 @@
 @include('roadai.parts.requests')
 @include('roadai.parts.security')
 @include('roadai.parts.garage')
-<section class="card stack" id="reviews"><h2>Отзывы обо мне</h2>@forelse($reviews as $item)<article class="tile"><b>★ {{ $item->rating }} · {{ $item->created_at->format('d.m.Y') }}</b><p>{{ $item->comment }}</p></article>@empty<p class="vacant">Здесь появятся отзывы участников поездок.</p>@endforelse</section>
+<section class="card stack" id="reviews"><h2>Отзывы обо мне</h2>@forelse($reviews as $item)<article class="tile"><b>★ {{ $item->rating }} · {{ $item->created_at->format('d.m.Y') }}</b>@if($item->tags)<div class="row flow">@foreach($item->tags as $tag)<span class="chip">{{ $tag }}</span>@endforeach</div>@endif @if($item->comment)<p>{{ $item->comment }}</p>@endif</article>@empty<p class="vacant">Здесь появятся отзывы участников поездок.</p>@endforelse</section>
 </div></div>
 @endsection

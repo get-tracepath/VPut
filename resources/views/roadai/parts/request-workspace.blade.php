@@ -10,7 +10,7 @@
 <section class="card stack requestTrip">
 <div class="row flow spread"><div>
 <b class="chip">{{ $trip->departure }} {{ $trip->leave_time }}</b>
-<b class="chip green">{{ $trip->status==='private'?'Черновик':'Мест свободно · '.($trip->seats-$trip->accepted()->count()) }}</b>
+<b class="chip green">{{ $trip->status==='open'?'Мест свободно · '.($trip->seats-$trip->accepted()->count()):$trip->phaseLabel() }}</b>
 <h2 class="rideTitle">{{ $trip->title() }}</h2><p>{{ $trip->vehicle }}</p></div>
 <a href="{{ route('ra.show',$trip) }}">Открыть поездку →</a></div>
 @if($trip->status==='private')
@@ -22,7 +22,7 @@
 <p>{{ $member->passenger_note }}</p>
 @if(!in_array($member->user_id,$excluded))
 <a class="chatLink" href="{{ route('ra.chat',$member->id) }}">Написать пассажиру</a>
-@if($member->status==='accepted')<b class="chip green">В экипаже</b>
+@if($member->status==='accepted')<b class="chip green">{{ $trip->started_at?$trip->phaseLabel():'В экипаже' }}</b>
 @else
 <form class="row flow requestActions" method="post" action="{{ route('ra.decide',$trip) }}">@csrf
 <input type="hidden" name="member" value="{{ $member->id }}">
@@ -48,7 +48,7 @@
 @if($entry->passenger_note)<p>{{ $entry->passenger_note }}</p>@endif
 <div class="row flow"><a class="btn soft" href="{{ route('ra.chat',$entry->id) }}">Чат</a>
 @if($entry->status==='accepted'||$entry->trip->status==='open')<a href="{{ route('ra.show',$entry->trip) }}">К поездке →</a>@endif
-@if(in_array($entry->status,['pending','accepted'])&&in_array($entry->trip->status,['open','closed'])&&!$entry->trip->cancelled_at&&!$entry->trip->completed_at&&$entry->trip->departure>=today()->toDateString())<form action="{{ route('ra.withdraw',$entry->trip) }}" method="post">@csrf<button class="soft">{{ $entry->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
+@if(in_array($entry->status,['pending','accepted'])&&in_array($entry->trip->status,['open','closed'])&&!$entry->trip->cancelled_at&&!$entry->trip->completed_at&&!$entry->trip->started_at&&$entry->trip->departure>=today()->toDateString())<form action="{{ route('ra.withdraw',$entry->trip) }}" method="post">@csrf<button class="soft">{{ $entry->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
 </div></article>
 @empty<section class="card"><h2>Исходящих заявок нет</h2><a href="{{ route('ra.drivers') }}">Найти поездку →</a></section>@endforelse
 @include('roadai.parts.pages',['list'=>$outgoing])

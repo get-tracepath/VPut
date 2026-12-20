@@ -142,3 +142,13 @@ Artisan::command('vput:sanitize-car-photos {--apply : Перекодироват
     $this->info("Перекодировано: $done. Пропущено или не удалось: $failed.");
     return $failed ? 1 : 0;
 })->purpose('Удалить метаданные старых фотографий автомобилей');
+
+
+Artisan::command('vput:finalize-trips', function () {
+    $lifecycle = app(\App\RoadAI\Services\TripLifecycle::class);
+    $lifecycle->remindPending();
+    $count = $lifecycle->finalizeExpired();
+    $this->info('Завершено поездок: '.$count);
+})->purpose('Завершить поездки с истёкшим сроком подтверждения без открытых споров или SOS');
+
+\Illuminate\Support\Facades\Schedule::command('vput:finalize-trips')->everyFiveMinutes()->withoutOverlapping();

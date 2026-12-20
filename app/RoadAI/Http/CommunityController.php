@@ -97,33 +97,41 @@ class CommunityController
         });
     }
 
-    public function complete(Trip $trip)
+    public function start(Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
     {
-        DB::transaction(function () use ($trip) {
-            $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            Gate::authorize('manage', $t);
-            abort_if($t->status === 'private' || $t->cancelled_at || $t->completed_at || $t->departure > today()->toDateString(), 409);
-            $t->update(['completed_at' => now(), 'status' => 'closed']);
-            $t->members()->where('status', 'pending')->eachById(function ($member) use ($t) {
-                TripEvents::emit($t, 'closed', $member->user_id, $member);
-            });
-            $t->members()->where('status', 'pending')->update(['status' => 'declined']);
-        });
+        $lifecycle->start($trip);
 
-        return to_route('ra.show', $trip)->with('ok', 'Поездка завершена. Теперь можно оставить отзыв.');
+        return redirect(route('ra.show', $trip).'#lifecycle')->with('ok', 'Поездка началась.');
+    }
+
+    public function complete(Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
+    {
+        $lifecycle->arrive($trip);
+
+        return redirect(route('ra.show', $trip).'#lifecycle')->with('ok', 'Прибытие отмечено.');
+    }
+
+    public function arrival(Request $r, Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
+    {
+        $d = $r->validate(['decision' => 'required|in:confirmed,disputed', 'reason' => 'nullable|required_if:decision,disputed|string|max:500']);
+        $lifecycle->respond($trip, $d['decision'], $d['reason'] ?? null);
+
+        return redirect(route('ra.show', $trip).'#lifecycle')->with('ok', $d['decision'] === 'confirmed' ? 'Прибытие подтверждено.' : 'Обращение передано модератору.');
     }
 
     public function review(Request $r, Trip $trip)
     {
-        $d = $r->validate(['target_id' => 'required|integer', 'rating' => 'required|integer|between:1,5', 'comment' => 'required|string|max:500']);
-        Gate::authorize('review', [$trip, (int) $d['target_id']]);
+        $d = $r->validate(['target_id' => 'required|integer', 'rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:500',
+            'tags' => 'sometimes|array|max:6', 'tags.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(Review::TAGS)]]);
         DB::transaction(function () use ($trip, $d) {
-            $review = Review::firstOrCreate(['trip_id' => $trip->id, 'author_id' => auth()->id(), 'target_id' => $d['target_id']], $d);
+            $locked = Trip::lockForUpdate()->findOrFail($trip->id);
+            Gate::authorize('review', [$locked, (int) $d['target_id']]);
+            $review = Review::firstOrCreate(['trip_id' => $locked->id, 'author_id' => auth()->id(), 'target_id' => $d['target_id']], array_merge($d, ['comment' => $d['comment'] ?? '']));
             if ($review->wasRecentlyCreated) {
-                TripEvents::emit($trip, 'review', $d['target_id']);
+                TripEvents::emit($locked, 'review', $d['target_id']);
             }
         });
 
-        return to_route('ra.show', $trip)->with('ok', 'Отзыв сохранён');
+        return redirect(route('ra.show', $trip).'#reviews-trip')->with('ok', 'Отзыв сохранён');
     }
 }

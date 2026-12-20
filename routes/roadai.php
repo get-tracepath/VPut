@@ -49,7 +49,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::post('account/name', [CabinetController::class, 'name'])->middleware('throttle:6,1,ra-name')->name('name');
         Route::post('account/password', [CabinetController::class, 'password'])->middleware('throttle:5,1,ra-password')->name('password');
         Route::post('ai/clear', [AssistantController::class, 'clear'])->middleware('throttle:10,1,ra-clear')->name('clear');
-        foreach (['publish', 'join', 'decide', 'review', 'close', 'complete'] as $action) {
+        foreach (['publish', 'join', 'decide', 'review', 'close', 'start', 'complete', 'arrival'] as $action) {
             Route::post('trips/{trip}/'.$action, [CommunityController::class, $action])->middleware('throttle:20,1')->name($action);
         }
         Route::middleware(Access::class.':admin')->group(function () {
@@ -67,6 +67,7 @@ Route::middleware(Privacy::class)->prefix('admin')->controller(AdminController::
         Route::get('/', 'index')->name('staff.home');
         Route::post('users/{user}/block', 'block')->name('staff.block');
         Route::post('trips/{trip}/hide', 'hide')->name('staff.hide');
+        Route::post('trips/{trip}/arrival-resolution', 'resolveArrival')->middleware('throttle:20,1')->name('staff.arrival');
         Route::delete('trips/{trip}', 'destroy')->name('staff.destroy');
         Route::post('alerts/{id}', 'resolve')->name('staff.resolve');
         Route::post('logout', 'logout')->name('staff.logout');

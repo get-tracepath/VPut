@@ -12,11 +12,45 @@ class Trip extends Model
 
     protected $fillable = ['user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
 
-    protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime'];
+    protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime', 'started_at' => 'datetime', 'arrival_requested_at' => 'datetime', 'confirmation_deadline_at' => 'datetime'];
 
     public function state()
     {
         return $this->cancelled_at ? 'cancelled' : ($this->status === 'private' ? 'draft' : ($this->completed_at ? 'done' : 'active'));
+    }
+
+    public function phase(): string
+    {
+        return match (true) {
+            $this->cancelled_at !== null => 'cancelled',
+            $this->completed_at !== null => 'done',
+            $this->accepted()->contains(fn ($m) => $m->arrival_disputed_at && ! $m->arrival_resolved_at) => 'disputed',
+            $this->arrival_requested_at !== null => 'awaiting_confirmation',
+            $this->started_at !== null => 'in_progress',
+            $this->status === 'private' => 'draft',
+            $this->status === 'open' => 'published',
+            default => 'recruitment_closed',
+        };
+    }
+
+    public function phaseLabel(): string
+    {
+        return match ($this->phase()) {
+            'cancelled' => 'Отменена',
+            'done' => 'Поездка завершена',
+            'disputed' => 'На рассмотрении модератора',
+            'awaiting_confirmation' => 'Ожидает подтверждения прибытия',
+            'in_progress' => 'В пути',
+            'draft' => 'Личная поездка',
+            'published' => 'Опубликовано',
+            default => 'Набор закрыт',
+        };
+    }
+
+    public function reviewableParticipants()
+    {
+        return $this->accepted()->filter(fn ($m) => ! $this->arrival_requested_at || $m->arrival_confirmed_at)
+            ->pluck('user_id')->push($this->user_id);
     }
 
     public function owner()

@@ -29,7 +29,7 @@ class Conversation extends Member
 
     public function writable(): bool
     {
-        return ! $this->trip->cancelled_at && ! $this->trip->completed_at && $this->trip->departure >= today()->toDateString() &&
+        return ! $this->trip->cancelled_at && ! $this->trip->completed_at && ($this->trip->started_at || $this->trip->departure >= today()->toDateString()) &&
             (($this->status === 'pending' && $this->trip->status === 'open') ||
             ($this->status === 'accepted' && in_array($this->trip->status, ['open', 'closed'], true)));
     }

@@ -10,7 +10,14 @@ class Member extends Model
 
     protected $fillable = ['user_id', 'trip_id', 'status', 'passenger_note', 'withdrawn_at'];
 
-    protected $casts = ['withdrawn_at' => 'datetime'];
+    protected $hidden = ['arrival_dispute_reason'];
+
+    protected $casts = ['withdrawn_at' => 'datetime', 'arrival_confirmed_at' => 'datetime', 'arrival_disputed_at' => 'datetime', 'arrival_resolved_at' => 'datetime', 'arrival_dispute_reason' => 'encrypted'];
+
+    public function arrivalPending(): bool
+    {
+        return ! $this->arrival_confirmed_at && ! $this->arrival_disputed_at && ! $this->arrival_resolved_at;
+    }
 
     public function trip()
     {

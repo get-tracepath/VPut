@@ -37,6 +37,9 @@ class InboxController
             $row->update(['read_at' => now()]);
         }
         $trip = $row->trip;
+        if (in_array($row->kind, ['trip_started', 'arrival_requested', 'arrival_reminder', 'arrival_confirmed', 'arrival_disputed', 'arrival_resolved', 'trip_completed'], true)) {
+            return redirect()->to(route('ra.show', $trip).($row->kind === 'trip_completed' ? '#reviews-trip' : '#lifecycle'));
+        }
         if ($row->kind === 'review') {
             return redirect()->to(route('ra.account').'#reviews');
         }

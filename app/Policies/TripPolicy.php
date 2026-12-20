@@ -34,7 +34,7 @@ final class TripPolicy
 
     public function review(User $user, Trip $trip, int $target): bool
     {
-        $group = $trip->accepted()->pluck('user_id')->push($trip->user_id);
+        $group = $trip->reviewableParticipants();
 
         return ! $trip->cancelled_at && $trip->completed_at && $group->contains($user->id)
             && $group->contains($target) && $target !== (int) $user->id;

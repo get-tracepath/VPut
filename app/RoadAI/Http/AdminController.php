@@ -53,7 +53,7 @@ class AdminController
             'q' => 'nullable|string|max:100',
             'role_filter' => 'nullable|in:user,admin,blocked',
             'trip_q' => 'nullable|string|max:100',
-            'trip_state' => 'nullable|in:open,closed,done,cancelled',
+            'trip_state' => 'nullable|in:open,closed,in_progress,awaiting,disputed,done,cancelled',
             'request_state' => 'nullable|in:pending,accepted,declined',
             'sos_state' => 'nullable|in:open,resolved',
             'report_state' => 'nullable|in:open,resolved',
@@ -70,7 +70,7 @@ class AdminController
             default => null,
         };
         $users = $users->orderByDesc('users.id')->paginate(15)->withQueryString();
-        $trips = Trip::with(['points', 'owner'])->withCount('members')->where('status', '!=', 'private');
+        $trips = Trip::with(['points', 'owner', 'members'])->withCount('members')->where('status', '!=', 'private');
         $tripQ = $filters['trip_q'] ?? '';
         if ($tripQ !== '') {
             $trips->where(function ($s) use ($tripQ) {
@@ -79,7 +79,10 @@ class AdminController
             });
         }
         match ($filters['trip_state'] ?? '') {
-            'open', 'closed' => $trips->where('status', $filters['trip_state'])->whereNull('cancelled_at')->whereNull('completed_at'),
+            'open', 'closed' => $trips->where('status', $filters['trip_state'])->whereNull('cancelled_at')->whereNull('completed_at')->whereNull('started_at'),
+            'in_progress' => $trips->whereNotNull('started_at')->whereNull('arrival_requested_at')->whereNull('cancelled_at')->whereNull('completed_at'),
+            'awaiting' => $trips->whereNotNull('arrival_requested_at')->whereNull('cancelled_at')->whereNull('completed_at')->whereDoesntHave('members', fn ($q) => $q->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')),
+            'disputed' => $trips->whereNull('cancelled_at')->whereNull('completed_at')->whereHas('members', fn ($q) => $q->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')),
             'done' => $trips->whereNotNull('completed_at')->whereNull('cancelled_at'),
             'cancelled' => $trips->whereNotNull('cancelled_at'),
             default => null,
@@ -111,7 +114,10 @@ class AdminController
         $usage = DB::table('ra_api_usage')->orderByDesc('day')->orderBy('service')->limit(90)->get();
         $audit = DB::table('ra_staff_audit')->latest('id')->paginate(20, ['*'], 'audit')->withQueryString();
 
-        return view('roadai.admin', compact('requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
+        $arrivalDisputes = Member::with(['user', 'trip.points', 'trip.owner'])->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')
+            ->whereHas('trip', fn ($q) => $q->whereNull('cancelled_at')->whereNull('completed_at'))->oldest('arrival_disputed_at')->paginate(15, ['*'], 'disputes')->withQueryString();
+
+        return view('roadai.admin', compact('arrivalDisputes', 'requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
     }
 
     public function block(Request $r, User $user)
@@ -145,12 +151,20 @@ class AdminController
         return $response;
     }
 
+    public function resolveArrival(Request $r, Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
+    {
+        $d = $r->validate(['member' => 'required|integer', 'decision' => 'required|in:confirmed,not_travelled']);
+        $lifecycle->resolve($trip, (int) $d['member'], $d['decision']);
+
+        return redirect(route('staff.home').'#arrival-disputes')->with('ok', 'Решение сохранено.');
+    }
+
     public function destroy(Request $r, Trip $trip)
     {
         $r->validate(['current_password' => 'required|string|current_password:web']);
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_if($t->status !== 'closed' || DB::table('ra_distress')->where('trip_id', $t->id)->whereNull('resolved_at')->exists(), 409);
+            abort_if($t->status !== 'closed' || ($t->started_at && ! $t->completed_at && ! $t->cancelled_at) || DB::table('ra_distress')->where('trip_id', $t->id)->whereNull('resolved_at')->exists(), 409);
             $t->delete();
             StaffAudit::record('trip_deleted', 'trip', $trip->id);
         });

@@ -1,0 +1,16 @@
+.lifecycle{padding:16px;border:1px solid #dce8e4;border-radius:16px;background:#f7fbf9;min-width:0;scroll-margin-top:100px}
+.lifecycle h3,.lifecycle p{margin:0}.lifecycle small{display:block;color:#54645e;overflow-wrap:anywhere}
+.lifecycleSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0}
+.lifecycleSteps li{border-top:3px solid #dbe3e0;padding-top:8px;min-width:0;font-size:.85rem;overflow-wrap:anywhere}
+.lifecycleSteps li.reached{border-color:#087960;color:#07664f;font-weight:600}
+.lifecycleAction{width:100%;margin-bottom:6px}.arrivalProblem summary{cursor:pointer;color:#a33d32;font-weight:600}
+.arrivalProblem form{margin-top:12px}.tripReview{border-top:1px solid #dce8e4;padding-top:16px}
+.ratingField{border:0;padding:0;margin:0;min-width:0}.ratingField legend{font-weight:600;margin-bottom:8px}
+.starOptions,.reviewTags{display:flex;flex-wrap:wrap;gap:6px}
+.starOptions label,.reviewTags label{position:relative;display:inline-flex;cursor:pointer;margin:0}
+.starOptions input,.reviewTags input{position:absolute;opacity:0;width:1px;height:1px}
+.starOptions span,.reviewTags span{display:block;border:1px solid #d8e2de;background:#fff;border-radius:20px;padding:8px 12px;color:#425650}
+.starOptions span{color:#985b06;font-size:1rem;font-weight:700}
+.starOptions input:checked+span,.reviewTags input:checked+span{background:#087960;color:#fff;border-color:#087960}
+.starOptions input:focus-visible+span,.reviewTags input:focus-visible+span{outline:2px solid #087960;outline-offset:2px}
+@media(max-width:480px){.lifecycle{padding:12px}.lifecycleSteps{grid-template-columns:1fr}.starOptions span{padding:8px 10px}}
