@@ -20,7 +20,7 @@ class Conversation extends Member
 
     public function latestMessage()
     {
-        return $this->hasOne(InboxItem::class, 'member_id')->ofMany('id', 'max', fn ($q) => $q->where('kind', 'message'));
+        return $this->hasOne(InboxItem::class, 'member_id')->ofMany(['id' => 'max'], fn ($q) => $q->where('kind', 'message'));
     }
 
     public function scopeVisible($q, ?int $viewer = null)
