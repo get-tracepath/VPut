@@ -94,6 +94,14 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
     const observer = new ResizeObserver(() => map.setControlsLayoutPadding({top:toolbar.offsetHeight+22}));
     observer.observe(toolbar);
     map.setControlsLayoutPadding({top:toolbar.offsetHeight+22});
+    // Native controls are registered by Map first; append our tools to the same stack.
+    const tools = box.parentElement.querySelector("#gisTools");
+    if (tools && typeof api.Control === "function") {
+        const control = new api.Control(map, "", {position:"topRight"});
+        control.getContainer().append(tools);
+        tools.hidden = false;
+        map.on("destroy", () => { tools.hidden = true; box.parentElement?.append(tools); });
+    }
     bindRoadEvents(map,api);
     map.on("destroy", () => observer.disconnect());
     return {render, center, getCenter: () => lngLat(map.getCenter()), tilt: () => map.setPitch(map.getPitch() > 0 ? 0 : 45), select(p) {

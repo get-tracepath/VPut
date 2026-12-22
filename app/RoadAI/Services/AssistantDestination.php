@@ -60,7 +60,20 @@ final class AssistantDestination
             $key = 'vput:ai:destination:'.hash('sha256', $normalize($name).'|'.round($origin['lat']).'|'.round($origin['lon']));
             return Cache::remember($key, 3600, function () use ($name, $origin, $normalize) {
                 $items = $this->gis->mapItems(['action' => 'search', 'q' => $name, 'lat' => round($origin['lat'], 1), 'lon' => round($origin['lon'], 1)]);
-                $matches = array_values(array_filter($items, fn ($item) => $normalize($item['name']) === $normalize($name)));
+                $wanted = $normalize($name);
+                $matches = array_values(array_filter($items, fn ($item) => $normalize($item['name']) === $wanted));
+                // The catalog may put a natural feature's type after its name
+                // (Андреевское озеро), or in a separate rubric.
+                if (! $matches && preg_match('/(?:^| )(озеро|река|пруд|водохранилище)(?: |$)/u', $wanted, $match)) {
+                    $kind = $match[1];
+                    $base = fn ($v) => trim(preg_replace('/(?:^| )'.preg_quote($kind, '/').'(?: |$)/u', ' ', $normalize($v)));
+                    $matches = array_values(array_filter($items, function ($item) use ($base, $wanted, $kind, $normalize) {
+                        $catalogName = $normalize($item['name']);
+                        $category = $normalize($item['category'] ?? '');
+                        return $base($catalogName) === $base($wanted) &&
+                            (in_array($kind, explode(' ', $catalogName), true) || in_array($kind, explode(' ', $category), true));
+                    }));
+                }
                 if (count($matches) !== 1) {
                     return null;
                 }

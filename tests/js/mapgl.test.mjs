@@ -47,3 +47,25 @@ test('MapGL uses traffic and preserves markers between incremental results', () 
     gis.render({...base,items:[b],select:()=>{}});
     assert.equal(made[0].destroyed,true);
 });
+
+test('custom tools are registered after native controls in the right stack', () => {
+    const events = {}, calls = [];
+    class StubMap {
+        constructor(_box, options){calls.push('native'); assert.equal(options.trafficControl,'topRight');}
+        on(name,cb){events[name]=cb;}
+        once(name,cb){events[name]=cb;}
+        setControlsLayoutPadding(){}
+    }
+    const group={hidden:true};
+    class StubControl {
+        constructor(_map,_html,options){calls.push('custom');assert.equal(options.position,'topRight');}
+        getContainer(){return {append(node){assert.equal(node,group);}};}
+    }
+    globalThis.window={mapgl:{Map:StubMap,Control:StubControl}};
+    globalThis.ResizeObserver=class {observe(){} disconnect(){}};
+    const box={parentElement:{querySelector:s=>s==='#gisTools'?group:{offsetHeight:20},append(){}}};
+    createMapGL(box,'demo',()=>{},()=>{},()=>{});
+    events.styleload();
+    assert.deepEqual(calls,['native','custom']);
+    assert.equal(group.hidden,false);
+});

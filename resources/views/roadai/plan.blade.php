@@ -22,10 +22,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="row spread"><h2>Маршрут</h2><button class="link swapRoute" id="swapRoute" type="button">⇄ Поменять</button></div>
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <div id="points" class="stack"></div>
-<small>Выберите город из <a href="https://www.geonames.org/">списка</a> или нажмите ◎ и укажите место на карте.</small>
+<small>Выберите город из списка, найдите место или укажите точку на карте.</small>
 <label class="tick"><input id="avoid" type="checkbox" @checked(config('navigation.tomtom') && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom'))> Избегать платных дорог</label>
 @if(!config('navigation.tomtom'))<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
 <div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
+<div id="stopSelection" class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button><small id="scan" role="status"></small></div><button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск мест</button>
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
@@ -76,25 +77,14 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="gisSearch" class="gisSearch" hidden>
 <div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Поиск на карте…"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
 <div id="gisResults" role="status" hidden></div>
-<div class="gisTools" aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><small id="gisEventStatus" role="status"></small></div></div></div>
+</div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 </div>
 <button type="button" id="borderAlert" class="mapBorderAlert" aria-label="Маршрут пересекает границу — требования к документам" title="Пересечение границы" aria-haspopup="dialog" hidden>!</button>
 <div id="map" data-mode="schematic" data-key="{{ config('roadai.maps') }}" data-gis-key="{{ config('roadplaces.map_key') }}"></div>
+<div id="gisTools" class="gisTools" hidden aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10l7 3 3 8 8-18Z"/></svg></button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><small id="gisEventStatus" role="status"></small></div>
 <div id="mapStatus" class="mapStatus" role="status">Загрузка карты…</div>
-<details class="mapDrawer" id="mapDrawer"><summary>Места по пути</summary>
-<div class="stack pad mapResults" aria-label="Поиск по всему маршруту в радиусе 1 км">
-<div class="lineKey"><span>Выбранный путь</span><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span></div>
-<small id="snapshot"></small><small id="mapNote"></small><strong id="poiState" role="status">Сначала постройте маршрут.</strong>
-<button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск</button>
-<input id="placeQuery" hidden type="search" aria-label="Поиск среди найденных мест" placeholder="Название, категория или улица">
-<div class="row spread flow"><label>Порядок<select id="order"><option value="spread">По всей дороге</option><option value="km">От старта к финишу</option></select></label>
-<button type="button" id="applyStops" hidden>Добавить остановки</button></div>
-<div id="picked" class="row flow"></div>
-<div id="results"></div><button type="button" class="soft" id="morePlaces" hidden>Показать ещё</button>
-<small id="scan" role="status"></small>
-<small>Места: Overpass. Расстояния по прямой. Данные могут быть неполными.</small>
-</div></details>
+<div class="mapA11yStatus" aria-live="polite"><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span><small id="snapshot"></small><small id="mapNote"></small><span id="poiState"></span></div>
 <a class="mapAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <dialog id="stopCard" aria-labelledby="stopTitle">
 <div class="placeDialogShell">
@@ -125,5 +115,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui6') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui7') }}"></script>@endpush
 

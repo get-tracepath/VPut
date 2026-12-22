@@ -91,8 +91,13 @@
 #planner .gisSearchField { border-radius:999px; min-height:36px; padding:2px 6px 2px 10px; }
 #planner .gisSearchField input { padding:6px; font-size:14px; }
 #planner .gisSearchField button { display:grid; place-items:center; border-radius:50%; padding:5px; background:transparent; color:#687b75; }
-#planner .gisTools { position:absolute; top:calc(100% + 8px); right:0; justify-content:flex-end; max-width:min(100%,250px); }
-#planner #gisResults:not([hidden]) { position:absolute; top:calc(100% + 48px); left:0; right:0; z-index:2; max-height:min(32dvh,300px); overflow:auto; }
+#planner .gisTools { position:relative; inset:auto; display:flex; flex-direction:column; align-items:center; gap:6px; max-width:none; }
+#planner #gisTools[hidden] { display:none; }
+#planner #gisTools button { display:grid; place-items:center; width:40px; height:40px; min-height:40px; padding:0; background:#fff; border-radius:12px; box-shadow:0 2px 8px #132b2322; color:#087666; }
+#planner #gisEventStatus { position:absolute; right:calc(100% + 8px); top:0; width:max-content; max-width:min(160px,35vw); background:#fff; border-radius:8px; padding:4px 8px; }
+#planner #gisEventStatus:empty { display:none; }
+.mapA11yStatus { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#planner #gisResults:not([hidden]) { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:2; max-height:min(32dvh,300px); overflow:auto; }
 #planner #borderAlert:not([hidden]) { position:absolute; z-index:7; inset:12px 12px auto auto; display:grid; place-items:center; width:40px; height:40px; max-width:none; padding:0; border-radius:50%; background:#facc15; color:#4d3500; font-size:23px; font-weight:850; box-shadow:0 3px 12px #0002; border:1px solid #e4af09; }
 #planner #borderAlert[hidden] { display:none; }
 @media(max-width:600px){ #planner .plannerMap .mapToolbar{inset:8px 8px auto;} #planner .mapcard:has(#borderAlert:not([hidden])) .mapToolbar{right:52px;} #planner #borderAlert:not([hidden]){top:8px;right:8px;width:36px;height:36px;} #planner .plannerMap .mapToolbar #filters{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto;} #planner .plannerMap .mapToolbar #filters button{flex:none;font-size:12px;padding:7px 10px;} #planner .plannerMap .mapToolbar .gisSearch:not([hidden]){max-width:none;flex-basis:100%;} }
@@ -100,3 +105,6 @@
 .club .aiAlternatives { display:grid; gap:7px; margin-top:12px; min-width:0; }
 .club .aiAlternative { text-align:left; display:grid; gap:4px; white-space:normal; overflow-wrap:anywhere; padding:10px 12px; border:1px solid #dfe8e4; border-radius:12px; background:#f4faf7; color:#08765c; }
 .club .aiAlternative small { color:#52665e; line-height:1.45; }
+
+#planner .routePlaceResults:not([hidden]) { display:grid; gap:5px; grid-column:1/-1; max-height:190px; overflow:auto; }
+#planner .routePlaceResults button { text-align:left; white-space:normal; overflow-wrap:anywhere; }

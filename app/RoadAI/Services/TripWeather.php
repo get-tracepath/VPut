@@ -17,7 +17,7 @@ class TripWeather
                 if (config('roadclub.weather_key')) {
                     $q['apikey'] = config('roadclub.weather_key');
                 }
-                $data = Http::connectTimeout(2)->timeout(4)->get(config('roadclub.weather'), $q)->throw()->json();
+                $data = Http::connectTimeout(2)->timeout(3)->get(config('roadclub.weather'), $q)->throw()->json();
                 $v = $data['current'] ?? [];
                 if (! is_numeric($v['temperature_2m'] ?? null) || abs(time() - (int) ($v['time'] ?? 0)) > 3600) {
                     return null;

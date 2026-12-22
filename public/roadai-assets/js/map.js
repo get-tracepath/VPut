@@ -1,5 +1,5 @@
 import { $ } from "./app.js";
-import { createMapGL } from "./mapgl.js?v=3";
+import { createMapGL } from "./mapgl.js?v=4";
 import { bindRoadEvents } from "./road-events.js?v=1";
 import { bindMapSearch } from "./map-catalog.js?v=ui4";
 let gis;

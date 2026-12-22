@@ -8,13 +8,14 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=ui4";
+import { initMap, draw, pins } from "./map.js?v=ui5";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
 const cities = JSON.parse(config.cities),
     copy = JSON.parse(config.copy);
 const city = (name) => ({ name, lat: cities[name][0], lon: cities[name][1] });
+let aiImported = false;
 let points = Array.from({ length: 2 }, () => ({ name: "", lat: "", lon: "" }));
 let key = null,
     selected = -1,
@@ -165,6 +166,48 @@ function rows() {
 
             invalidate();
         };
+        const results = document.createElement("div");
+        results.className = "routePlaceResults";
+        results.hidden = true;
+        const lookup = document.createElement("button");
+        lookup.type = "button";
+        lookup.className = "soft";
+        lookup.textContent = "Найти место";
+        lookup.hidden = !p.name || p.lat !== "";
+        lookup.onclick = async () => {
+            const query = name.value.trim();
+            if (query.length < 2) return;
+            const origin = points.find(v => v.lat !== "" && v.lon !== "") || city("Тюмень");
+            results.hidden = false;
+            results.textContent = "Поиск места…";
+            lookup.disabled = true;
+            try {
+                const {items} = await post("map-catalog", {action:"search", q:query, lat:+origin.lat, lon:+origin.lon});
+                if (!row.isConnected || name.value.trim() !== query) return;
+                results.replaceChildren();
+                if (!items.length) results.textContent = "Место не найдено. Укажите его на карте или уточните название.";
+                for (const item of items) {
+                    if (!Number.isFinite(+item.lat) || !Number.isFinite(+item.lon) || item.lat == null || item.lon == null) continue;
+                    const choice = document.createElement("button");
+                    choice.type = "button";
+                    choice.className = "soft";
+                    choice.textContent = [item.name, item.address || item.category].filter(Boolean).join(" · ");
+                    choice.onclick = () => {
+                        if (points[i] !== p) return;
+                        points[i] = {name:item.name.slice(0,140),lat:+item.lat,lon:+item.lon};
+                        selected = -1;
+                        $("#pickMode").hidden = true;
+                        rows(); invalidate();
+                        if (points.every(v=>v.name && v.lat !== "" && v.lon !== "")) build();
+                    };
+                    results.append(choice);
+                }
+            } catch {
+                if (row.isConnected && name.value.trim() === query) results.textContent = "Поиск недоступен. Выберите точку на карте или повторите.";
+            } finally { lookup.disabled = false; }
+        };
+        name.addEventListener("input", () => { results.hidden = true; lookup.hidden = !p.name || p.lat !== ""; });
+        pair.append(lookup);
         const target = document.createElement("button");
         target.type = "button";
         target.className = "soft";
@@ -193,7 +236,7 @@ function rows() {
             };
             pair.append(del);
         }
-        row.append(pair);
+        row.append(pair, results);
         $("#points").append(row);
     });
     calculate();
@@ -232,9 +275,9 @@ function validPoints() {
             ? idx === 0
                 ? "Укажите город отправления"
                 : "Укажите пункт назначения"
-            : "Выберите город из списка или на карте.",
+            : "Выберите город, найдите место или укажите точку на карте.",
     );
-    text("routeState", "Выберите город из списка или укажите точку на карте.");
+    text("routeState", "Выберите город, найдите место или укажите точку на карте.");
     $("#points").querySelectorAll("input")[idx]?.focus();
     return false;
 }
@@ -332,21 +375,13 @@ function setRoute(data, keep = false, index = null) {
 }
 const nearest = (p) => nearestPointIndex(line, p);
 let found = [];
-const palette = {
-    АЗС: "#c55d00",
-    Магазины: "#167755",
-    Отели: "#7144ba",
-    Еда: "#bf374b",
-    Виды: "#0076be",
-    Курорты: "#006e7c",
-};
 const kinds = new Set(),
     basket = new Map();
 const identity = (p) => p.lat + ":" + p.lon;
-let accessible = false,
-    applying = false;
+let applying = false;
 function reflect() {
     const count = basket.size;
+    $("#stopSelection").hidden = !count;
     $("#applyStops").hidden = !count;
     $("#applyStops").textContent = applying
         ? "Пересчёт…"
@@ -367,130 +402,14 @@ function reflect() {
         };
         chips.append(button);
     }
-    for (const button of document.querySelectorAll("#results [data-stop]")) {
-        const on = basket.has(button.dataset.stop);
-        button.textContent = on ? "✓ Убрать" : "+ В путь";
-        button.setAttribute("aria-pressed", String(on));
-        button.className = on ? "dark" : "";
-    }
 }
-function spread(items) {
-    if ($("#order").value === "km") return items;
-    const groups = Array.from({ length: 10 }, () => []);
-    for (const p of items)
-        groups[
-            Math.max(
-                0,
-                Math.min(
-                    9,
-                    Math.floor((p.progress * 10) / Math.max(0.001, n("km"))) ||
-                        0,
-                ),
-            )
-        ].push(p);
-    const result = [];
-    for (let i = 0; result.length < items.length; i++) {
-        for (const j of [4, 2, 6, 1, 8, 3, 5, 7, 0, 9])
-            if (groups[j][i]) result.push(groups[j][i]);
-    }
-    return result;
-}
-let placeLimit = 80;
-$("#morePlaces").onclick = () => { placeLimit += 80; showPlaces(true); };
-function showPlaces(keep = false) {
-    if (!keep) placeLimit = 80;
-    const q = $("#placeQuery").value.toLocaleLowerCase().trim();
+function showPlaces() {
     const existing = new Set(points.map(identity));
-    const items = spread(
-        found.filter(
-            (p) =>
-                !existing.has(identity(p)) &&
-                (!kinds.size || kinds.has(p.kind)) &&
-                [
-                    p.kind,
-                    p.name,
-                    p.address,
-                    p.brand,
-                    ...(p.fuels ?? []),
-                    ...(p.amenities ?? []),
-                ]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(q),
-        ),
-    );
-    const list = $("#results");
-    const topBefore = keep ? list.scrollTop : 0;
-    list.replaceChildren();
-    text(
-        "poiState",
-        items.length
-            ? "Мест по фильтру · " + items.length
-            : accessible
-              ? "Нет совпадений с подтверждённой доступностью."
-              : "Нет совпадений в загруженных местах.",
-    );
-    const visible = items.slice(0, placeLimit);
-    $("#morePlaces").hidden = visible.length >= items.length;
-    visible.forEach((p, i) => {
-        const row = document.createElement("div");
-        row.className = "row spread";
-        row.style.setProperty("--pin", palette[p.kind]);
-        const name = document.createElement("button");
-        name.className = "placeName";
-        const top = document.createElement("strong");
-        top.textContent = p.name;
-        const meta = document.createElement("small");
-        meta.textContent =
-            p.kind +
-            " · ≈ " +
-            p.progress +
-            " км от старта · " +
-            p.offset +
-            " м от линии";
-        const details = document.createElement("small");
-        details.textContent = [p.address, p.hours].filter(Boolean).join(" · ");
-        name.append(top, meta, details);
-        name.onclick = () => {
-            highlight(i);
-            focusPlace(p);
-            showStop(p);
-        };
-        const add = document.createElement("button");
-        add.textContent = "+ В путь";
-        add.type = name.type = "button";
-        add.dataset.stop = identity(p);
-        add.onclick = () => {
-            if (applying) return;
-            const k = identity(p);
-            if (!basket.delete(k)) {
-                if (points.length + basket.size >= 12) {
-                    text(
-                        "poiState",
-                        "Максимум 12 точек вместе со стартом и финишем.",
-                    );
-                    return;
-                }
-                basket.set(k, p);
-            }
-            reflect();
-        };
-        row.append(name, add);
-        list.append(row);
-    });
-    function highlight(i) {
-        list.querySelector(".chosen")?.classList.remove("chosen");
-        const row = list.children[i];
-        row.classList.add("chosen");
-        row.scrollIntoView({ block: "nearest" });
-        row.firstChild.focus({ preventScroll: true });
-    }
+    const items = found.filter(p => !existing.has(identity(p)) && (!kinds.size || kinds.has(p.kind)));
+    text("poiState", items.length ? "Мест по фильтру · " + items.length : "Нет совпадений в загруженных местах.");
     reflect();
-    list.scrollTop = topBefore;
-    pins(items, (i) => showStop(items[i]));
+    pins(items, i => showStop(items[i]));
 }
-$("#placeQuery").oninput = () => showPlaces();
-$("#order").onchange = () => showPlaces();
 $("#retryPlaces").onclick = () => scan();
 $("#filters").onclick = (e) => {
     const b = e.target.closest("button");
@@ -518,11 +437,8 @@ async function scan() {
     const seen = new Map(),
         failed = [];
     found = [];
-    accessible = false;
-    $("#placeQuery").hidden = false;
     $("#retryPlaces").hidden = true;
     text("snapshot", "");
-    text("results", "");
     pins([], null);
     text("poiState", "Загружаем места…");
     let offline = false,
@@ -557,14 +473,13 @@ async function scan() {
                 span,
             });
             if (id !== search) return;
-            accessible = data.accessible;
             offline ||= data.offline;
             for (const p of data.items) {
                 const old = seen.get(identity(p));
                 if (!old || p.offset < old.offset) seen.set(identity(p), p);
             }
             found = [...seen.values()].sort((a, b) => a.progress - b.progress);
-            showPlaces(completed > 0);
+            showPlaces();
         } catch (err) {
             if (id !== search) return;
             failed.push(range);
@@ -634,10 +549,7 @@ function resetPlaces() {
     text("scan", "");
     text("snapshot", "");
     found = [];
-    $("#placeQuery").hidden = true;
-    $("#placeQuery").value = "";
     $("#retryPlaces").hidden = true;
-    text("results", "");
     pins([], null);
 }
 $("#swapRoute").onclick = () => {
@@ -667,7 +579,6 @@ form.onsubmit = async (e) => {
         return;
     }
     if (basket.size) {
-        $("#mapDrawer").open = true;
         $("#applyStops").focus();
         return;
     }
@@ -724,8 +635,18 @@ if (copy) {
     new URLSearchParams(location.search).has("ai") &&
     sessionStorage.getItem("roadAI.points")
 ) {
-    points = JSON.parse(sessionStorage.getItem("roadAI.points"));
-    sessionStorage.removeItem("roadAI.points");
+    try {
+        const draft = JSON.parse(sessionStorage.getItem("roadAI.points"));
+        if (Array.isArray(draft) && draft.length >= 2 && draft.length <= 8 && draft.every(p => typeof p?.name === "string" && p.name.trim().length > 0 && p.name.length <= 140)) {
+            points = draft.map(p => {
+                if (Object.hasOwn(cities, p.name)) return city(p.name);
+                const valid = [p.lat,p.lon].every(v => v !== "" && v != null && Number.isFinite(+v)) && Math.abs(+p.lat)<=85 && Math.abs(+p.lon)<=180;
+                return {name:p.name, lat:valid?+p.lat:"", lon:valid?+p.lon:""};
+            });
+            aiImported = true;
+        }
+    } catch { /* Invalid draft: leave the normal planner available. */ }
+    finally { sessionStorage.removeItem("roadAI.points"); }
 }
 if (
     !copy &&
@@ -950,7 +871,12 @@ form.addEventListener(
 rows();
 draw(points);
 initMap(fromMap);
-if (!copy && points.every((p) => p.name)) build();
+if (!copy && points.every(p => p.name && p.lat !== "" && p.lon !== "")) build();
+else if (aiImported) {
+    text("routeState", "Уточните место из рекомендации Алисы — выберите результат поиска или точку на карте.");
+    const missing = points.findIndex(p => p.lat === "" && p.name);
+    document.querySelectorAll("#points .way")[missing]?.querySelector("button")?.click();
+}
 bindWizard(form, validPoints);
 function stay() {
     fields.nights.setCustomValidity(

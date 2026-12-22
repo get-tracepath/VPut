@@ -12,6 +12,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 
 class AssistantController
 {
@@ -35,6 +36,19 @@ class AssistantController
     public function ask(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination)
     {
         $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
+        $lock = Cache::lock('vput:ai:request:'.$r->user()->id, 180);
+        if (! $lock->get()) {
+            return ['answer' => 'Предыдущий запрос ещё обрабатывается. Подождите немного.', 'points' => [], 'source' => 'RoadAI', 'failure' => 'busy'];
+        }
+        try {
+            return $this->handleAsk($r, $ai, $weather, $destination, $prompt);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function handleAsk(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination, string $prompt): array
+    {
         $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging', 'accessible', 'preferences_saved']);
         $profile['preferences_saved'] = (bool) ($profile['preferences_saved'] ?? false);
         $history = $r->session()->get($this->key(), []);
@@ -43,19 +57,31 @@ class AssistantController
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
         $previous = end($history) ?: [];
+        $local = $this->localReply($prompt);
+        $confirmed = $confirm && count($previous['points'] ?? []) >= 2;
+        if (! $local && ! $confirmed && $ai->configured()) {
+            $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
+            $key = 'vput:ai:daily:'.auth()->id().':'.now()->toDateString();
+            if (! RateLimiter::attempt($key, $daily, fn () => true, 86400)) {
+                return ['answer' => 'Дневной лимит ИИ исчерпан. Продолжите завтра или откройте планировщик.', 'points' => [], 'source' => 'RoadAI', 'failure' => 'daily_limit'];
+            }
+            if (! \App\RoadAI\Services\ApiQuota::reserve('ai', (int) config('roadai.ai_global_daily_limit', 100))) {
+                return ['answer' => 'Общий дневной лимит ИИ исчерпан. Продолжите завтра.', 'points' => [], 'source' => 'RoadAI', 'failure' => 'global_limit'];
+            }
+        }
         $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'] : $prompt;
         $includeWeather = $r->boolean('weather') && (CityPair::read($weatherPrompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $weatherPrompt));
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
         $ctx['timezone'] = config('roadclub.zone');
         $ctx['weather_enabled'] = $r->boolean('weather');
-        $ctx['cars'] = \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
+        $ctx['cars'] = ($local || $confirmed) ? [] : \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
         if ($ctx['cars'] && ($includeWeather || CityPair::read($weatherPrompt) || preg_match('/маршрут|поезд|поех|выходн|отдых|топлив|бензин|бюджет/ui', $weatherPrompt))) {
             $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) $profile['city']);
         }
-        if ($confirm && count($previous['points'] ?? []) >= 2) {
+        if ($confirmed) {
             $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI', 'alternatives' => $previous['alternatives'] ?? []];
         } else {
-            $answer = $this->reply($ai, $ctx);
+            $answer = $local ?? $this->reply($ai, $ctx);
         }
         if (! isset($answer['failure']) && ($answer['source'] ?? '') === 'Alice AI' && ! empty($answer['points'])) {
             $verified = $destination->verify($answer['points'], $ctx['origin']);
@@ -106,10 +132,10 @@ class AssistantController
         return $answer;
     }
 
-    private function reply(AssistantProvider $ai, array $ctx): array
+    private function localReply(string $prompt): ?array
     {
         $simple = fn ($answer) => ['answer' => $answer, 'points' => [], 'source' => 'RoadAI'];
-        $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($ctx['prompt'])));
+        $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         if (preg_match('/^(?:(?:привет(?:ик)?|здравствуй(?:те)?|доброе утро|добрый (?:день|вечер)|хай|hello|hi|ку|салют)(?: road[аa]i)? ?)?(?:как (?:у тебя )?дела|как ты|как настроение)?$/u', $line) && $line !== '') {
             return $simple(str_contains($line, 'как') ? 'Привет! Всё хорошо, спасибо. Как у тебя дела?' : 'Привет! Чем могу помочь?');
         }
@@ -119,21 +145,20 @@ class AssistantController
         if (preg_match('/^(что ты умеешь|помощь|что умеешь|кто ты)$/u', $line)) {
             return $simple('Я помощник VPut. Могу подсказать, как разделить расходы, найти водителя и выбрать остановки. Для маршрута напиши, откуда и куда хочешь поехать.');
         }
-        if ($points = CityPair::read($ctx['prompt'])) {
+        if ($points = CityPair::read($prompt)) {
             return ['answer' => 'Оба города есть в справочнике. Открой маршрут, чтобы рассчитать время и выбрать остановки.', 'points' => $points, 'source' => 'RoadAI'];
         }
+        return null;
+    }
+
+    private function reply(AssistantProvider $ai, array $ctx): array
+    {
+        $simple = fn ($answer) => ['answer' => $answer, 'points' => [], 'source' => 'RoadAI'];
+        $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($ctx['prompt'])));
         $failure = 'config';
         $reason = 'ИИ пока не подключён.';
         $provider = $ai->name();
         if ($ai->configured()) {
-            $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
-            $key = 'vput:ai:daily:'.auth()->id().':'.now()->toDateString();
-            if (! RateLimiter::attempt($key, $daily, fn () => true, 86400)) {
-                return $simple('Дневной лимит ИИ исчерпан. Продолжите завтра или откройте планировщик.') + ['failure' => 'daily_limit'];
-            }
-            if (! \App\RoadAI\Services\ApiQuota::reserve('ai', (int) config('roadai.ai_global_daily_limit', 100))) {
-                return $simple('Общий дневной лимит ИИ исчерпан. Продолжите завтра.') + ['failure' => 'global_limit'];
-            }
             try {
                 return $ai->generate($ctx) + ['source' => $provider];
             } catch (\Throwable $e) {
