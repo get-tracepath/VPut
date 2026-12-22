@@ -19,7 +19,7 @@ final class TwoGisRouting
 
     public static function eligible(array $points): bool
     {
-        if (! self::configured()) {
+        if (! self::configured() || count($points) < 2 || count($points) > 10) {
             return false;
         }
         // A straight-line lower bound avoids spending demo requests on routes
@@ -47,8 +47,17 @@ final class TwoGisRouting
         if (Cache::has($cooldown) || ! ApiQuota::reserve('2gis_routing', (int) config('navigation.gis_daily_limit', 25))) {
             return [];
         }
+        $last = count($points) - 1;
+        $waypoints = [];
+        foreach (array_values($points) as $i => $p) {
+            $waypoint = ['type' => $i === 0 || $i === $last ? 'stop' : 'pref', 'lat' => round($p['lat'], 6), 'lon' => round($p['lon'], 6)];
+            if ($i === 0) {
+                $waypoint['start'] = true;
+            }
+            $waypoints[] = $waypoint;
+        }
         $body = [
-            'points' => array_map(fn ($p) => ['type' => 'stop', 'lat' => round($p['lat'], 6), 'lon' => round($p['lon'], 6)], $points),
+            'points' => $waypoints,
             'transport' => 'driving',
             'route_mode' => 'fastest',
             'traffic_mode' => 'jam',

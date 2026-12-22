@@ -48,6 +48,17 @@ class TwoGisRoutingTest extends TestCase
         $this->assertDatabaseHas('ra_api_usage', ['service' => '2gis_routing', 'requests' => 1]);
     }
 
+    public function test_gis_preserves_intermediate_stops_and_limits_point_count(): void
+    {
+        $this->setupProvider();
+        $points = $this->points();
+        array_splice($points, 1, 0, [['name' => 'Остановка', 'lat' => 57.155, 'lon' => 65.54]]);
+        Http::fake(['https://routing.api.2gis.com/*' => Http::response($this->gisResult())]);
+        $this->postJson('/roadai/path', ['points' => $points])->assertOk()->assertJsonPath('provider', '2ГИС');
+        Http::assertSent(fn ($r) => $r['points'][0]['start'] === true && $r['points'][1]['type'] === 'pref' && $r['points'][2]['type'] === 'stop');
+        $this->assertFalse(\App\RoadAI\Services\TwoGisRouting::eligible(array_fill(0, 11, $points[0])));
+    }
+
     public function test_demo_long_routes_skip_gis_without_spending_quota(): void
     {
         $this->setupProvider();
