@@ -97,10 +97,21 @@ class MapController
         $hash = hash('sha256', serialize([$route['line'], $route['segmentKm'], $accessible]));
         $categories = $d['categories'] ?? ($d['category'] === 'Все' ? array_keys(Places::FILTERS) : [$d['category']]);
         sort($categories);
-        $cacheKey = 'ra:guidepoi:v2:'.$hash.':'.hash('sha256', serialize($categories));
+        $cachePrefix = 'ra:guidepoi:v2:'.$hash.':';
+        $cacheKey = $cachePrefix.hash('sha256', serialize($categories));
+        $all = array_keys(Places::FILTERS);
+        sort($all);
+        $allKey = $cachePrefix.hash('sha256', serialize($all));
         $offline = false;
         try {
-            $items = Cache::remember($cacheKey, 1800, fn () => $places->find($route, $categories, $accessible));
+            $items = Cache::remember($cacheKey, 1800, function () use ($allKey, $route, $places, $categories, $accessible) {
+                $full = Cache::get($allKey);
+                if (is_array($full)) {
+                    return array_values(array_filter($full, fn ($item) => in_array($item['kind'], $categories, true)));
+                }
+
+                return $places->find($route, $categories, $accessible);
+            });
         } catch (\Exception $e) {
             $offline = true;
             $route['snapshot'] = json_decode(file_get_contents(resource_path('roadai/ural.json')), true)['elements'];
