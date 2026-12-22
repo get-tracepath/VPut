@@ -21,8 +21,10 @@ class MapController
     {
         $points = $r->validate(TripRequest::points() + ['avoid' => 'sometimes|boolean'])['points'];
         $avoid = $r->boolean('avoid');
-        $live = filled(config('navigation.tomtom'));
-        $hash = hash('sha256', serialize([$points, $avoid, $live]));
+        $gis = \App\RoadAI\Services\TwoGisRouting::eligible($points);
+        $tomtom = filled(config('navigation.tomtom'));
+        $live = $gis || $tomtom;
+        $hash = hash('sha256', serialize([$points, $avoid, $gis, $tomtom]));
         try {
             $options = Cache::remember('ra:nav:'.auth()->id().':'.$hash, $live ? 120 : 600, fn () => $network->options($points, $avoid));
         } catch (\DomainException $e) {

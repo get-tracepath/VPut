@@ -23,8 +23,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <div id="points" class="stack"></div>
 <small>Выберите город из списка, найдите место или укажите точку на карте.</small>
-<label class="tick"><input id="avoid" type="checkbox" @checked(config('navigation.tomtom') && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom'))> Избегать платных дорог</label>
-@if(!config('navigation.tomtom'))<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
+<label class="tick"><input id="avoid" type="checkbox" @checked((config('navigation.tomtom') || \App\RoadAI\Services\TwoGisRouting::configured()) && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())> Избегать платных дорог</label>
+@if(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
 <div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
 <div id="stopSelection" class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button><small id="scan" role="status"></small></div><button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск мест</button>
 <div id="variants" aria-label="Варианты пути"></div>
@@ -73,7 +73,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <section class="card mapcard">
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
-<div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div>
+<div id="filters" class="mapCategory"><select id="poiCategory" aria-label="Категории мест на маршруте"><option value="" selected>Места на карте</option><option value="Все">Все категории</option>@foreach(['АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<option value="{{ $name }}">{{ $icon }} {{ $name }}</option>@endforeach</select></div>
 <div id="gisSearch" class="gisSearch" hidden>
 <div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Поиск на карте…"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
 <div id="gisResults" role="status" hidden></div>
@@ -115,5 +115,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui7') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui8') }}"></script>@endpush
 

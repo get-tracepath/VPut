@@ -105,7 +105,7 @@ class RoadAtlasTest extends TestCase
     {
         $this->get('/')->assertSee('Куда едем?')->assertSee('front.js');
         $this->loginUser();
-        $this->get('/roadai')->assertSee('class="dark" data-kind="Все"', false)->assertSee('catalog.js');
+        $this->get('/roadai')->assertSee('id="poiCategory"', false)->assertSee('<option value="" selected>', false)->assertDontSee('data-kind="Все"', false)->assertSee('catalog.js');
         $this->get('/roadai/account')->assertSee('catalog.js');
     }
 

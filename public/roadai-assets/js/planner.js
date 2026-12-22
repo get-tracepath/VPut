@@ -3,8 +3,8 @@ import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
-import { navigation, details, nearby, clearNearby } from "./navigation.js?v=11";
-import { tollKnown, routeToll } from "./planner-toll.js";
+import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
+import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
@@ -371,12 +371,13 @@ function setRoute(data, keep = false, index = null) {
         data.segments || [],
         variants.filter((r) => r.key !== key).map((r) => r.line),
     );
-    scan();
+    resetScan();
+    if (category()) scan();
 }
 const nearest = (p) => nearestPointIndex(line, p);
-let found = [];
-const kinds = new Set(),
-    basket = new Map();
+let found = [], scanning = false, loaded = false;
+const category = () => $("#poiCategory").value;
+const basket = new Map();
 const identity = (p) => p.lat + ":" + p.lon;
 let applying = false;
 function reflect() {
@@ -405,31 +406,41 @@ function reflect() {
 }
 function showPlaces() {
     const existing = new Set(points.map(identity));
-    const items = found.filter(p => !existing.has(identity(p)) && (!kinds.size || kinds.has(p.kind)));
+    const kind = category();
+    const items = kind ? found.filter(p => !existing.has(identity(p)) && (kind === "Все" || p.kind === kind)) : [];
     text("poiState", items.length ? "Мест по фильтру · " + items.length : "Нет совпадений в загруженных местах.");
     reflect();
     pins(items, i => showStop(items[i]));
 }
 $("#retryPlaces").onclick = () => scan();
-$("#filters").onclick = (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    const kind = b.dataset.kind;
-    if (kind === "Все") kinds.clear();
-    else if (kinds.has(kind)) kinds.delete(kind);
-    else kinds.add(kind);
-    for (const btn of $("#filters").querySelectorAll("button")) {
-        const active =
-            btn.dataset.kind === "Все"
-                ? !kinds.size
-                : kinds.has(btn.dataset.kind);
-        btn.className = active ? "dark" : "soft";
-        btn.setAttribute("aria-pressed", String(active));
+// No background POI requests until a category is explicitly chosen.
+$("#poiCategory").value = "";
+$("#poiCategory").onchange = () => {
+    if (!category()) {
+        resetScan();
+        text("poiState", "Категория не выбрана.");
+        return;
     }
-    if (key) showPlaces();
+    if (!key) {
+        text("poiState", "Постройте маршрут для поиска мест.");
+        return;
+    }
+    if (loaded || scanning) showPlaces();
+    else scan();
 };
+function resetScan() {
+    search++;
+    scanning = loaded = false;
+    found = [];
+    $("#retryPlaces").hidden = true;
+    text("scan", "");
+    text("snapshot", "");
+    pins([], null);
+}
 async function scan() {
-    if (!key) return;
+    if (!key || !category() || scanning) return;
+    scanning = true;
+    loaded = false;
     const id = ++search,
         token = key,
         km = n("km");
@@ -503,6 +514,8 @@ async function scan() {
             "snapshot",
             "Часть мест из снимка Тюмень — Екатеринбург от 17.12.2026. Список может быть неполным.",
         );
+    scanning = false;
+    loaded = true;
     $("#retryPlaces").hidden = !failed.length && !offline;
 }
 $("#applyStops").onclick = async () => {
@@ -546,11 +559,7 @@ $("#applyStops").onclick = async () => {
 function resetPlaces() {
     basket.clear();
     reflect();
-    text("scan", "");
-    text("snapshot", "");
-    found = [];
-    $("#retryPlaces").hidden = true;
-    pins([], null);
+    resetScan();
 }
 $("#swapRoute").onclick = () => {
     if (applying || (basket.size && !confirm("Изменить направление и сбросить выбранные остановки?"))) return;
@@ -829,6 +838,7 @@ function fromMap([lat, lon], zoom, meta = null) {
     let distance = Math.min(65, (18 * 156543 * scale) / 2 ** zoom),
         match;
     for (const p of found) {
+        if (!category() || (category() !== "Все" && p.kind !== category())) continue;
         const d = 111200 * Math.hypot(lat - p.lat, (lon - p.lon) * scale);
         if (d < distance) {
             match = p;

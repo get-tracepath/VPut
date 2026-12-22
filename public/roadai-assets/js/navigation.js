@@ -38,6 +38,9 @@ export function navigation(routes, active, choose) {
                     (diff ? " · +" + diff + " мин" : ""),
             ),
         );
+        if (r.provider === "2ГИС") {
+            b.append(tag("small", r.avoid ? "Без платных дорог" : "Тарифы не подтверждены"));
+        }
         if (r.provider === "TomTom") {
             b.append(
                 tag(
@@ -62,9 +65,10 @@ export function navigation(routes, active, choose) {
         root.append(b);
     });
     const source = $("#routeState"),
-        tt = current.provider === "TomTom";
+        tt = current.provider === "TomTom",
+        gis = current.provider === "2ГИС";
     source.textContent =
-        (current.fallback ? "TomTom недоступен. " : "") +
+        (current.fallback ? "Резервный расчёт. " : "") +
         (tt
             ? "TomTom · оценка для выезда сейчас, на " +
               new Date(current.asof).toLocaleTimeString("ru-RU", {
@@ -72,7 +76,7 @@ export function navigation(routes, active, choose) {
                   minute: "2-digit",
               }) +
               "."
-            : "OSRM · без данных о пробках и платных участках.") +
+            : gis ? "2ГИС · время с учётом текущей дорожной обстановки." : "OSRM · без данных о пробках и платных участках.") +
         (routes.length === 1 ? " Других путей не найдено." : "");
     const box = $("#sections");
     box.replaceChildren();

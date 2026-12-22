@@ -15,12 +15,26 @@ class RoadNetwork
 
     public function options(array $points, bool $avoid = false): array
     {
+        $gisAttempt = TwoGisRouting::eligible($points);
+        if ($gisAttempt) {
+            try {
+                $list = [];
+                foreach (app(TwoGisRouting::class)->routes($points, $avoid) as $route) {
+                    $list[] = $this->pack($points, $route['line'], $route['meters'], $route['seconds'], '2ГИС', null, [], $avoid);
+                }
+                if ($list = $this->ordered($list)) {
+                    return $list;
+                }
+            } catch (\Throwable $e) {
+                logger()->warning('RoadAI routing', ['provider' => '2GIS', 'error' => $e::class]);
+            }
+        }
         $live = filled(config('navigation.tomtom'));
         if ($live) {
             try {
                 $routes = $this->traffic($points, $avoid);
                 if ($routes) {
-                    return $routes;
+                    return $gisAttempt ? array_map(fn ($r) => array_replace($r, ['fallback' => true]), $routes) : $routes;
                 }
             } catch (\Throwable $e) {
                 logger()->warning('RoadAI routing', ['provider' => 'TomTom', 'error' => $e::class]);
@@ -35,7 +49,7 @@ class RoadNetwork
         $list = [];
         foreach (array_slice($data ?? [], 0, 4) as $r) {
             $line = array_map(fn ($p) => [$p[1], $p[0]], $r['geometry']['coordinates'] ?? []);
-            $list[] = $this->pack($points, $line, $r['distance'] ?? 0, $r['duration'] ?? 0, 'OSRM', null, [], false, $live);
+            $list[] = $this->pack($points, $line, $r['distance'] ?? 0, $r['duration'] ?? 0, 'OSRM', null, [], false, $live || $gisAttempt);
         }
         $list = $this->ordered($list);
         if (! $list) {

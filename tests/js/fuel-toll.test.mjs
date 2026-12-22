@@ -8,6 +8,8 @@ test("explicit fuel grades normalize, ambiguous vehicle catalog fuel needs a cho
 });
 test("unknown tolls never become a free route", () => {
     assert.equal(routeToll({provider:"OSRM",segments:[]}), "");
+    assert.equal(routeToll({provider:"2ГИС",segments:[],avoid:false}), "");
+    assert.equal(routeToll({provider:"2ГИС",segments:[],avoid:true}), "0");
     assert.equal(routeToll({provider:"TomTom",segments:[{type:"toll"}]}), "");
     assert.equal(routeToll({provider:"TomTom",segments:[{type:"vignette"}]}), "");
     assert.equal(routeToll({provider:"TomTom",segments:[{type:"traffic"}]}), "0");
