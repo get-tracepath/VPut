@@ -78,21 +78,40 @@ class Places
         throw new \RuntimeException('Overpass');
     }
 
-    public function find(array $route, string $category, bool $accessible): array
+    public function find(array $route, string|array $category, bool $accessible): array
     {
+        $categories = is_array($category) ? $category : ($category === 'Все' ? array_keys(self::FILTERS) : [$category]);
         $path = $this->simplify($route['line']);
+        if (count($path) < 2) {
+            return [];
+        }
         // A series of overlapping boxes avoids repeating a long around polyline per category.
         $query = '[out:json][timeout:9];(';
-        $line = $route['line'];
-        $step = max(1, (int) ceil(count($line) / 22));
-        $tag = '[~"^(amenity|shop|tourism|leisure)$"~"^(fuel|supermarket|convenience|general|bakery|hotel|motel|guest_house|hostel|resort|viewpoint|cafe|restaurant|fast_food|mall|department_store)$"]';
-        for ($i = 0; $i < count($line) - 1; $i += $step) {
-            $part = array_slice($line, $i, $step + 1);
+        $line = $this->queryLine($path);
+        $parts = [];
+        $part = [$line[0]];
+        $distance = 0;
+        for ($i = 1; $i < count($line); $i++) {
+            $distance += $this->distance($line[$i - 1], $line[$i]);
+            $part[] = $line[$i];
+            if ($distance >= 6 || $i === count($line) - 1) {
+                $parts[] = $part;
+                $part = [$line[$i]];
+                $distance = 0;
+            }
+        }
+        $tagsForQuery = array_intersect_key(self::FILTERS, array_flip($categories));
+        if (count($tagsForQuery) === count(self::FILTERS)) {
+            $tagsForQuery = ['[~"^(amenity|shop|tourism|leisure)$"~"^(fuel|supermarket|convenience|general|bakery|hotel|motel|guest_house|hostel|resort|viewpoint|cafe|restaurant|fast_food|mall|department_store)$"]'];
+        }
+        foreach ($parts as $part) {
             $x = array_column($part, 1);
             $y = array_column($part, 0);
-            $pad = .011 / cos(deg2rad(max(abs(min($y)), abs(max($y)))));
-            $bounds = [min($y) - .011, max(-180, min($x) - $pad), max($y) + .011, min(180, max($x) + $pad)];
-            $query .= 'nwr'.$tag.'('.implode(',', array_map(fn ($v) => round($v, 4), $bounds)).');';
+            $pad = .012 / cos(deg2rad(max(abs(min($y)), abs(max($y)))));
+            $bounds = [min($y) - .012, max(-180, min($x) - $pad), max($y) + .012, min(180, max($x) + $pad)];
+            foreach ($tagsForQuery as $tag) {
+                $query .= 'nwr'.$tag.'('.implode(',', array_map(fn ($v) => round($v, 4), $bounds)).');';
+            }
         }
         $query .= ');out center 9000;';
         $items = [];
@@ -117,7 +136,7 @@ class Places
                 isset($tags['shop']) => 'Магазины',
                 default => 'Отели'
             };
-            if ($category !== 'Все' && $category !== $kind) {
+            if (! in_array($kind, $categories, true)) {
                 continue;
             }
             $best = INF;
@@ -149,6 +168,24 @@ class Places
         }
 
         return collect($items)->sortBy('progress')->values()->all();
+    }
+
+    /** Fill sparse geometry so a diagonal road does not produce a huge bounding box. */
+    private function queryLine(array $line): array
+    {
+        $result = [];
+        foreach ($line as $i => $point) {
+            if ($i > 0) {
+                $previous = $line[$i - 1];
+                $parts = max(1, (int) ceil($this->distance($previous, $point) / 6));
+                for ($j = 1; $j < $parts; $j++) {
+                    $result[] = array_map(fn ($a, $b) => $a + ($b - $a) * $j / $parts, $previous, $point);
+                }
+            }
+            $result[] = $point;
+        }
+
+        return $result;
     }
 
     public function refresh(string $ref, float $lat, float $lon): array

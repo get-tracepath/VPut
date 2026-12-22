@@ -26,7 +26,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <label class="tick"><input id="avoid" type="checkbox" @checked((config('navigation.tomtom') || \App\RoadAI\Services\TwoGisRouting::configured()) && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())> Избегать платных дорог</label>
 @if(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
 <div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
-<div id="stopSelection" class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button><small id="scan" role="status"></small></div><button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск мест</button>
+<div id="stopSelection" class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button></div>
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
@@ -73,7 +73,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <section class="card mapcard">
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
-<div id="filters" class="mapCategory"><select id="poiCategory" aria-label="Категории мест на маршруте"><option value="" selected>Места на карте</option><option value="Все">Все категории</option>@foreach(['АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<option value="{{ $name }}">{{ $icon }} {{ $name }}</option>@endforeach</select></div>
+<details id="filters" class="mapCategory"><summary id="poiCategory">Места на карте</summary><div class="poiOptions" role="group" aria-label="Категории мест на маршруте">@foreach(['АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<label><input type="checkbox" name="poiFilter" value="{{ $name }}"> {{ $icon }} {{ $name }}</label>@endforeach<button type="button" class="soft" id="poiClear">Сбросить</button></div></details>
 <div id="gisSearch" class="gisSearch" hidden>
 <div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Поиск на карте…"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
 <div id="gisResults" role="status" hidden></div>
@@ -83,8 +83,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <button type="button" id="borderAlert" class="mapBorderAlert" aria-label="Маршрут пересекает границу — требования к документам" title="Пересечение границы" aria-haspopup="dialog" hidden>!</button>
 <div id="map" data-mode="schematic" data-key="{{ config('roadai.maps') }}" data-gis-key="{{ config('roadplaces.map_key') }}"></div>
 <div id="gisTools" class="gisTools" hidden aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10l7 3 3 8 8-18Z"/></svg></button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><small id="gisEventStatus" role="status"></small></div>
-<div id="mapStatus" class="mapStatus" role="status">Загрузка карты…</div>
-<div class="mapA11yStatus" aria-live="polite"><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span><small id="snapshot"></small><small id="mapNote"></small><span id="poiState"></span></div>
+<div id="mobileToolsDock"></div><div id="poiFeedback" hidden role="status"><small id="poiState"></small><small id="scan"></small><small id="snapshot"></small><button type="button" class="soft" id="retryPlaces" hidden>Повторить поиск мест</button></div><div id="mapStatus" class="mapStatus" role="status">Загрузка карты…</div>
+<div class="mapA11yStatus" aria-live="polite"><span id="altLegend" hidden>Другие пути</span><span id="trafficLegend" hidden>Пробки</span><span id="paidLegend" hidden>Платные участки</span><small id="mapNote"></small></div>
 <a class="mapAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <dialog id="stopCard" aria-labelledby="stopTitle">
 <div class="placeDialogShell">
@@ -115,5 +115,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui8') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui9') }}"></script>@endpush
 

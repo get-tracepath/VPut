@@ -16,8 +16,10 @@ test('nearest point uses actual route order', () => {
 });
 
 test('long scans cover every fifty-kilometre section', () => {
-    assert.deepEqual(scanParts(250, ''), [[null,1]]);
+    assert.deepEqual(scanParts(150, ''), [[null,1]]);
     assert.deepEqual(scanParts(3200, '24'), [[24,1]]);
     const parts = scanParts(3200, '').sort((a,b) => a[0]-b[0]);
-    assert.deepEqual(parts.map(p => p[0]), [0,6,12,18,24,30,36,42,48,54,60]);
+    assert.deepEqual(parts.map(p => p[0]), Array.from({length:22}, (_,i)=>i*3));
+    assert.ok(parts.every(p=>p[1]===3));
+    assert.ok(parts.at(-1)[0]*50 < 3200 && (parts.at(-1)[0]+3)*50>=3200);
 });

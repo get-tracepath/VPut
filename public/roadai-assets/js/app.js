@@ -17,7 +17,7 @@ export async function post(url, data) {
     });
     const json = await res.json().catch(() => null);
     if (!res.ok)
-      throw Object.assign(Error(json?.message || "Ошибка соединения. Обновите страницу."), { fields: json?.errors });
+      throw Object.assign(Error(res.status === 429 ? "Слишком много запросов. Повторите немного позже." : json?.message || "Ошибка соединения. Обновите страницу."), { fields: json?.errors, status: res.status, retryAfter: Number(res.headers.get("Retry-After")) || 60 });
     if (!json || typeof json !== "object")
       throw Error("Сервер вернул неполный ответ. Проверьте результат перед повтором.");
     return json;

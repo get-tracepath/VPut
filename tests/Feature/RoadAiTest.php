@@ -308,6 +308,9 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/ai', ['prompt' => 'Выходные'])->assertOk()->assertJsonCount(0, 'points');
         $key = $this->postJson('/roadai/path', compact('points'))->assertOk()->json('key');
         $this->postJson('/roadai/places', ['key' => $key, 'category' => 'АЗС', 'section' => 0])->assertOk()->assertJsonPath('items.0.kind', 'АЗС');
+        $this->postJson('/roadai/places', ['key' => $key, 'category' => 'Все', 'categories' => ['АЗС', 'Отели'], 'section' => 0])->assertOk()->assertJsonPath('items.0.kind', 'АЗС');
+        $this->postJson('/roadai/places', ['key' => $key, 'category' => 'Все', 'categories' => ['Отели'], 'section' => 0])->assertOk()->assertJsonCount(0, 'items');
+        $this->postJson('/roadai/places', ['key' => $key, 'category' => 'Все', 'categories' => ['invalid']])->assertUnprocessable();
         $this->postJson('/roadai/trips', ['key' => $key] + $this->data())->assertCreated();
         $this->assertDatabaseHas('ra_trips', ['meters' => 344319]);
         $this->actingAs(User::factory()->create())->postJson('/roadai/places', ['key' => $key, 'category' => 'АЗС', 'section' => 0])->assertUnprocessable();

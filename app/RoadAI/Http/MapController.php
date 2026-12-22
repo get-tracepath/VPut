@@ -54,6 +54,12 @@ class MapController
             return ['items' => $events->nearby([$data['west'], $data['south'], $data['east'], $data['north']])];
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 503);
+        } catch (\Illuminate\Http\Client\RequestException $e) {
+            if ($e->response->status() === 429) {
+                return response()->json(['message' => 'Поставщик дорожных событий ограничил запросы.'], 429)->header('Retry-After', '60');
+            }
+            logger()->warning('VPut traffic events', ['http' => $e->response->status()]);
+            return response()->json(['message' => 'Дорожные события временно недоступны.'], 503);
         } catch (\Throwable $e) {
             logger()->warning('VPut traffic events', ['type' => $e::class]);
 
@@ -76,7 +82,7 @@ class MapController
 
     public function places(Request $r, Places $places)
     {
-        $d = $r->validate(['span' => 'sometimes|integer|between:1,6', 'key' => 'required|uuid', 'section' => 'nullable|integer|between:0,399', 'category' => ['required', Rule::in(['Все', ...array_keys(Places::FILTERS)])]]);
+        $d = $r->validate(['span' => 'sometimes|integer|between:1,6', 'key' => 'required|uuid', 'section' => 'nullable|integer|between:0,399', 'category' => ['required', Rule::in(['Все', ...array_keys(Places::FILTERS)])], 'categories' => 'sometimes|array|min:1|max:6', 'categories.*' => ['required', 'distinct', Rule::in(array_keys(Places::FILTERS))]]);
         $route = self::cached($d['key']);
         if (isset($d['section'])) {
             abort_if($route['meters'] <= $d['section'] * 50000, 422, 'Выберите участок маршрута.');
@@ -89,19 +95,19 @@ class MapController
         $route['segmentKm'] ??= $route['meters'] / 1000;
         $accessible = (bool) $r->attributes->get('raProfile')->accessible;
         $hash = hash('sha256', serialize([$route['line'], $route['segmentKm'], $accessible]));
+        $categories = $d['categories'] ?? ($d['category'] === 'Все' ? array_keys(Places::FILTERS) : [$d['category']]);
+        sort($categories);
+        $cacheKey = 'ra:guidepoi:v2:'.$hash.':'.hash('sha256', serialize($categories));
         $offline = false;
         try {
-            $items = Cache::remember('ra:guidepoi:'.$hash, 1800, fn () => $places->find($route, 'Все', $accessible));
+            $items = Cache::remember($cacheKey, 1800, fn () => $places->find($route, $categories, $accessible));
         } catch (\Exception $e) {
             $offline = true;
             $route['snapshot'] = json_decode(file_get_contents(resource_path('roadai/ural.json')), true)['elements'];
-            $items = $places->find($route, 'Все', $accessible);
+            $items = $places->find($route, $categories, $accessible);
             if (! $items) {
-                return response()->json(['message' => 'Сервис мест недоступен. Выберите участок в 50 км или повторите поиск.'], 503);
+                return response()->json(['message' => 'Сервис мест недоступен. Повторите поиск позже.'], 503);
             }
-        }
-        if ($d['category'] !== 'Все') {
-            $items = array_values(array_filter($items, fn ($p) => $p['kind'] === $d['category']));
         }
         foreach ($items as &$item) {
             $item['progress'] += 50 * ($d['section'] ?? 0);

@@ -31,14 +31,14 @@ export const nearestPointIndex = (line, p) => {
 export function scanParts(km, section) {
     const parts = [];
     if (section !== "") parts.push([+section, 1]);
-    else if (km <= 300) parts.push([null, 1]);
+    else if (km <= 150) parts.push([null, 1]);
     else {
-        for (let i = 0; i < km / 50; i += 6) parts.push([i, 6]);
+        for (let i = 0; i < km / 50; i += 3) parts.push([i, 3]);
         // Start near the midpoint and alternate towards the ends.
         const middle = (parts.length - 1) / 2;
         parts.sort(
             (a, b) =>
-                Math.abs(a[0] / 6 - middle) - Math.abs(b[0] / 6 - middle) ||
+                Math.abs(a[0] / 3 - middle) - Math.abs(b[0] / 3 - middle) ||
                 b[0] - a[0],
         );
     }

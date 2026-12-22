@@ -109,3 +109,30 @@
 
 #planner .routePlaceResults:not([hidden]) { display:grid; gap:5px; grid-column:1/-1; max-height:190px; overflow:auto; }
 #planner .routePlaceResults button { text-align:left; white-space:normal; overflow-wrap:anywhere; }
+
+/* Compact map toolbars and multi-select categories. The native controls stay in MapGL. */
+#planner .mapCategory { position:relative; margin:0; }
+#planner #poiCategory { display:flex; align-items:center; justify-content:space-between; gap:6px; list-style:none; white-space:nowrap; width:auto; min-width:128px; }
+#planner #poiCategory::-webkit-details-marker { display:none; }
+#planner #poiCategory::after { content:"⌄"; }
+#planner .poiOptions { position:absolute; z-index:12; top:calc(100% + 6px); left:0; display:grid; gap:4px; background:white; border:1px solid #dfe8e4; border-radius:14px; padding:8px; width:190px; max-height:min(65dvh,350px); overflow:auto; box-shadow:0 6px 22px #18352a26; }
+#planner .poiOptions label { display:flex; align-items:center; gap:9px; padding:8px; margin:0; cursor:pointer; font-size:14px; }
+#planner .poiOptions input { width:18px; height:18px; margin:0; accent-color:#087666; flex:none; }
+#planner .poiOptions button { font-size:13px; padding:8px; }
+#planner #mobileToolsDock { position:absolute; right:12px; bottom:34px; z-index:6; pointer-events:none; }
+#planner #mobileToolsDock #gisTools { flex-direction:row; flex-wrap:nowrap; pointer-events:auto; }
+#planner #mobileToolsDock #gisEventStatus { left:auto; right:0; top:auto; bottom:calc(100% + 6px); max-width:min(220px,70vw); }
+#planner #poiFeedback { position:absolute; left:12px; bottom:36px; z-index:5; max-width:min(260px,calc(100% - 24px)); background:#fff; border:1px solid #dfe8e4; padding:7px 10px; border-radius:10px; font-size:12px; pointer-events:auto; }
+#planner #poiFeedback[hidden] { display:none; }
+#planner #poiFeedback small { display:block; overflow-wrap:anywhere; }
+#planner #poiFeedback small:empty { display:none; }
+#planner #poiFeedback button { font-size:12px; padding:5px 8px; margin-top:4px; }
+@media(max-width:1024px) { #planner .plannerMap #map { min-height:420px; } }
+@media(max-width:600px) {
+  #planner .plannerMap .mapToolbar .mapFilters { gap:6px; }
+  #planner #poiCategory { min-width:0; width:auto; padding:8px 10px; font-size:12px; }
+  #planner .plannerMap .mapToolbar .gisSearch:not([hidden]) { flex:1 1 125px; }
+  #planner .gisSearchField input { font-size:13px; }
+  #planner #mobileToolsDock { right:8px; bottom:32px; }
+  #planner #poiFeedback { bottom:90px; left:8px; max-width:calc(100% - 76px); }
+}

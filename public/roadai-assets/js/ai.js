@@ -10,6 +10,21 @@ function say(text, me = false) {
     messages.scrollTop = messages.scrollHeight;
     return el;
 }
+async function reveal(el, text) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {el.textContent=text;return;}
+    const chars=Array.from(text), start=performance.now();
+    el.textContent="";
+    await new Promise(resolve=>{
+        function frame(now) {
+            const follow=messages.scrollHeight-messages.scrollTop-messages.clientHeight<80;
+            const count=Math.min(chars.length,Math.floor((now-start)*Math.max(0.18,chars.length/12000))+1);
+            el.textContent=chars.slice(0,count).join("");
+            if(follow)messages.scrollTop=messages.scrollHeight;
+            if(count<chars.length)requestAnimationFrame(frame);else resolve();
+        }
+        requestAnimationFrame(frame);
+    });
+}
 function addRoute(points) {
     sessionStorage.setItem("roadAI.points", JSON.stringify(points));
     location.assign(root + "?ai=1");
@@ -57,7 +72,7 @@ $("#ask").onsubmit = async (e) => {
             weather: $("#useWeather").checked,
             ...locationPoint,
         });
-        wait.textContent = data.answer;
+        await reveal(wait, String(data.answer || ""));
         if (data.failure) {
             const retry = document.createElement("button");
             retry.textContent = "Повторить запрос";

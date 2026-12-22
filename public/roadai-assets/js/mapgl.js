@@ -91,14 +91,27 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
         } else if (fit && bounds.length === 1) center({lat:bounds[0][0],lon:bounds[0][1]});
     }
     const toolbar = box.parentElement.querySelector(".mapToolbar");
-    const observer = new ResizeObserver(() => map.setControlsLayoutPadding({top:toolbar.offsetHeight+22}));
+    let controlContainer, dock, tools;
+    function positionControls(){
+        map.setControlsLayoutPadding({top:toolbar.offsetHeight+22});
+        if(!controlContainer || !dock || !tools || !Number.isFinite(box.clientWidth))return;
+        const compact=box.clientWidth<600 || box.clientHeight<480;
+        const target=compact?dock:controlContainer;
+        if(tools.parentElement!==target && typeof target.append==="function")target.append(tools);
+        if(controlContainer.style)controlContainer.style.display=compact?"none":"";
+    }
+    const observer = new ResizeObserver(positionControls);
     observer.observe(toolbar);
-    map.setControlsLayoutPadding({top:toolbar.offsetHeight+22});
+    observer.observe(box);
+    positionControls();
     // Native controls are registered by Map first; append our tools to the same stack.
-    const tools = box.parentElement.querySelector("#gisTools");
+    tools = box.parentElement.querySelector("#gisTools");
+    dock = box.parentElement.querySelector("#mobileToolsDock");
     if (tools && typeof api.Control === "function") {
         const control = new api.Control(map, "", {position:"topRight"});
-        control.getContainer().append(tools);
+        controlContainer=control.getContainer();
+        controlContainer.append(tools);
+        positionControls();
         tools.hidden = false;
         map.on("destroy", () => { tools.hidden = true; box.parentElement?.append(tools); });
     }

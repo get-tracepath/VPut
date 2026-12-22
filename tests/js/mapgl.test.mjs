@@ -69,3 +69,25 @@ test('custom tools are registered after native controls in the right stack', () 
     assert.deepEqual(calls,['native','custom']);
     assert.equal(group.hidden,false);
 });
+
+test('small map docks the custom controls without hiding native controls', () => {
+    const events={}, group={hidden:true}, native={style:{},append(node){node.parentElement=this;}}, dock={append(node){node.parentElement=this;}};
+    let resize;
+    class StubMap {
+        constructor(_box,options){assert.equal(options.zoomControl,'topRight');assert.equal(options.trafficControl,'topRight');}
+        on(name,cb){events[name]=cb;}
+        once(name,cb){events[name]=cb;}
+        setControlsLayoutPadding(){}
+    }
+    class StubControl { getContainer(){return native;} }
+    globalThis.window={mapgl:{Map:StubMap,Control:StubControl}};
+    globalThis.ResizeObserver=class {constructor(fn){resize=fn;} observe(){} disconnect(){}};
+    const box={clientWidth:360,clientHeight:420,parentElement:{querySelector:s=>s==='#gisTools'?group:s==='#mobileToolsDock'?dock:{offsetHeight:48},append(){}}};
+    createMapGL(box,'demo',()=>{},()=>{},()=>{});
+    events.styleload();
+    assert.equal(group.parentElement,dock);
+    assert.equal(native.style.display,'none');
+    box.clientWidth=1000;box.clientHeight=700;resize();
+    assert.equal(group.parentElement,native);
+    assert.equal(native.style.display,'');
+});

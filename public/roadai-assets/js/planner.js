@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins } from "./map.js?v=ui5";
+import { initMap, draw, pins } from "./map.js?v=ui6";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -376,7 +376,16 @@ function setRoute(data, keep = false, index = null) {
 }
 const nearest = (p) => nearestPointIndex(line, p);
 let found = [], scanning = false, loaded = false;
-const category = () => $("#poiCategory").value;
+const filters = [...document.querySelectorAll("input[name=poiFilter]")];
+const category = () => filters.some(input => input.checked);
+const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
+let filterTimer, activePlaceRequests = 0;
+async function requestPlaces(payload, id) {
+    while(activePlaceRequests>=2 && id===search) await new Promise(resolve=>setTimeout(resolve,150));
+    if(id!==search)return null;
+    activePlaceRequests++;
+    try {return await post("places",payload);} finally {activePlaceRequests--;}
+}
 const basket = new Map();
 const identity = (p) => p.lat + ":" + p.lon;
 let applying = false;
@@ -406,28 +415,28 @@ function reflect() {
 }
 function showPlaces() {
     const existing = new Set(points.map(identity));
-    const kind = category();
-    const items = kind ? found.filter(p => !existing.has(identity(p)) && (kind === "Все" || p.kind === kind)) : [];
-    text("poiState", items.length ? "Мест по фильтру · " + items.length : "Нет совпадений в загруженных местах.");
+    const kinds = selectedKinds();
+    const items = found.filter(p => !existing.has(identity(p)) && kinds.includes(p.kind));
+    text("poiState", items.length ? "Мест по фильтру · " + items.length : scanning ? "Ищем места…" : "Нет совпадений в загруженных местах.");
     reflect();
     pins(items, i => showStop(items[i]));
 }
 $("#retryPlaces").onclick = () => scan();
 // No background POI requests until a category is explicitly chosen.
-$("#poiCategory").value = "";
-$("#poiCategory").onchange = () => {
-    if (!category()) {
-        resetScan();
-        text("poiState", "Категория не выбрана.");
-        return;
-    }
-    if (!key) {
-        text("poiState", "Постройте маршрут для поиска мест.");
-        return;
-    }
-    if (loaded || scanning) showPlaces();
-    else scan();
-};
+function changeCategories() {
+    clearTimeout(filterTimer);
+    const kinds = selectedKinds();
+    $("#poiFeedback").hidden = !kinds.length;
+    $("#poiCategory").textContent = kinds.length ? "Места · " + kinds.length : "Места на карте";
+    resetScan();
+    if (!kinds.length) {text("poiState", "Категория не выбрана."); return;}
+    if (!key) {text("poiState", "Постройте маршрут для поиска мест."); return;}
+    filterTimer = setTimeout(scan, 400);
+}
+filters.forEach(input => {input.checked=false; input.onchange=changeCategories;});
+$("#poiClear").onclick = () => {filters.forEach(input=>input.checked=false);changeCategories();};
+document.addEventListener("pointerdown", e=>{if(!$("#filters").contains(e.target))$("#filters").open=false;});
+$("#filters").addEventListener("keydown", e=>{if(e.key==="Escape"){$("#filters").open=false;$("#poiCategory").focus();}});
 function resetScan() {
     search++;
     scanning = loaded = false;
@@ -435,6 +444,7 @@ function resetScan() {
     $("#retryPlaces").hidden = true;
     text("scan", "");
     text("snapshot", "");
+    text("poiState", category() ? "Постройте маршрут для поиска мест." : "");
     pins([], null);
 }
 async function scan() {
@@ -445,6 +455,7 @@ async function scan() {
         token = key,
         km = n("km");
     const parts = scanParts(km, "");
+    const kinds = selectedKinds();
     const seen = new Map(),
         failed = [];
     found = [];
@@ -454,9 +465,9 @@ async function scan() {
     text("poiState", "Загружаем места…");
     let offline = false,
         completed = 0;
-    let cursor = 0;
+    let cursor = 0, rateLimited=false;
     async function worker() {
-    while (cursor < parts.length) {
+    while (cursor < parts.length && !rateLimited) {
         const [start, span] = parts[cursor++];
         if (id !== search) return;
         const range =
@@ -477,35 +488,38 @@ async function scan() {
                 ")",
         );
         try {
-            const data = await post("places", {
+            const data = await requestPlaces({
                 key: token,
                 category: "Все",
+                categories: kinds,
                 section: start,
                 span,
-            });
-            if (id !== search) return;
+            },id);
+            if (id !== search || !data) return;
             offline ||= data.offline;
             for (const p of data.items) {
-                const old = seen.get(identity(p));
-                if (!old || p.offset < old.offset) seen.set(identity(p), p);
+                const placeId = identity(p)+":"+p.kind;
+                const old = seen.get(placeId);
+                if (!old || p.offset < old.offset) seen.set(placeId, p);
             }
             found = [...seen.values()].sort((a, b) => a.progress - b.progress);
             showPlaces();
         } catch (err) {
             if (id !== search) return;
             failed.push(range);
-            if (!found.length) text("poiState", err.message);
+            if(err.status===429) {rateLimited=true; text("poiState","Лимит поиска. Повторите через минуту.");}
+            else if (!found.length) text("poiState", err.message);
         }
         completed++;
         if (parts.length > 1 && cursor < parts.length)
-            await new Promise((r) => setTimeout(r, 1200));
+            await new Promise((r) => setTimeout(r, parts.length > 25 ? 4500 : 250));
     }
     }
     await Promise.all(Array.from({length:Math.min(2,parts.length)}, worker));
     if (id !== search) return;
     text(
         "scan",
-        failed.length
+        rateLimited ? "Поиск приостановлен. Повторите через минуту." : failed.length
             ? "Не загрузились участки · " + failed.join(", ")
             : "Проверено участков · " + completed,
     );
@@ -516,6 +530,8 @@ async function scan() {
         );
     scanning = false;
     loaded = true;
+    if(!rateLimited && !failed.length)showPlaces();
+    if(rateLimited)text("poiState","Лимит поиска. Загруженные места сохранены.");
     $("#retryPlaces").hidden = !failed.length && !offline;
 }
 $("#applyStops").onclick = async () => {
@@ -838,7 +854,7 @@ function fromMap([lat, lon], zoom, meta = null) {
     let distance = Math.min(65, (18 * 156543 * scale) / 2 ** zoom),
         match;
     for (const p of found) {
-        if (!category() || (category() !== "Все" && p.kind !== category())) continue;
+        if (!selectedKinds().includes(p.kind)) continue;
         const d = 111200 * Math.hypot(lat - p.lat, (lon - p.lon) * scale);
         if (d < distance) {
             match = p;
