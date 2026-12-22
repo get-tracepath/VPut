@@ -108,7 +108,7 @@ function invalidate(reset = true) {
     text("variants", "");
     text("sections", "");
     $("#borderAlert").hidden = true;
-    $("#borderAlert").open = false;
+    if ($("#borderDialog").open) $("#borderDialog").close();
     if (selected >= 0) {
         selected = -1;
         document
@@ -311,8 +311,9 @@ function setRoute(data, keep = false, index = null) {
     text("poiState", "Выберите категорию над картой.");
     calculate();
     const crossings = data.borders;
-    $("#borderAlert").hidden = Array.isArray(crossings) && !crossings.length;
-    $("#borderAlert").open = false;
+    $("#borderAlert").hidden = !Array.isArray(crossings) || !crossings.length;
+    if ($("#borderDialog").open) $("#borderDialog").close();
+    if (!Array.isArray(crossings)) $("#routeState").textContent += " · Границы не удалось проверить.";
     text(
         "borderNote",
         crossings
@@ -861,10 +862,11 @@ function showStop(p, custom = false, meta = null) {
     $("#stopFrom").onclick = () => endpoint(0);
     $("#stopTo").onclick = () => endpoint(points.length-1);
     card.querySelector(".placeDialogScroll").scrollTop = 0;
-    if (!card.open) { if (matchMedia("(max-width: 1024px)").matches) card.showModal(); else card.show(); }
+    if (!card.open) card.showModal();
     if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
 }
 $("#stopClose").onclick = () => card.close();
+$("#borderAlert").onclick = () => { if (!$("#borderAlert").hidden) $("#borderDialog").showModal(); };
 card.addEventListener("click", (e) => {
     if (e.target === card) {
         const r = card.getBoundingClientRect();

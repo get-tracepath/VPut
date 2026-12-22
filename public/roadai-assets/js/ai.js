@@ -17,6 +17,22 @@ function addRoute(points) {
 document.querySelectorAll("[data-ai-points]").forEach(btn => {
     btn.onclick = () => addRoute(JSON.parse(btn.dataset.aiPoints));
 });
+function chooseAlternative(name) {
+    if (send.disabled) return;
+    field.value = "Расскажи подробнее про альтернативный маршрут: " + name;
+    field.focus();
+}
+messages.addEventListener("click", e => { const btn = e.target.closest("[data-ai-alternative]"); if (btn) chooseAlternative(btn.dataset.aiAlternative); });
+function showAlternatives(root, alternatives) {
+    if (!Array.isArray(alternatives) || !alternatives.length) return;
+    const group = document.createElement("div"); group.className = "aiAlternatives";
+    const title = document.createElement("strong"); title.textContent = "Другие варианты"; group.append(title);
+    for (const alternative of alternatives) {
+        const btn = document.createElement("button"); btn.type="button"; btn.className="soft aiAlternative"; btn.dataset.aiAlternative=alternative.destination;
+        const name = document.createElement("strong"), reason = document.createElement("small"); name.textContent=alternative.destination; reason.textContent=alternative.reason; btn.append(name, reason); group.append(btn);
+    }
+    root.append(group);
+}
 document.querySelectorAll(".hints button").forEach(
     (btn) =>
         (btn.onclick = () => {
@@ -65,6 +81,7 @@ $("#ask").onsubmit = async (e) => {
             btn.onclick = () => addRoute(route);
             wait.append(label, btn);
         }
+        showAlternatives(wait, data.alternatives);
     } catch (err) {
         wait.textContent =
             "Не удалось отправить сообщение. Проверь подключение или повтори через минуту.";

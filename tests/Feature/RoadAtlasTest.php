@@ -18,7 +18,7 @@ class RoadAtlasTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
-        config(['roadai.key' => 'test-only', 'roadai.overpass' => 'https://primary.test/api']);
+        config(['roadai.yandex_ai_key' => 'test-only', 'roadai.yandex_ai_folder' => 'fake-folder', 'roadai.overpass' => 'https://primary.test/api']);
     }
 
     private function loginUser()
@@ -42,10 +42,12 @@ class RoadAtlasTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_gemini_recovers_after_service_failure(): void
+    public function test_alice_does_not_retry_failed_completion_automatically(): void
     {
         $this->loginUser();
-        Http::fake(['*' => Http::sequence()->pushStatus(503)->push(['candidates' => [['content' => ['parts' => [['text' => '{"answer":"Ответ","points":[]}']]]]]])]);
+        Http::fake(['*' => Http::sequence()->pushStatus(503)->push(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Ответ","points":[]}']]]]])]);
+        $this->postJson('/roadai/ai', ['prompt' => 'Как собраться?'])->assertOk()->assertJsonPath('failure', 'http_503');
+        Http::assertSentCount(1);
         $this->postJson('/roadai/ai', ['prompt' => 'Как собраться?'])->assertOk()->assertJsonPath('answer', 'Ответ');
         Http::assertSentCount(2);
         $this->assertDatabaseHas('ra_api_usage', ['service' => 'ai', 'requests' => 2]);
@@ -63,7 +65,7 @@ class RoadAtlasTest extends TestCase
     public function test_bad_coordinates_preserve_the_text_only(): void
     {
         $this->loginUser();
-        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"answer":"Посмотрите Урал","points":[{"lat":99}]}']]]]]])]);
+        Http::fake(['*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Посмотрите Урал","points":[{"lat":99}]}']]]]])]);
         $r = $this->postJson('/roadai/ai', ['prompt' => 'Спланируй поездку'])->assertJsonCount(0, 'points');
         $this->assertStringContainsString('Посмотрите Урал', $r->json('answer'));
     }
@@ -110,7 +112,7 @@ class RoadAtlasTest extends TestCase
     public function test_local_city_pair_only_on_explicit_request(): void
     {
         $this->loginUser();
-        config(['roadai.key' => null]);
+        config(['roadai.yandex_ai_key' => null]);
         $this->postJson('/roadai/ai', ['prompt' => 'Построй маршрут из Тюмени в Екатеринбург'])->assertJsonPath('source', 'RoadAI')->assertJsonPath('points.0.name', 'Тюмень')->assertJsonPath('points.1.name', 'Екатеринбург');
         $this->postJson('/roadai/ai', ['prompt' => 'Как дела в Екатеринбурге?'])->assertJsonCount(0, 'points');
     }
@@ -122,10 +124,10 @@ class RoadAtlasTest extends TestCase
         $this->postJson('/roadai/path', ['points' => [['name' => 'А', 'lat' => 55, 'lon' => 60], ['name' => 'Б', 'lat' => 55.1, 'lon' => 61]]])->assertStatus(503);
         $this->postJson('/roadai/places', ['key' => (string) Str::uuid(), 'category' => 'АЗС'])->assertStatus(422);
     }
-    public function test_gemini_timeout_does_not_retry_an_ambiguous_request(): void
+    public function test_yandex_ai_timeout_does_not_retry_an_ambiguous_request(): void
     {
         $this->loginUser();
-        config(['roadai.gemini_timeout' => 17]);
+        config(['roadai.yandex_ai_timeout' => 17]);
         $calls = 0;
         Http::fake(function ($request, $options) use (&$calls) {
             $calls++;

@@ -20,6 +20,18 @@ final class FuelPrices
         'moskva' => 'Москва',
     ];
 
+    /** Assistant reads existing quotes only; no extra scraping on chat requests. */
+    public function cachedForCity(string $city): ?array
+    {
+        $region = array_search($city, self::REGIONS, true) ?: 'ru';
+        $value = Cache::get('vput:fuel:v1:'.$region);
+        if (! is_array($value) || ($value['date'] ?? '') < today()->subDays(7)->toDateString() || ($value['date'] ?? '') > today()->toDateString() || empty($value['prices'])) {
+            return null;
+        }
+
+        return ['region' => self::REGIONS[$region], 'source' => 'ГдеТопливо · средняя по наблюдаемым АЗС', 'date' => $value['date'], 'prices' => $value['prices']];
+    }
+
     public function quote(string $region): array
     {
         $url = self::SOURCE.($region === 'ru' ? '' : '/'.$region);

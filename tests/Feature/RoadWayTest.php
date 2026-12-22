@@ -27,10 +27,10 @@ class RoadWayTest extends TestCase
         $this->postJson('/roadai/places', ['key' => $key, 'category' => 'Все', 'section' => 0, 'span' => 7])->assertUnprocessable();
     }
 
-    public function test_simple_city_pair_is_instant_even_when_gemini_is_configured(): void
+    public function test_simple_city_pair_is_instant_even_when_alice_is_configured(): void
     {
         $this->actingAs(User::factory()->create());
-        config(['roadai.key' => 'mock']);
+        config(['roadai.yandex_ai_key' => 'mock', 'roadai.yandex_ai_folder' => 'folder']);
         Http::fake();
         $this->postJson('/roadai/ai', ['prompt' => 'Сочи → Москва'])->assertJsonPath('points.0.name', 'Сочи')->assertJsonPath('points.1.name', 'Москва');
         Http::assertNothingSent();

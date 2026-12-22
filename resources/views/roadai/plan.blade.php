@@ -72,14 +72,14 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <section class="card mapcard">
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
-<div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div></div>
+<div class="row flow" id="filters">@foreach(['Все'=>'','АЗС'=>'⛽','Еда'=>'🍴','Отели'=>'🏨','Магазины'=>'🛒','Курорты'=>'🏝️','Виды'=>'📸'] as $name=>$icon)<button class="{{ $name==='Все'?'dark':'soft' }}" data-kind="{{ $name }}">{{ $icon }} {{ $name }}</button>@endforeach</div>
 <div id="gisSearch" class="gisSearch" hidden>
-<div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Адрес или организация"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти">⌕</button></div>
+<div class="gisSearchField"><input id="gisQuery" type="search" maxlength="140" aria-label="Поиск на карте" placeholder="Поиск на карте…"><button type="button" class="soft" id="gisFind" aria-label="Найти" title="Найти"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
 <div id="gisResults" role="status" hidden></div>
-<div class="gisTools" aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><small id="gisEventStatus" role="status"></small></div></div>
+<div class="gisTools" aria-label="Инструменты карты"><button type="button" class="soft" id="gisLocate" aria-label="Моё местоположение" title="Моё местоположение">◎</button><button type="button" class="soft" id="gisTilt" aria-label="Переключить 3D">3D</button><button id="gisEvents" type="button" class="soft" data-enabled="{{ filled(config('navigation.tomtom')) ? '1' : '0' }}" aria-pressed="false" title="Дорожные события" aria-label="Дорожные события">⚠</button><small id="gisEventStatus" role="status"></small></div></div></div>
 <div id="pickMode" hidden><div class="row spread flow tile"><strong id="pickText"></strong><button type="button" class="soft" id="pickCancel">Отмена</button></div></div>
 </div>
-<details id="borderAlert" class="mapBorderAlert" hidden><summary aria-label="Предупреждение о пересечении границы" title="Документы для поездки">!</summary><div id="borderNote" class="borderWarning" role="status"></div></details>
+<button type="button" id="borderAlert" class="mapBorderAlert" aria-label="Маршрут пересекает границу — требования к документам" title="Пересечение границы" aria-haspopup="dialog" hidden>!</button>
 <div id="map" data-mode="schematic" data-key="{{ config('roadai.maps') }}" data-gis-key="{{ config('roadplaces.map_key') }}"></div>
 <div id="mapStatus" class="mapStatus" role="status">Загрузка карты…</div>
 <details class="mapDrawer" id="mapDrawer"><summary>Места по пути</summary>
@@ -116,6 +116,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </section>
 </aside>
 </div></div>
+<dialog id="borderDialog" aria-labelledby="borderTitle"><div class="stack"><div class="row spread"><h2 id="borderTitle">Пересечение границы</h2><button type="button" class="soft" data-close aria-label="Закрыть" autofocus>✕</button></div><p id="borderNote" class="borderWarning"></p><button type="button" data-close>Понятно</button></div></dialog>
 <dialog id="roadEvent" aria-labelledby="roadEventTitle"><div class="stack"><div class="row spread"><h2 id="roadEventTitle"></h2><button type="button" class="soft" data-close aria-label="Закрыть">✕</button></div><p id="roadEventText"></p><small>Источник: TomTom Traffic</small></div></dialog>
 <dialog id="budgetDetails" aria-labelledby="budgetTitle"><div class="stack"><div class="row spread"><h2 id="budgetTitle">Расходы по категориям</h2><button type="button" id="budgetClose" class="soft" aria-label="Закрыть" autofocus>✕</button></div><div><h1 id="direction">Новая поездка</h1><strong id="summary"></strong></div><div class="metrics">
 @foreach(['gas'=>['Топливо','⛽'],'roads'=>['Платные трассы','🛣️'],'hotel'=>['Отель / Мотель','🛏️'],'meals'=>['Питание в пути','🍴']] as $id=>[$title,$emoji])
@@ -124,5 +125,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui5') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui6') }}"></script>@endpush
 

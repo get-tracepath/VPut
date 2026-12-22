@@ -17,9 +17,9 @@ final class YandexAssistant
             ->withoutRedirecting()
             ->post('https://ai.api.cloud.yandex.net/foundationModels/v1/completion', [
                 'modelUri' => 'gpt://'.$folder.'/'.$model,
-                'completionOptions' => ['stream' => false, 'temperature' => 0.3, 'maxTokens' => '1800'],
+                'completionOptions' => ['stream' => false, 'temperature' => 0.3, 'maxTokens' => '2600'],
                 'messages' => [
-                    ['role' => 'system', 'text' => AssistantResponse::instruction().' Верни объект JSON с полями answer, destination и points согласно схеме. Не повторяй массив в answer.'],
+                    ['role' => 'system', 'text' => AssistantResponse::instruction().' Верни объект JSON с полями answer, destination, points и alternatives согласно схеме. Не повторяй массив в answer.'],
                     ['role' => 'user', 'text' => json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)],
                 ],
                 'jsonSchema' => ['schema' => AssistantResponse::schema()],

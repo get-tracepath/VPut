@@ -35,24 +35,39 @@ class AssistantController
     public function ask(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination)
     {
         $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
-        $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging']);
+        $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging', 'accessible', 'preferences_saved']);
+        $profile['preferences_saved'] = (bool) ($profile['preferences_saved'] ?? false);
         $history = $r->session()->get($this->key(), []);
         $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180', 'weather' => 'sometimes|boolean']);
         $ctx = compact('prompt', 'profile', 'history');
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
         $previous = end($history) ?: [];
-        $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'].' '.$prompt : $prompt;
+        $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'] : $prompt;
         $includeWeather = $r->boolean('weather') && (CityPair::read($weatherPrompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $weatherPrompt));
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
+        $ctx['timezone'] = config('roadclub.zone');
+        $ctx['weather_enabled'] = $r->boolean('weather');
+        $ctx['cars'] = \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
+        if ($ctx['cars'] && ($includeWeather || CityPair::read($weatherPrompt) || preg_match('/маршрут|поезд|поех|выходн|отдых|топлив|бензин|бюджет/ui', $weatherPrompt))) {
+            $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) $profile['city']);
+        }
         if ($confirm && count($previous['points'] ?? []) >= 2) {
-            $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI'];
+            $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI', 'alternatives' => $previous['alternatives'] ?? []];
         } else {
             $answer = $this->reply($ai, $ctx);
         }
-        if (! isset($answer['failure']) && empty($answer['points']) && ! empty($ctx['origin'])) {
+        if (! isset($answer['failure']) && ($answer['source'] ?? '') === 'Alice AI' && ! empty($answer['points'])) {
+            $verified = $destination->verify($answer['points'], $ctx['origin']);
+            $answer['points'] = $verified['points'];
+            if ($verified['draft']) {
+                $answer['routeDraft'] = $verified['draft'];
+                $answer['answer'] .= "\nУточните неподтверждённые точки в планировщике.";
+            }
+        }
+        if (! isset($answer['failure']) && empty($answer['points']) && empty($answer['routeDraft']) && ! empty($ctx['origin'])) {
             $isTravel = $confirm || preg_match('/маршрут|поезд|поех|выходн|отдых|куда|отпуск|где побывать/ui', $prompt);
-            if ($isTravel) {
+            if ($isTravel || ! empty($answer['destination'])) {
                 $name = $answer['destination'] ?? '';
                 if ($name !== '' && ! RouteEnds::same($name, $ctx['origin']['name'])) {
                     $point = $destination->resolve($name, $ctx['origin']);
@@ -60,7 +75,7 @@ class AssistantController
                         $answer['points'] = [$ctx['origin'], $point];
                     }
                 }
-                if (empty($answer['points'])) {
+                if (empty($answer['points']) && $name !== '' && ! RouteEnds::same($name, $ctx['origin']['name'])) {
                     $answer['routeDraft'] = [$ctx['origin'], ['name' => $name, 'lat' => '', 'lon' => '']];
                 }
             }
@@ -85,8 +100,8 @@ class AssistantController
         if (isset($answer['failure'])) {
             return $answer;
         }
-        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? []];
-        $r->session()->put($this->key(), array_slice($history, -4));
+        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? [], 'alternatives' => $answer['alternatives'] ?? []];
+        $r->session()->put($this->key(), array_slice($history, -8));
 
         return $answer;
     }

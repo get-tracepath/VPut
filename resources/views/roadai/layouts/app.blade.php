@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=7">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/communication-map.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=2">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">

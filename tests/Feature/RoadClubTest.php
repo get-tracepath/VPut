@@ -110,6 +110,20 @@ class RoadClubTest extends TestCase
         $this->assertStringContainsString('Красная Поляна · -7', $a['answer']);
     }
 
+    public function test_forecast_is_dated_and_explicit_start_overrides_geolocation()
+    {
+        Http::fake(fn () => Http::response([
+            'current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71],
+            'utc_offset_seconds' => 18000,
+            'daily' => ['time' => [strtotime('2026-12-22 19:00 UTC')], 'temperature_2m_min' => [-10], 'temperature_2m_max' => [-3], 'precipitation_probability_max' => [80], 'weather_code' => [71]],
+        ]));
+        $ctx = (new TripWeather)->context(['lat' => 57.14, 'lon' => 65.45], 'Тюмень', 'Хочу из Москвы в Казань на 3 дня', true);
+        $this->assertSame('Москва', $ctx['origin']['name']);
+        $this->assertSame('2026-12-23', $ctx['weather']['Казань']['forecast'][0]['date']);
+        $this->assertEquals(-10, $ctx['weather']['Казань']['forecast'][0]['min_c']);
+        $this->assertEquals(80, $ctx['weather']['Казань']['forecast'][0]['precipitation_probability']);
+    }
+
     public function test_stale_weather()
     {
         Http::fake(['*' => Http::response(['current' => ['time' => time() - 86400, 'temperature_2m' => 16]])]);
@@ -136,9 +150,9 @@ class RoadClubTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_mountain_question_with_live_context_and_no_gemini()
+    public function test_mountain_question_with_live_context_and_no_alice()
     {
-        config(['roadai.key' => null]);
+        config(['roadai.yandex_ai_key' => null]);
         Http::fake(fn ($req) => Http::response(['current' => ['time' => time(), 'temperature_2m' => $req['latitude'] > 43.6 ? -7 : 6, 'weather_code' => 0]]));
         $this->actingAs(User::factory()->create())->postJson('/roadai/ai', ['weather' => true, 'lat' => 57.142, 'lon' => 65.452, 'prompt' => 'Хочу в горы'])->assertOk()->assertJsonPath('points.0.lat', 57.14)->assertJsonPath('points.1.name', 'Красная Поляна')->assertJsonPath('answer', fn ($s) => str_contains($s, 'Сочи теплее') && str_contains($s, '+6'));
     }

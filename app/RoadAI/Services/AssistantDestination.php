@@ -8,6 +8,41 @@ final class AssistantDestination
 {
     public function __construct(private TwoGis $gis) {}
 
+    /** Never treat model-supplied coordinates as verified. Bound catalog requests per answer. */
+    public function verify(array $points, ?array $origin): array
+    {
+        $cities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')), true);
+        $draft = [];
+        $lookups = 0;
+        $context = $origin;
+        foreach ($points as $point) {
+            $name = $point['name'];
+            $resolved = null;
+            if ($origin && RouteEnds::same($name, $origin['name'])) {
+                $resolved = $origin;
+            } else {
+                foreach ($cities as $city => $xy) {
+                    if (RouteEnds::same($name, $city)) {
+                        $resolved = ['name' => $city, 'lat' => $xy[0], 'lon' => $xy[1]];
+                        break;
+                    }
+                }
+                if (! $resolved && $context && $lookups < 2) {
+                    $lookups++;
+                    $resolved = $this->resolve($name, $context);
+                }
+            }
+            $draft[] = $resolved ?? ['name' => $name, 'lat' => '', 'lon' => ''];
+            $context ??= $resolved;
+        }
+        if (count($draft) < 2 || RouteEnds::repeated($draft)) {
+            return ['points' => [], 'draft' => []];
+        }
+        $complete = collect($draft)->every(fn ($p) => is_numeric($p['lat']) && is_numeric($p['lon']));
+
+        return ['points' => $complete ? $draft : [], 'draft' => $complete ? [] : $draft];
+    }
+
     public function resolve(string $name, array $origin): ?array
     {
         $cities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')), true);
