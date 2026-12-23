@@ -49,14 +49,18 @@ class RoadWorkspaceTest extends TestCase
 
     public function test_admin_gate_and_role_revocation()
     {
+        $this->get('/admin/login')->assertOk()->assertDontSee('name="otp"', false);
         $this->get('/admin')->assertRedirect(route('staff.login'));
         $u = User::factory()->create(['password' => Hash::make('sample-password')]);
-        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password', 'otp' => '000000'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrors('email');
         $this->assertGuest();
         $this->actingAs($u)->get('/admin')->assertForbidden();
         $a = $this->admin();
         $this->actingAs($a)->get('/admin')->assertRedirect(route('staff.login'));
-        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password', 'otp' => $this->otp($a)])->assertRedirect(route('staff.home'));
+        $this->otp($a); // A previously enrolled administrator can also sign in by password.
+        $this->post('/admin/login', ['email' => $a->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
         $this->get('/admin?q='.urlencode($u->email))->assertOk()->assertSee($u->email)->assertSee('Регистрации');
         $this->post('/admin/users/'.$a->id.'/block', ['blocked' => 1])->assertForbidden();
         $this->post('/admin/users/'.$u->id.'/block', ['blocked' => 1])->assertRedirect();
@@ -67,9 +71,25 @@ class RoadWorkspaceTest extends TestCase
         $this->post('/roadai/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrorsIn('login', 'email');
     }
 
+    public function test_password_session_expires_and_cannot_replace_required_totp(): void
+    {
+        $admin = $this->admin();
+        $credentials = ['email' => $admin->email, 'password' => 'sample-password'];
+        $this->post('/admin/login', $credentials)->assertRedirect(route('staff.home'));
+        $this->get('/admin')->assertOk();
+        config(['roadai.staff_totp' => true]);
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->get('/admin/login')->assertSee('name="otp"', false);
+        $this->post('/admin/login', $credentials)->assertSessionHasErrors('otp');
+        config(['roadai.staff_totp' => false]);
+        $this->travel(9)->hours();
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+    }
+
     public function test_console_admin_grant_preserves_separate_login(): void
     {
         $user = User::factory()->create(['password' => Hash::make('sample-password')]);
+        config(['roadai.staff_totp' => true]);
         $this->artisan('vput:admin', ['user_id' => $user->id])
             ->expectsConfirmation('Назначить пользователю №'.$user->id.' права администратора?', 'yes')
             ->assertExitCode(0);
@@ -248,4 +268,3 @@ class RoadWorkspaceTest extends TestCase
         $this->view('errors.500')->assertSee('Сервис временно недоступен');
     }
 }
-

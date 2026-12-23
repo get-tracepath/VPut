@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'staff_totp' => env('VPUT_STAFF_TOTP', false),
     'maps' => env('ROADAI_YANDEX_KEY'),
     'osrm' => env('ROADAI_OSRM', 'https://router.project-osrm.org'),
     'overpass' => env('ROADAI_OVERPASS', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'),

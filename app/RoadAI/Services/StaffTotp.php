@@ -75,6 +75,12 @@ final class StaffTotp
 
     public static function authorized(int $userId): bool
     {
+        if (! config('roadai.staff_totp') && session()->has('staff_password_at')) {
+            $age = now()->timestamp - (int) session('staff_password_at');
+
+            return (int) session('staff_id') === $userId && $age >= 0 && $age <= 28800;
+        }
+
         $version = session('staff_version');
         $age = now()->timestamp - (int) session('staff_2fa_at', 0);
 

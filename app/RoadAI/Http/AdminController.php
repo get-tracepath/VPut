@@ -17,14 +17,13 @@ class AdminController
 {
     public function authenticate(Request $r)
     {
-        $data = $r->validate(['email' => 'required|email|max:200', 'password' => 'required|string|max:256', 'otp' => 'required|digits:6']);
-        $otp = (string) $data['otp'];
-        unset($data['otp']);
+        $data = $r->validate(['email' => 'required|email|max:200', 'password' => 'required|string|max:256']);
+        $otp = config('roadai.staff_totp') ? $r->validate(['otp' => 'required|digits:6'])['otp'] : null;
         if (! auth()->attemptWhen($data, fn ($user) => Profile::whereKey($user->id)->where('role', 'admin')->whereNull('suspended_at')->exists())) {
             return to_route('staff.login')->withErrors(['email' => 'Проверьте данные и права администратора.'])->withInput($r->only('email'));
         }
-        $version = StaffTotp::verify((int) auth()->id(), $otp);
-        if (! $version) {
+        $version = $otp === null ? null : StaffTotp::verify((int) auth()->id(), (string) $otp);
+        if ($otp !== null && ! $version) {
             auth()->logout();
             $r->session()->invalidate();
             $r->session()->regenerateToken();
@@ -32,7 +31,13 @@ class AdminController
             return to_route('staff.login')->withErrors(['email' => 'Проверьте данные и код приложения-аутентификатора.'])->withInput($r->only('email'));
         }
         $r->session()->regenerate();
-        $r->session()->put(['staff_id' => auth()->id(), 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp]);
+        $r->session()->forget(['staff_password_at', 'staff_version', 'staff_2fa_at']);
+        $r->session()->put('staff_id', auth()->id());
+        if ($version !== null) {
+            $r->session()->put(['staff_version' => $version, 'staff_2fa_at' => now()->timestamp]);
+        } else {
+            $r->session()->put('staff_password_at', now()->timestamp);
+        }
         StaffAudit::record('login', 'user', auth()->id());
 
         return to_route('staff.home');
