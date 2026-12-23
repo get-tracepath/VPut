@@ -1,5 +1,5 @@
 <h2>Условия и публикация</h2>
-<label>Свободных мест<input type="number" name="publish_seats" min="1" max="12" value="1"></label>
+<label>Свободных мест для публикации<input type="number" name="publish_seats" min="1" max="12" placeholder="От 1 до 12"></label>
 <div class="termGroups">
 @foreach(['ac'=>'❄','smoke'=>'🚭','pets'=>'🐾','luggage'=>'🧳','seat'=>'🧸','talk'=>'💬','music'=>'♫','company'=>'◎'] as $key=>$icon)
 @php([$label,$choices]=config('roadclub.options')[$key])
@@ -13,4 +13,3 @@
 </div>
 <label>Комментарий водителя<textarea name="driver_note" maxlength="500" placeholder="Например, встречаемся у главного входа на вокзал">{{ $copy?->driver_note }}</textarea></label>
 <small>После публикации пассажиры увидят ваше имя, маршрут, дату, машину и смету. Укажите общественное место встречи; не публикуйте личные данные.</small>
-

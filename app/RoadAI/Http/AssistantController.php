@@ -52,7 +52,7 @@ class AssistantController
         $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging', 'accessible', 'preferences_saved']);
         $profile['preferences_saved'] = (bool) ($profile['preferences_saved'] ?? false);
         $history = $r->session()->get($this->key(), []);
-        $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180', 'weather' => 'sometimes|boolean']);
+        $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180']);
         $ctx = compact('prompt', 'profile', 'history');
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
@@ -70,10 +70,10 @@ class AssistantController
             }
         }
         $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'] : $prompt;
-        $includeWeather = $r->boolean('weather') && (CityPair::read($weatherPrompt) || preg_match('/гор[а-я]*|лыж|снег|маршрут|еду|поез|поех|путешеств|выходн|погода|погоду|хочу|куда|отдых|направлен|отправ|идеи|план|отпуск|где побывать/ui', $weatherPrompt));
+        $includeWeather = ! $local || ! empty($local['points']);
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
         $ctx['timezone'] = config('roadclub.zone');
-        $ctx['weather_enabled'] = $r->boolean('weather');
+        $ctx['weather_enabled'] = true;
         $ctx['cars'] = ($local || $confirmed) ? [] : \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
         if ($ctx['cars'] && ($includeWeather || CityPair::read($weatherPrompt) || preg_match('/маршрут|поезд|поех|выходн|отдых|топлив|бензин|бюджет/ui', $weatherPrompt))) {
             $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) $profile['city']);
@@ -117,7 +117,9 @@ class AssistantController
                     $answer['points'] = [$ctx['origin'], ['name' => 'Красная Поляна', 'lat' => 43.68, 'lon' => 40.20]];
                 }
             }
-            $answer = $weather->enrich($answer, $ctx);
+            if (! empty($answer['points']) || preg_match('/погод|температур|осадк|прогноз|ветер|снег|дожд/ui', $weatherPrompt)) {
+                $answer = $weather->enrich($answer, $ctx);
+            }
         }
         if (RouteEnds::repeated($answer['points'] ?? [])) {
             $answer['points'] = [];

@@ -57,8 +57,12 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 @endforeach
 </div></section><div class="row spread"><button type="button" class="soft" data-step-to="0">Назад</button><button type="button" data-next>Далее · Условия →</button></div></div>
 <div data-stage="2" class="stack"><section class="card stack">@include('roadai.parts.terms')
-<button class="link draftAction" id="save" type="submit">Сохранить черновик</button>
-<div class="row stageActions"><button type="button" class="soft" data-step-to="1">Назад</button><button id="publishTrip" type="submit">Опубликовать</button></div>
+<div class="stageActions">
+<button type="submit" class="soft" id="save">Сохранить для себя</button>
+<button id="publishTrip" type="submit">Опубликовать</button>
+</div>
+<small>Личная поездка не появится в поиске. После сохранения можно отправить друзьям ссылку на смету.</small>
+<button type="button" class="link" data-step-to="1">← Назад к смете</button>
 <small id="error" role="alert"></small></section>
 </div></form>
 <section class="card hero">
@@ -116,4 +120,3 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 
 @endsection
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui9') }}"></script>@endpush
-

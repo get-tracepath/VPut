@@ -11,7 +11,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 <small>На маршруте есть платные участки.</small>
 @endif
 @endif
-<section class="card stack estimate">
+<section class="card stack estimate" data-print-title="{{ $trip->title() }}">
 <div><b class="chip">Смета · {{ $trip->source }}</b>@if(!empty($tripOverview))<h2>Расходы по категориям</h2>@else<h1>{{ $trip->title() }}</h1>@endif
 @if($trip->points->count()>2)<p>Остановки · {{ $trip->points->slice(1,-1)->pluck('name')->implode(' → ') }}</p>@endif
 <p>{{ $trip->departure }} {{ $trip->leave_time }} · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p></div>
@@ -22,6 +22,5 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @endforeach
 <small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} л/100 км, коэффициент {{ $e->factor }}, литр — {{ $rub($e->price) }}.</small>
 <details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
-<button class="soft" data-print>Печать / Сохранить PDF</button>
+<button type="button" class="soft" data-print>Печать / Сохранить PDF</button>
 </section>
-

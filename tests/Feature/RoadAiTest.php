@@ -145,14 +145,16 @@ class RoadAiTest extends TestCase
         $this->actingAs($owner)->postJson('/roadai/trips', $this->data())->assertCreated()->assertJsonPath('budget.total', 966737);
         $t = Trip::firstOrFail();
         $url = '/roadai/trips/'.$t->id;
-        $this->get($url)->assertOk();
+        $this->assertSame('private', $t->status);
+        $this->assertNull($t->share);
+        $this->get($url)->assertOk()->assertSee('data-print-title', false);
         $this->get('/roadai?copy='.$t->id)->assertOk();
         $this->get('/roadai/people')->assertOk();
         $this->actingAs($guest)->get($url)->assertForbidden();
         $this->post($url.'/share', ['enable' => 1])->assertForbidden();
         $this->actingAs($owner)->post($url.'/share', ['enable' => 1])->assertRedirect();
         $share = route('ra.shared', $t->refresh()->share);
-        $this->get($share)->assertOk();
+        $this->get($share)->assertOk()->assertSee('data-print-title', false)->assertDontSee('data-location-user', false);
         $this->post($url.'/share')->assertRedirect();
         $this->get($share)->assertNotFound();
         $this->post($url.'/publish', ['seats' => 1])->assertRedirect();
@@ -322,7 +324,9 @@ class RoadAiTest extends TestCase
         config(['roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
         $points = $this->data()['points'];
         $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим, points: []', []))]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
+            'ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим, points: []', []))]);
         $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(2, 'points');
         $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonPath('answer', 'Обсудим')->assertJsonCount(0, 'points');
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/aliceai-llm' && isset($request['jsonSchema']['schema']['properties']['points']));
@@ -334,18 +338,20 @@ class RoadAiTest extends TestCase
         config(['roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
         $points = $this->data()['points'];
         $response = fn ($answer, $points) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(compact('answer', 'points'))]]]]];
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Предлагаю Екатеринбург', []))->push($response('Готово', $points))]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
+            'ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Предлагаю Екатеринбург', []))->push($response('Готово', $points))]);
         $this->postJson('/roadai/ai', ['prompt' => 'Куда на выходные?', 'weather' => false, 'lat' => 57.15, 'lon' => 65.53])->assertOk()->assertJsonCount(0, 'points');
         $this->postJson('/roadai/ai', ['prompt' => 'давай'])->assertOk()->assertJsonCount(2, 'points');
         $this->postJson('/roadai/ai', ['prompt' => 'давай'])->assertOk()->assertJsonCount(2, 'points');
-        Http::assertSentCount(2);
-        $requests = Http::recorded();
+        $requests = Http::recorded(fn ($request) => isset($request['modelUri']))->values();
+        $this->assertCount(2, $requests);
         $context = json_decode($requests[0][0]['messages'][1]['text'], true);
         $this->assertEquals(57.15, $context['origin']['lat']);
-        $this->assertArrayNotHasKey('weather', $context);
+        $this->assertEquals(-5, $context['weather']['Моё местоположение']['temp']);
         $context = json_decode($requests[1][0]['messages'][1]['text'], true);
         $this->assertSame('Предлагаю Екатеринбург', $context['history'][0]['answer']);
-        $this->get('/roadai/ai')->assertSee('data-ai-points', false)->assertSee('Разрешить геолокацию');
+        $this->get('/roadai/ai')->assertSee('data-ai-points', false)->assertSee('data-location-user', false)->assertDontSee('useWeather')->assertDontSee('skipLocation')->assertDontSee('id="locate"', false);
     }
 
     public function test_alice_receives_personal_context_and_verifies_destinations(): void
@@ -357,18 +363,21 @@ class RoadAiTest extends TestCase
         \Illuminate\Support\Facades\Cache::put('vput:fuel:v1:tyumen', ['date' => today()->toDateString(), 'prices' => ['95' => 60.2]], 600);
         config(['roadai.ai_provider' => 'gemini', 'roadai.key' => 'obsolete', 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder', 'roadplaces.key' => null]);
         $result = ['answer' => 'Предлагаю поездку', 'destination' => 'Екатеринбург', 'points' => [['name' => 'Тюмень', 'lat' => 1, 'lon' => 2], ['name' => 'Екатеринбург', 'lat' => 3, 'lon' => 4]], 'alternatives' => [['destination' => 'Тобольск', 'reason' => 'Ближе']]];
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => json_encode($result, JSON_UNESCAPED_UNICODE)]]]]])]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
+            'ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => json_encode($result, JSON_UNESCAPED_UNICODE)]]]]])]);
         $this->postJson('/roadai/ai', ['prompt' => 'Маршрут на выходные', 'weather' => false])->assertOk()
             ->assertJsonPath('source', 'Alice AI')->assertJsonPath('points.0.lat', 57.153)
             ->assertJsonPath('points.1.lat', 56.838)->assertJsonPath('alternatives.0.destination', 'Тобольск');
-        Http::assertSentCount(1);
-        $ctx = json_decode(Http::recorded()[0][0]['messages'][1]['text'], true);
+        $requests = Http::recorded(fn ($request) => isset($request['modelUri']))->values();
+        $this->assertCount(1, $requests);
+        $ctx = json_decode($requests[0][0]['messages'][1]['text'], true);
         $this->assertSame('Спокойный', $ctx['profile']['pace']);
         $this->assertEquals(15000, $ctx['profile']['budget']);
         $this->assertTrue($ctx['profile']['preferences_saved']);
         $this->assertSame('Rio', $ctx['cars'][0]['model']);
         $this->assertEquals(60.2, $ctx['fuel_quote']['prices']['95']);
-        $this->assertArrayNotHasKey('weather', $ctx);
+        $this->assertEquals(-5, $ctx['weather']['Тюмень']['temp']);
         $this->assertNotEmpty($ctx['season']);
         $this->get('/roadai/ai')->assertSee('Тобольск')->assertSee('data-ai-alternative', false);
     }
@@ -388,7 +397,9 @@ class RoadAiTest extends TestCase
         $this->actingAs(User::factory()->create());
         config(['roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder', 'roadplaces.key' => null]);
         $answer = fn ($destination) => ['result' => ['alternatives' => [['message' => ['text' => json_encode(['answer' => 'Предлагаю поездку', 'destination' => $destination, 'points' => []])]]]]];
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::sequence()->push($answer('Екатеринбург'))->push($answer('Неизвестный объект'))]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
+            'ai.api.cloud.yandex.net/*' => Http::sequence()->push($answer('Екатеринбург'))->push($answer('Неизвестный объект'))]);
         $payload = ['prompt' => 'Куда поехать на выходные?', 'weather' => false, 'lat' => 57.15, 'lon' => 65.53];
         $this->postJson('/roadai/ai', $payload)->assertOk()->assertJsonCount(2, 'points')->assertJsonPath('points.1.name', 'Екатеринбург');
         $this->postJson('/roadai/ai', $payload)->assertOk()->assertJsonCount(0, 'points')->assertJsonPath('routeDraft.1.name', 'Неизвестный объект')->assertJsonPath('routeDraft.1.lat', '');
@@ -400,6 +411,7 @@ class RoadAiTest extends TestCase
         $this->actingAs(User::factory()->create());
         config(['roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder', 'roadplaces.key' => 'fake-gis-key', 'roadplaces.daily' => 100]);
         Http::fake([
+            'api.open-meteo.com/*' => Http::response([], 503),
             'ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Поездка к озеру","destination":"Озеро Андреевское","points":[]}']]]]]),
             'https://catalog.api.2gis.com/*' => Http::response(['meta' => ['code' => 200], 'result' => ['items' => [
                 ['name' => 'Андреевское озеро', 'id' => '123', 'type' => 'geo', 'point' => ['lat' => 57.02, 'lon' => 65.79]],
@@ -429,10 +441,13 @@ class RoadAiTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         config(['roadai.ai_daily_limit' => 1, 'roadai.yandex_ai_key' => 'fake-key', 'roadai.yandex_ai_folder' => 'fake-folder']);
-        Http::fake(['ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Ответ","points":[]}']]]]])]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
+            'ai.api.cloud.yandex.net/*' => Http::response(['result' => ['alternatives' => [['message' => ['text' => '{"answer":"Ответ","points":[]}']]]]])]);
         $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk();
+        $before = Http::recorded()->count();
         $this->postJson('/roadai/ai', ['prompt' => 'Куда поехать на выходные?', 'weather' => true, 'lat' => 57.15, 'lon' => 65.53])->assertOk()->assertJsonPath('failure', 'daily_limit');
-        Http::assertSentCount(1);
+        Http::assertSentCount($before);
     }
 
     public function test_bad_ai_data_falls_back_and_invalid_coordinates_are_rejected(): void
@@ -465,7 +480,7 @@ class RoadAiTest extends TestCase
     {
         $driver = User::factory()->create();
         $this->actingAs($driver)->get('/roadai')->assertOk()
-            ->assertDontSee('Места по пути')->assertDontSee('От старта к финишу')->assertSee('id="gisTools"', false)->assertSee('Сохранить черновик')
+            ->assertDontSee('Места по пути')->assertDontSee('От старта к финишу')->assertSee('id="gisTools"', false)->assertSeeInOrder(['Сохранить для себя', 'Опубликовать'])
             ->assertSee('id="publishTrip"', false)->assertDontSee('Остановки по пути')
             ->assertSee('id="borderDialog"', false)->assertSee('id="borderAlert"', false)->assertSee('id="budgetDetails"', false)->assertSee('type="radio" name="ac"', false)
             ->assertDontSee('<select name="ac"', false);
@@ -562,4 +577,3 @@ class RoadAiTest extends TestCase
         $this->actingAs($b)->get('/roadai/account?as=passenger&state=cancelled')->assertOk()->assertSee('Отменена');
     }
 }
-

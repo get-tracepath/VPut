@@ -28,11 +28,15 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=4"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=7">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=8">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/communication-map.css') }}?v=1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=5">
+@php($askLocation = auth()->check() && !request()->routeIs('ra.shared','staff.*','ra.admin'))
+@if($askLocation)
+<script type="module" src="{{ asset('roadai-assets/js/location.js') }}"></script>
+@endif
 </head>
-<body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
+<body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
 <a class="brand row" href="{{ route('ra.home') }}"><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#087666"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span><strong>V<em>Put</em></strong></a>
 @if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
@@ -76,4 +80,3 @@
 @stack('scripts')
 <script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
 </body></html>
-

@@ -155,14 +155,14 @@ body.club { padding-top:0; }
 .club .requestDock .noThread { min-height:430px; display:grid; align-content:center; justify-items:center; text-align:center; padding:24px; }
 .club .requestDock .noThread p { max-width:32ch; }
 /* AI card header and message canvas. */
-body.club[data-page="ra.ai"] main.wrap { max-width:980px; width:86%; }
-.club .aiHeader { padding:18px; gap:14px; }
+body.club[data-page="ra.ai"] main.wrap { max-width:1280px; width:94%; margin-top:10px; gap:10px; }
+.club .aiHeader { padding:10px 16px; gap:14px; }
 .club .aiHeader .logo { background:#047857; border-radius:12px; width:44px; height:44px; }
 .club .aiHeader h1 { font-size:20px; margin:0; }
 .club .aiHeader p { font-size:14px; margin:0; }
 .club .aiHeader label { font-weight:650; color:var(--ink); }
-.club .aiConversation { padding:20px; gap:12px; }
-.club .aiConversation #messages { min-height:clamp(260px,45vh,500px); max-height:60vh; padding:0; overflow-y:auto; }
+.club .aiConversation { display:flex; flex-direction:column; padding:14px; gap:8px; }
+.club .aiConversation #messages { height:max(280px,calc(100dvh - 320px)); min-height:0; max-height:none; flex:none; padding:10px 12px 0 2px; overflow-y:auto; }
 .club .aiConversation .bubble:not(.me) { background:#f7f8fa; border:1px solid #e4e8eb; color:#111827; margin-left:44px; position:relative; border-radius:0 16px 16px 16px; }
 .club .aiConversation .bubble:not(.me):before { content:"AI"; display:grid; place-items:center; position:absolute; top:-1px; left:-44px; background:#111827; color:white; width:32px; height:32px; border-radius:50%; font-size:12px; font-weight:700; }
 .club .aiConversation .hints { border-top:1px solid var(--line); padding-top:12px; }
@@ -358,7 +358,7 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 .club .rideFilters .priceInput input { width:90px; min-height:32px; padding:4px 5px; margin:0; font-size:13px; }
 .club .rideFilters .routeSearch>summary { color:#047857; font-weight:650; cursor:pointer; padding:5px 0; }
 .club .rideFilters .routeSearch[open]>.stack { padding-top:10px; gap:12px; }
-#planner #budget .stageActions { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+#planner #budget .stageActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 #planner #budget .stageActions button { min-height:46px; }
 #planner .columns>aside.plannerMap { margin:0; border-radius:0; min-height:0; }
 #planner .columns>aside.plannerMap>.mapcard:last-child { margin:0; padding:0; display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden; position:relative; min-height:0; }
@@ -419,7 +419,6 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
     #planner .plannerMap #filters button { padding:7px 10px; min-height:34px; }
 }
 
-#planner #budget .draftAction { order:1; align-self:center; }
 
 #planner .termChips { gap:8px; }
 #planner .termChips button { border:1px solid var(--line); background:#f6f8f8; padding:8px 11px; border-radius:999px; font-size:12px; }
@@ -499,8 +498,57 @@ body.club[data-page="staff.home"] main.wrap,body.club[data-page="ra.admin"] main
 @media(min-width:761px){#stopCard[open]{position:fixed;inset:90px 16px auto auto;margin:0;z-index:1000;}}
 @media(max-width:760px){#stopCard[open]{max-height:85dvh;margin:auto auto 10px;}}
 
-.club .aiLocation { padding:14px 18px; gap:12px; }
-.club .aiLocation small { display:block; margin-top:4px; color:var(--muted); }
-.club .aiLocation > div:first-child { flex:1 1 260px; min-width:0; }
 .club .aiSavedRoute { margin-top:10px; }
 .club .aiSavedRoute p { margin:0 0 8px; overflow-wrap:anywhere; }
+
+.club .aiConversation #ask { padding:0; }
+.club .aiConversation .hints { overflow-x:auto; flex-wrap:nowrap; padding:6px 0 0; }
+.club .aiConversation .hints button { flex:none; }
+#planner #budget .stageActions button { min-width:0; padding-inline:6px; white-space:normal; }
+@media (max-width: 700px) {
+    .club .aiConversation { padding:12px; gap:8px; }
+    .club .aiConversation #messages { height:max(230px,calc(100dvh - 330px)); }
+    .club .aiHeader { padding:8px; gap:4px; flex-wrap:nowrap; }
+    .club .aiHeader #clearChat { padding:8px; font-size:12px; }
+    .club .aiHeader .logo { display:none; }
+    .club .aiHeader h1 { font-size:17px; }
+    .club .aiHeader p { font-size:12px; }
+    .club .aiConversation #ask input { min-width:0; flex:1; font-size:16px; }
+}
+
+/* The shared page renders the estimate directly. The trip page nests it in a grid. */
+@media print {
+    body.club:has(.estimate) :is(main.wrap, .tripDetail, .tripDetail > .stack:has(.estimate), .estimate),
+    body.club:has(.estimate) {
+        display:block !important;
+        width:auto !important;
+        max-width:none !important;
+        height:auto !important;
+        overflow:visible !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0;
+        box-shadow:none;
+    }
+    body.club:has(.estimate) > :not(main),
+    body.club main:has(.estimate) > :not(.estimate, .tripDetail),
+    body.club .tripDetail > :not(:has(.estimate)),
+    body.club .tripDetail > .stack > :not(.estimate),
+    body.club .estimate [data-print] { display:none !important; }
+    .club .tripDetail .estimate::before {
+        content:attr(data-print-title);
+        display:block;
+        font-size:18pt;
+        font-weight:bold;
+        margin-bottom:12pt;
+        overflow-wrap:anywhere;
+    }
+    .club .estimate > * { margin-bottom:10pt; }
+    .club .estimate :is(.row,.tile,p) { break-inside:avoid; }
+    .club .estimate, .club .estimate * {
+        color:#111 !important;
+        background:white !important;
+        box-shadow:none !important;
+        overflow-wrap:anywhere;
+    }
+}
