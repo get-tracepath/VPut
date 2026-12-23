@@ -27,13 +27,16 @@ class RoadWayTest extends TestCase
         $this->postJson('/roadai/places', ['key' => $key, 'category' => 'Все', 'section' => 0, 'span' => 7])->assertUnprocessable();
     }
 
-    public function test_simple_city_pair_is_instant_even_when_alice_is_configured(): void
+    public function test_simple_city_pair_uses_weather_without_calling_alice(): void
     {
         $this->actingAs(User::factory()->create());
         config(['roadai.yandex_ai_key' => 'mock', 'roadai.yandex_ai_folder' => 'folder']);
-        Http::fake();
+        Http::fake(['api.open-meteo.com/*' => Http::response([
+            'current' => ['time' => time(), 'temperature_2m' => 6, 'weather_code' => 0],
+        ])]);
         $this->postJson('/roadai/ai', ['prompt' => 'Сочи → Москва'])->assertJsonPath('points.0.name', 'Сочи')->assertJsonPath('points.1.name', 'Москва');
-        Http::assertNothingSent();
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn ($request) => ! str_starts_with($request->url(), config('roadclub.weather')));
         $this->get('/')->assertSee('id="demoLine"', false);
         $this->get('/roadai')->assertSee('id="applyStops"',false);
     }

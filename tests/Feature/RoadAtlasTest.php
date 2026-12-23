@@ -59,7 +59,9 @@ class RoadAtlasTest extends TestCase
         Http::fake(['*' => Http::response([], 429)]);
         $this->postJson('/roadai/ai', ['prompt' => 'Маршрут до Казани'])->assertJsonPath('failure', 'http_429')->assertJsonCount(0, 'points');
         $this->get('/roadai/ai')->assertDontSee('Маршрут до Казани');
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), config('roadclub.weather')));
+        Http::assertSent(fn ($request) => isset($request['modelUri']));
     }
 
     public function test_bad_coordinates_preserve_the_text_only(): void
