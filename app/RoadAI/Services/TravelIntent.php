@@ -20,7 +20,9 @@ final class TravelIntent
     {
         $s = str_replace('ё','е',mb_strtolower(trim($prompt)));
         $data = [];
-        $pair = CityPair::contextPair($s);
+        // A via point must not replace the destination from the previous turn.
+        $routeText=preg_replace('/(?:заехать в|заедем в|заезжай в|добавь остановку в)\s+[\pL-]+/u','',$s);
+        $pair = CityPair::contextPair($routeText);
         if (preg_match('/(?<!\pL)([\pL-]+)\s*(?:→|->|—|–|\s-\s)\s*([\pL-]+)/u',$s,$m)) {
             $pair = CityPair::read($m[1].' → '.$m[2]) ?: $pair;
         }
@@ -47,6 +49,9 @@ final class TravelIntent
                 }
             }
         }
+        if (preg_match('/\b(\d{4})-(\d\d)-(\d\d)\b/u',$s,$m)) {
+            $data['date']=checkdate((int)$m[2],(int)$m[3],(int)$m[1]) ? $m[0] : 'invalid';
+        }
         if (preg_match('/любая дата|любой день|без даты/u',$s)) $data['date']=null;
         if (preg_match('/\b(утр(?:ом|а|о)|днем|вечер(?:ом|а)?|ночью)\b/u',$s,$m)) {
             $data['depart']=[match(mb_substr($m[1],0,2)) {'ут'=>'morning','дн'=>'day',default=>'evening'}];
@@ -55,13 +60,14 @@ final class TravelIntent
         $number = '(\d{1,3}|'.implode('|',array_keys(self::NUMBERS)).')';
         if (preg_match('/\bнас\s+(?:(?:теперь|будет|уже|всего)\s+)*'.$number.'\b/u',$s,$m)
             || preg_match('/\b'.$number.'\s*(?:мест|чел|пассажир)/u',$s,$m)
-            || preg_match('/\b(?:на|для)\s+'.$number.'\b(?!\s*(?:дн|ден|руб|₽|тыс|км|\d))/u',$s,$m)
+            || preg_match('/\b(?:на|для)\s+'.$number.'\b(?![.\/]|\s*(?:дн|ден|руб|₽|тыс|км|час|мин|январ|феврал|март|апрел|мая|июн|июл|август|сентябр|октябр|ноябр|декабр|\d))/u',$s,$m)
             || preg_match('/\b(вдвоем|втроем|вчетвером)\b/u',$s,$m)) {
             $data['seats']=self::NUMBERS[$m[1]] ?? (int)$m[1];
         }
         if (preg_match('/(?:не дороже|до|максимум|бюджет(?:ом)?|не больше|лимит)\s*[:=]?\s*(\d{1,7}(?:[ \x{a0}]\d{3})?)(?:\s*(тыс|к\b))?(?![\d.\/]|[ ]*(?:час|дн|км|мест|чел|литр|:))/u',$s,$m)) {
             $data['max_price']=(int)preg_replace('/\D/','',$m[1])*(empty($m[2]) ? 1 : 1000);
         }
+        if (isset($data['max_price']) && preg_match('/на всех|на всю группу|общий бюджет|за всех|за группу/u',$s)) $data['group_limit']=true;
         if (preg_match('/без (?:лимита|ограничени[яй] по цене)|любой бюджет/u',$s)) $data['max_price']=null;
         if (preg_match('/дешев|недорог|бюджетн|экономн/u',$s)) $data['sort']='price';
         if (preg_match('/раньше|по времени/u',$s)) $data['sort']='time';

@@ -34,6 +34,9 @@ export function initialRoute({points,copy,cities,city,fields,text}) {
                 aiImported = true;
                 const settings = JSON.parse(sessionStorage.getItem('roadAI.settings') || '{}');
                 if (Number.isInteger(settings?.crew) && settings.crew >= 1 && settings.crew <= 20) fields.crew.value = settings.crew;
+                if (/^\d{4}-\d\d-\d\d$/.test(settings?.departure) && settings.departure >= fields.departure.min) {
+                    fields.departure.value = settings.departure;
+                }
                 const avoid = document.getElementById('avoid');
                 if (settings?.avoid && avoid) {
                     if (avoid.disabled) {

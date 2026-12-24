@@ -86,10 +86,10 @@ class AssistantController
         $includeWeather = ! $local || ! empty($local['points']);
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
         $ctx['timezone'] = config('roadclub.zone');
-        $ctx['weather_enabled'] = true;
+        $ctx['weather_enabled'] = $includeWeather;
         $ctx['cars'] = ($local || $confirmed) ? [] : \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
         if ($ctx['cars'] && ($includeWeather || CityPair::read($weatherPrompt) || preg_match('/маршрут|поезд|поех|выходн|отдых|топлив|бензин|бюджет/ui', $weatherPrompt))) {
-            $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) $profile['city']);
+            $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) ($pair[0]['name'] ?? $profile['city']));
         }
         if ($confirmed) {
             $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI', 'alternatives' => $previous['alternatives'] ?? []];

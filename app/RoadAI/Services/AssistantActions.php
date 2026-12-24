@@ -40,8 +40,16 @@ final class AssistantActions
         $mode=$this->state['mode']??null;
         $pair=isset($this->changes['from'],$this->changes['to']);
         $search=preg_match('/(?:найди|поищи|покажи|ищу|подбери|есть ли|нуж(?:на|ен|ны)|хочу найти).{0,55}(?:поездк|водител|попутк|попутчи|машин[ау]|мест[ао])|еду пассажиром|ищу как пассажир/u',$s);
-        $plan=preg_match('/маршрут|на сво[её]й|за рул[её]м|гараж|расход топлив|сколько.*бензин/u',$s);
-        if (!$plan && ($search || ($pair && (isset($this->changes['seats']) || isset($this->changes['options']) || preg_match('/хочу (?:в |уехать)|подвез|подброс/u',$s)))
+        $plan=preg_match('/без платн|через |бензин|топлив|маршрут|на сво[её]й|за рул[её]м|гараж|расход топлив|сколько.*бензин/u',$s);
+        if ($search && !$pair && config('roadai.yandex_ai_key') && config('roadai.yandex_ai_folder')
+            && preg_match('/\b(?:из|до|в)\s+\pL+/u',$s) && !$mode) {
+            // Let the model inflect towns outside the local dictionary.
+            return null;
+        }
+        if ($search && preg_match('/без платн/u',$s)) {
+            return $this->reply('У опубликованных поездок нельзя надёжно проверить объезд платных дорог. Могу построить собственный маршрут с объездом или поискать без этого условия.');
+        }
+        if (!$plan && ($search || ($pair && (isset($this->changes['seats']) || isset($this->changes['options']) || preg_match('/хочу (?:в |уехать|завтра|поехать)|подвез|подброс/u',$s)))
             || ($mode==='search' && ($this->changes || preg_match('/ещ[её] варианты|повтори поиск|обнови поездки/u',$s)) && !preg_match('/погод|экскурси|достопримечательн/u',$s)))) {
             return $this->search([]);
         }
@@ -50,6 +58,7 @@ final class AssistantActions
             if ($point) return $this->search([$this->state['missing']=>$point['name']]);
         }
         $edit=preg_match('/через |зае(?:хать|дем|дь|зжай) |добавь остановку|без платн|гараж|поменяй машин|смени авто|сколько (?:выйдет|стоит)|рассчитай|посчитай|бензин|топлив/u',$s);
+        if ($mode==='plan' && !empty($this->state['chooseCar']) && preg_match('/^(привет|спасибо|как дела|помощь)/u',$s)) return null;
         if (($mode==='plan' && ($edit || isset($this->changes['seats']) || isset($this->changes['avoid']) || isset($this->state['chooseCar'])))
             || ($pair && $edit) || ($mode==='search' && $plan)) {
             return $this->plan();
@@ -66,6 +75,10 @@ final class AssistantActions
             $old=['from'=>$p[0]['name'],'to'=>end($p)['name']];
         }
         $changes=array_replace_recursive($proposed,$this->changes);
+        if (!empty($changes['group_limit'])) {
+            // Keep the new direction and passenger count until clarification.
+            unset($changes['max_price'],$old['max_price']);
+        }
         $opts=array_fill_keys($old['amenities']??[],true);
         foreach ($changes['options']??[] as $name=>$yes) $opts[$name]=$yes;
         $filters=array_replace($old,Arr::only($changes,['from','to','date','depart','seats','max_price','sort']));
@@ -85,6 +98,9 @@ final class AssistantActions
         if (isset($filters['date']) && ($filters['date']==='invalid' || $filters['date']<today(config('roadclub.zone'))->toDateString())) return $this->reply('Проверьте дату выезда. Напишите, например, «завтра» или «25.12».');
         if (isset($filters['max_price']) && ($filters['max_price']<1 || $filters['max_price']>1000000)) return $this->reply('Укажите лимит от 1 до 1 000 000 ₽ на человека.');
         $this->save($save);
+        if (!empty($changes['group_limit'])) {
+            return $this->reply('Поиск принимает лимит на человека. Уточните сумму на одного пассажира, например «до 500 рублей с человека».');
+        }
         $n=$filters['seats'];
         $query=RideSearch::query($filters,auth()->id())->with(['points','members','estimate','owner'])
             ->whereHas('estimate')->whereDoesntHave('members',fn($m)=>$m->where('user_id',auth()->id())->whereIn('status',['accepted','pending']));
@@ -116,6 +132,7 @@ final class AssistantActions
     public function rememberRoute(array $points): array
     {
         $settings=['crew'=>max(1,min(20,$this->changes['seats']??1)),'avoid'=>$this->changes['avoid']??false];
+        if (!empty($this->changes['date']) && $this->changes['date']!=='invalid') $settings['departure']=$this->changes['date'];
         $this->save(['mode'=>'plan','points'=>$points,'settings'=>$settings]);
         return $settings;
     }
@@ -138,7 +155,9 @@ final class AssistantActions
             if (count($points)>=8 || in_array($stop['name'],array_column($points,'name'),true)) return $this->reply('Точка уже в маршруте или достигнут предел в восемь точек.');
             array_splice($points,-1,0,[$stop]);
         }
-        $settings=$prev['settings']??['crew'=>1,'avoid'=>false];
+        $settings=$prev['settings']??['crew'=>$prev['filters']['seats']??1,'avoid'=>false];
+        $date=$this->changes['date']??$prev['filters']['date']??null;
+        if ($date && $date!=='invalid') $settings['departure']=$date;
         if (isset($this->changes['seats'])) $settings['crew']=$this->changes['seats'];
         if ($settings['crew']<1 || $settings['crew']>20) return $this->reply('Укажите от 1 до 20 участников вместе с водителем.');
         $settings['avoid']=$this->changes['avoid']??$settings['avoid'];
@@ -146,6 +165,9 @@ final class AssistantActions
         if ($settings['avoid']) $lines[]='Запрошен объезд платных дорог. Возможность объезда проверит маршрутизатор.';
         $cars=Car::where('user_id',auth()->id())->orderBy('id')->get();
         $car=$cars->first(fn($c)=>mb_strlen($c->model)>1 && mb_stripos($s,$c->model)!==false);
+        if (!$car && preg_match('/поменяй|смени/u',$s) && isset($settings['vehicle']) && $cars->count()===2) {
+            $car=$cars->first(fn($item)=>$item->id!==$settings['vehicle']);
+        }
         if (!$car && !preg_match('/поменяй|смени/u',$s)) $car=$cars->firstWhere('id',$settings['vehicle']??0);
         if (!$car && $cars->count()===1) $car=$cars->first();
         unset($settings['vehicle']);

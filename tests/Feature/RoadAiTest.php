@@ -337,6 +337,21 @@ class RoadAiTest extends TestCase
         $this->get('/roadai/ai')->assertOk()->assertSee('data-settings',false);
     }
 
+    public function test_chat_can_fill_missing_destination_and_clear_previous_constraints(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.yandex_ai_key'=>null]);
+        $ask=fn($prompt)=>$this->postJson('/roadai/ai',compact('prompt'))->assertOk();
+        $ask('Найди поездку из Тюмени в пятницу утром, с собакой')->assertJsonMissingPath('rides');
+        $ask('Екатеринбург')->assertJsonPath('filters.to','Екатеринбург')->assertJsonPath('filters.amenities.0','pets')
+            ->assertJsonPath('filters.date',today(config('roadclub.zone'))->next('Friday')->toDateString());
+        $ask('В любое время, без собаки, любая дата')->assertJsonMissingPath('filters.amenities')
+            ->assertJsonMissingPath('filters.depart')->assertJsonMissingPath('filters.date');
+        $ask('Нас двое, до 1500 рублей за всех')->assertJsonMissingPath('rides');
+        $ask('До 750 рублей с человека')->assertJsonPath('filters.max_price',750)->assertJsonPath('filters.seats',2);
+        Http::assertNothingSent();
+    }
+
     public function test_model_suggests_only_filters_and_never_ride_cards(): void
     {
         $this->actingAs(User::factory()->create());

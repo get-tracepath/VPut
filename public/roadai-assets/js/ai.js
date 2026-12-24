@@ -138,6 +138,9 @@ $("#ask").onsubmit = async (e) => {
         }
         if (data.searchUrl) showRides(wait, data);
         showAlternatives(wait, data.alternatives);
+        if (data.rides?.length) {
+            requestAnimationFrame(() => { messages.scrollTop += wait.getBoundingClientRect().top - messages.getBoundingClientRect().top - 8; });
+        }
     } catch (err) {
         wait.textContent =
             err.status === 429 ? 'Слишком много сообщений. Повторите через '+err.retryAfter+' сек.' :

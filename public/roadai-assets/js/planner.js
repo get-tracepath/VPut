@@ -3,7 +3,7 @@ import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
 import {renderPoints} from './planner-points.js';
 import {budgetPreview} from './planner-quote.js';
 import {bindSubmit} from './planner-submit.js';
-import {initialRoute} from './planner-import.js?v=2';
+import {initialRoute} from './planner-import.js?v=3';
 import {bindSuggestions} from './planner-suggestions.js';
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";

@@ -20,5 +20,5 @@
 <details class="aiSettings"><summary>Настройки маршрута и конфиденциальность</summary><div class="row flow"><button type="button" class="soft" data-open="prefs">Анкета</button><button type="button" class="soft" id="geoSettings">Геолокация</button></div><small>При разрешении геолокации приблизительные координаты передаются в {{ $aiProvider }}, а для прогноза — в <a href="https://open-meteo.com/">Open-Meteo</a>. Иначе используем город анкеты.</small><small>В сессии остаются 8 последних обменов сообщениями и параметры текущего поиска или маршрута до очистки диалога. История, запрос, город, бюджет, интересы, темп, ночлег, доступность объектов и сведения об автомобилях из гаража (без личных данных) передаются {{ $aiProvider }} при подключённом ключе. Не вводите личные данные. Проверьте координаты перед выездом.</small></details>
 </section>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/ai.js?v=14') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/ai.js?v=15') }}"></script>@endpush
 
