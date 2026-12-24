@@ -3,6 +3,13 @@ import { $, root, post } from "./app.js";
 const field = $("#ask input"),
     messages = $("#messages"),
     send = $("#ask button");
+$('#dayPlan').onsubmit=e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    field.value='Составь автомобильный маршрут '+d.direction+' на '+d.days+' дн., нас '+d.people+' чел., общий бюджет '+d.budget+' ₽. За рулём до '+d.hours+' ч в день. Распиши дни, остановки, ночлег, достопримечательности и примерные расходы. Укажи, если времени или бюджета мало. Предложи точки для карты.';
+    e.target.closest('details').open=false;
+    field.focus();
+};
 function say(text, me = false) {
     const el = document.createElement("div");
     el.className = "bubble" + (me ? " me" : "");
@@ -98,6 +105,13 @@ $("#ask").onsubmit = async (e) => {
             btn.type = "button";
             btn.onclick = () => addRoute(route);
             wait.append(label, btn);
+            if(!draft) {
+                const rides=document.createElement('a');
+                rides.className='btn soft';
+                rides.href=root+'/drivers?'+new URLSearchParams({from:route[0].name,to:route.at(-1).name});
+                rides.textContent='Найти поездку';
+                wait.append(rides);
+            }
         }
         showAlternatives(wait, data.alternatives);
     } catch (err) {
@@ -114,3 +128,4 @@ $("#ask").onsubmit = async (e) => {
 locationReady.then(point => {
     if (point.lat != null) $("#originState").textContent = "Старт · ваше местоположение";
 });
+

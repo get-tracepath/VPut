@@ -45,7 +45,8 @@ class RoadNetwork
         }
         $coords = implode(';', array_map(fn ($p) => round($p['lon'], 6).','.round($p['lat'], 6), $points));
         $url = rtrim(config('roadai.osrm'), '/').'/route/v1/driving/'.$coords;
-        $data = Http::timeout(8)->connectTimeout(3)->retry(2, 200, fn ($e) => $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true)))->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
+        $data = Http::timeout(4)->connectTimeout(2)->retry(2, 150, fn ($e) =>
+            $e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true))->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
         $list = [];
         foreach (array_slice($data ?? [], 0, 4) as $r) {
             $line = array_map(fn ($p) => [$p[1], $p[0]], $r['geometry']['coordinates'] ?? []);
@@ -86,7 +87,7 @@ class RoadNetwork
         if (! ApiQuota::reserve('tomtom', (int) config('navigation.tomtom_daily_limit', 200))) {
             throw new \DomainException('Дневной лимит TomTom исчерпан.');
         }
-        $rows = Http::connectTimeout(3)->timeout(8)->get($url)->throw()->json('routes');
+        $rows = Http::connectTimeout(2)->timeout(5)->get($url)->throw()->json('routes');
         $list = [];
         foreach (array_slice($rows ?? [], 0, 3) as $row) {
             $s = $row['summary'];
@@ -131,3 +132,4 @@ class RoadNetwork
         return $this->ordered($list);
     }
 }
+

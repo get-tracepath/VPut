@@ -1,9 +1,12 @@
 export const $ = (s) => document.querySelector(s);
 export const root = document.body.dataset.root;
-export async function post(url, data) {
+export async function post(url, data, signal) {
   const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort',cancel,{once:true});
   // Never retry POST automatically: the server may already have saved a trip.
-  const timer = setTimeout(() => controller.abort(), url === "ai" ? 150000 : 90000);
+  const timer = setTimeout(() => controller.abort(), url === "ai" ? 150000 : url === "path" ? 20500 : 90000);
   try {
     const res = await fetch(root + "/" + url, {
       method: "POST",
@@ -26,6 +29,7 @@ export async function post(url, data) {
       throw Error("Сервер не ответил вовремя. Проверьте результат перед повтором.");
     throw error;
   } finally {
+    signal?.removeEventListener('abort',cancel);
     clearTimeout(timer);
   }
 }
@@ -42,3 +46,4 @@ document.addEventListener("click", (e) => {
       .catch(() => prompt("Ссылка", b.dataset.copy));
 });
 $("dialog[data-auto]")?.showModal();
+

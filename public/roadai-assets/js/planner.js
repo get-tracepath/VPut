@@ -8,7 +8,8 @@ import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins } from "./map.js?v=ui6";
+import { scanSections, prioritize } from './planner-places.js';
+import { mapCenter, initMap, draw, pins } from "./map.js?v=ui7";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -117,6 +118,7 @@ function invalidate(reset = true) {
             .forEach((b) => (b.textContent = "◎"));
     }
     $("#pickMode").hidden = true;
+    routeController?.abort();
     revision++;
     search++;
     if (reset || key) fields.toll.value = "";
@@ -310,7 +312,7 @@ async function build() {
     const version = revision;
     text("routeState", "Рассчитываем маршрут…");
     try {
-        const data = await post("path", { points, avoid: $("#avoid").checked });
+        const data = await requestPath({ points, avoid: $("#avoid").checked });
         if (version !== revision) return;
         setRoute(data);
     } catch (err) {
@@ -334,7 +336,8 @@ function setRoute(data, keep = false, index = null) {
             )
         )
             return;
-        revision++;
+        routeController?.abort();
+    revision++;
         search++;
         resetPlaces();
         setRoute(variants[i], false, i);
@@ -379,12 +382,12 @@ let found = [], scanning = false, loaded = false;
 const filters = [...document.querySelectorAll("input[name=poiFilter]")];
 const category = () => filters.some(input => input.checked);
 const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
-let filterTimer, activePlaceRequests = 0;
-async function requestPlaces(payload, id) {
-    while(activePlaceRequests>=2 && id===search) await new Promise(resolve=>setTimeout(resolve,150));
-    if(id!==search)return null;
-    activePlaceRequests++;
-    try {return await post("places",payload);} finally {activePlaceRequests--;}
+let filterTimer, routeController, poiController, remaining=[], retryAt=0;
+const sections=new Map();
+function requestPath(payload) {
+    routeController?.abort();
+    routeController=new AbortController();
+    return post('path',payload,routeController.signal);
 }
 const basket = new Map();
 const identity = (p) => p.lat + ":" + p.lon;
@@ -421,7 +424,7 @@ function showPlaces() {
     reflect();
     pins(items, i => showStop(items[i]));
 }
-$("#retryPlaces").onclick = () => scan();
+$("#retryPlaces").onclick = () => scan(true);
 // No background POI requests until a category is explicitly chosen.
 function changeCategories() {
     clearTimeout(filterTimer);
@@ -438,6 +441,11 @@ $("#poiClear").onclick = () => {filters.forEach(input=>input.checked=false);chan
 document.addEventListener("pointerdown", e=>{if(!$("#filters").contains(e.target))$("#filters").open=false;});
 $("#filters").addEventListener("keydown", e=>{if(e.key==="Escape"){$("#filters").open=false;$("#poiCategory").focus();}});
 function resetScan() {
+    poiController?.abort();
+    remaining=[];
+    retryAt=0;
+    sections.clear();
+    $('#stopPlan').replaceChildren();
     search++;
     scanning = loaded = false;
     found = [];
@@ -447,92 +455,50 @@ function resetScan() {
     text("poiState", category() ? "Постройте маршрут для поиска мест." : "");
     pins([], null);
 }
-async function scan() {
+async function scan(retry=false) {
     if (!key || !category() || scanning) return;
+    if (retry && retryAt>Date.now()) {
+        text('poiState','Продолжить через '+Math.ceil((retryAt-Date.now())/1000)+' с');
+        return;
+    }
     scanning = true;
     loaded = false;
-    const id = ++search,
-        token = key,
-        km = n("km");
-    const parts = scanParts(km, "");
-    const kinds = selectedKinds();
-    const seen = new Map(),
-        failed = [];
-    found = [];
+    const id = ++search, token = key, km = n("km");
+    const parts = retry && remaining.length ? remaining : prioritize(scanParts(km,""),line,mapCenter(),nearestPointIndex);
+    const categories = selectedKinds();
+    if (!retry) sections.clear();
+    const signal = (poiController = new AbortController()).signal;
     $("#retryPlaces").hidden = true;
     text("snapshot", "");
-    pins([], null);
     text("poiState", "Загружаем места…");
-    let offline = false,
-        completed = 0;
-    let cursor = 0, rateLimited=false;
-    async function worker() {
-    while (cursor < parts.length && !rateLimited) {
-        const [start, span] = parts[cursor++];
-        if (id !== search) return;
-        const range =
-            start === null
-                ? "весь путь"
-                : start * 50 +
-                  "–" +
-                  Math.min(Math.ceil(km), (start + span) * 50) +
-                  " км";
-        text(
-            "scan",
-            "Поиск · " +
-                range +
-                " (" +
-                (completed + 1) +
-                "/" +
-                parts.length +
-                ")",
-        );
-        try {
-            const data = await requestPlaces({
-                key: token,
-                category: "Все",
-                categories: kinds,
-                section: start,
-                span,
-            },id);
-            if (id !== search || !data) return;
-            offline ||= data.offline;
-            for (const p of data.items) {
-                const placeId = identity(p)+":"+p.kind;
-                const old = seen.get(placeId);
-                if (!old || p.offset < old.offset) seen.set(placeId, p);
+    let completed = 0;
+    const request = (section,span) => post("places",{key:token, category:"Все",categories,section,span},signal);
+    const result = await scanSections(parts,signal,request,({part,data,error,waiting})=>{
+        if (id!==search) return;
+        if (waiting) { text("scan","Пауза до обновления лимита. Поиск продолжится автоматически."); return; }
+        text("scan","Проверено участков · "+(++completed)+" из "+parts.length);
+        if (error) {text("poiState",error.message); return;}
+        sections.set(part[0],data);
+        const seen=new Map();
+        for (const batch of sections.values()) {
+            for (const p of batch.items) {
+                const k=identity(p)+":"+p.kind;
+                if (!seen.has(k) || p.offset<seen.get(k).offset) seen.set(k,p);
             }
-            found = [...seen.values()].sort((a, b) => a.progress - b.progress);
-            showPlaces();
-        } catch (err) {
-            if (id !== search) return;
-            failed.push(range);
-            if(err.status===429) {rateLimited=true; text("poiState","Лимит поиска. Повторите через минуту.");}
-            else if (!found.length) text("poiState", err.message);
         }
-        completed++;
-        if (parts.length > 1 && cursor < parts.length)
-            await new Promise((r) => setTimeout(r, parts.length > 25 ? 4500 : 250));
-    }
-    }
-    await Promise.all(Array.from({length:Math.min(2,parts.length)}, worker));
-    if (id !== search) return;
-    text(
-        "scan",
-        rateLimited ? "Поиск приостановлен. Повторите через минуту." : failed.length
-            ? "Не загрузились участки · " + failed.join(", ")
-            : "Проверено участков · " + completed,
-    );
-    if (offline)
-        text(
-            "snapshot",
-            "Часть мест из снимка Тюмень — Екатеринбург от 17.12.2026. Список может быть неполным.",
-        );
-    scanning = false;
-    loaded = true;
-    if(!rateLimited && !failed.length)showPlaces();
-    if(rateLimited)text("poiState","Лимит поиска. Загруженные места сохранены.");
-    $("#retryPlaces").hidden = !failed.length && !offline;
+        found=[...seen.values()].sort((a,b)=>a.progress-b.progress);
+        showPlaces();
+    });
+    if (id!==search) return;
+    remaining=result.pending;
+    retryAt=result.retryAt;
+    scanning=false;
+    loaded=true;
+    if ($("#stopOptions").open) planStops();
+    showPlaces();
+    if ([...sections.values()].some(s=>s.offline)) text("snapshot","Часть мест из снимка Тюмень — Екатеринбург от 17.12.2026. Список может быть неполным.");
+    if (remaining.length) text("scan",(retryAt?"Лимит поиска. ":"")+"Осталось обновить участков · "+remaining.length);
+    $("#retryPlaces").hidden=!remaining.length;
 }
 $("#applyStops").onclick = async () => {
     if (!key || !basket.size || applying) return;
@@ -551,7 +517,7 @@ $("#applyStops").onclick = async () => {
     applying = true;
     reflect();
     try {
-        const data = await post("path", {
+        const data = await requestPath({
             points: updated,
             avoid: $("#avoid").checked,
         });
@@ -692,6 +658,56 @@ if (
         sessionStorage.removeItem("atlas.start");
     }
 }
+import {stationPlan,dailyPlan} from './planner-stops.js';
+const stopPanel = $('#stopPlan');
+function planStops() {
+    stopPanel.replaceChildren();
+    const km=n('km'), minutes=n('minutes');
+    const add=(label,place)=>{
+        const el=document.createElement(place?'button':'p');
+        el.textContent=label;
+        if(place) {
+            el.type='button';
+            el.className='soft';
+            el.onclick=()=>showStop(place);
+        }
+        stopPanel.append(el);
+    };
+    if (!key) {add('Сначала постройте маршрут на карте.');return;}
+    const tank=Number($('#tankSize').value),left=Number($('#tankLeft').value),reserve=Number($('#tankReserve').value);
+    const rate=n('consumption')*(n('factor')||1);
+    const fuel=stationPlan(km,rate,tank,left,reserve,found);
+    if(fuel) {
+        add('Расчётный запас хода до резерва · '+Math.floor((left-reserve)*100/rate)+' км');
+        for (const p of fuel.stops) add('АЗС · '+p.progress+' км · '+p.name,p);
+        if(!fuel.complete) add('После '+Math.floor(fuel.reach)+' км запас не подтверждён. Уточните заправки по пути.');
+    } else add('Для расчёта АЗС проверьте расход, бак, остаток и резерв.');
+    const days=dailyPlan(km,minutes,+$('#driveHours').value,found);
+    if(!days.length) add('Укажите от 1 до 12 часов в день.');
+    for(const [i,{end,hotel}] of days.entries()) {
+        add('День '+(i+1)+' · до '+Math.round(end)+' км · '+(i===days.length-1?'Прибытие':hotel?.name||'Подберите ночлег'),hotel);
+    }
+    if(days.length>1 && days.length<=365) {
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.textContent='В бюджет · дней '+days.length+', ночей '+(days.length-1);
+        btn.onclick=()=>{
+            fields.days.value=days.length;
+            fields.nights.value=days.length-1;
+            fields.nights.dispatchEvent(new Event('input',{bubbles:true}));
+            calculate();
+        };
+        stopPanel.append(btn);
+    }
+}
+$('#suggestStops').onclick=()=>{
+    if(!key) {planStops();return;}
+    let changed=false;
+    for(const f of filters) if(['АЗС','Отели'].includes(f.value)&&!f.checked) {f.checked=true;changed=true;}
+    if(changed) changeCategories();
+    planStops();
+};
+
 const card = $("#stopCard");
 function mode(index = -1) {
     selected = index;
@@ -918,3 +934,4 @@ stay();
 const budgetDetails = $("#budgetDetails");
 $("#budgetOpen").onclick = () => budgetDetails.showModal();
 $("#budgetClose").onclick = () => budgetDetails.close();
+

@@ -57,6 +57,16 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <label>{{ $title }}<input type="number" name="{{ $key }}" step=".01" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" @required($key!=='factor')></label>
 @endforeach
 </div>@include('roadai.parts.fuel-quote',['fuelField'=>'fuel','priceField'=>'price'])</section>
+<details class="card stack" id="stopOptions"><summary>Подобрать АЗС и ночёвки</summary>
+<div class="two">
+<label>Объём бака, л<input id="tankSize" type="number" step="any" placeholder="55"></label>
+<label>Сейчас в баке, л<input id="tankLeft" type="number" step="any" placeholder="32"></label>
+<label>Резерв, л<input id="tankReserve" type="number" step="any" value="8"></label>
+<label>Часов за рулём в день<input id="driveHours" type="number" step="any" value="8"></label>
+</div>
+<small>Ориентировочный план по средней скорости и расходу. После остановки предполагается полный бак. Проверьте подъезд, часы работы и наличие топлива. Открывайте места, чтобы добавить их в маршрут.</small>
+<button type="button" class="soft" id="suggestStops">Подобрать по маршруту</button>
+<div id="stopPlan" class="stack" aria-live="polite"></div></details>
 <section class="card stack"><h2>Проживание и участники</h2><small>Укажите дни и число участников. Пустые расходы считаются нулевыми.</small><div class="two">
 @foreach(['days'=>['Дней',1,365],'nights'=>['Ночей',0,365],'rooms'=>['Номеров',1,20],'crew'=>['Всего человек (с водителем)',1,20],'night'=>['За номер в сутки, ₽',0,1000000],'food'=>['Еда в день на 1 чел., ₽',0,1000000],'extra'=>['Прочее, ₽',0,1000000]] as $key=>[$title,$min,$max])
 <label>{{ $title }}<input type="number" name="{{ $key }}" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" step="{{ $max>365?0.01:1 }}" @required(in_array($key,['days','crew']))></label>
@@ -125,5 +135,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui9') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui10') }}"></script>@endpush
 

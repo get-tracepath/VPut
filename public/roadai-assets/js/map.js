@@ -14,6 +14,9 @@ let clickPoint,
     select;
 const box = $("#map"),
     note = $("#mapNote");
+export function mapCenter() {
+    return gis?.getCenter?.() ?? map?.getCenter?.();
+}
 export function initMap(click) {
     clickPoint = click;
     const status = $("#mapStatus");
@@ -346,3 +349,4 @@ function render(fit) {
     );
     if (items.length) map.geoObjects.add(cluster);
 }
+
