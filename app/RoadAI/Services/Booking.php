@@ -50,14 +50,24 @@ trait Booking
 
     public function seatQuote(int $extra = 1): int
     {
-        return $this->seat_price ?? $this->cost($extra)['shares'][0];
+        $shares = $this->cost($extra)['shares'];
+        return $shares[array_key_last($shares)];
     }
 
-    public function legFare(int $from,int $to): int
+    public function prospectiveGroup(int $count): int
     {
-        if (!$this->by_distance) return (int)$this->seat_price;
-        $delta=$this->points[$to]->route_ppm-$this->points[$from]->route_ppm;
-        return max(1,intdiv($this->seat_price*$delta+500000,1000000));
+        return array_sum(array_slice($this->cost($count)['shares'], -$count));
+    }
+
+    public function groupShare(\App\Models\Member $member): int
+    {
+        if ($member->status !== 'accepted') {
+            return $this->prospectiveGroup($member->seats_count);
+        }
+
+        // Driver and original crew come first, then confirmed bookings by id.
+        $offset = $this->crew + $this->accepted()->where('id', '<', $member->id)->sum('seats_count');
+        return array_sum(array_slice($this->cost()['shares'], $offset, $member->seats_count));
     }
 
     public function legLabel($member): string

@@ -31,11 +31,12 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=8">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/communication-map.css') }}?v=1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=5">
-@php($askLocation = auth()->check() && !request()->routeIs('ra.shared','staff.*','ra.admin'))
+@php($askLocation = isset($profile) && auth()->check() && !request()->routeIs('ra.shared','staff.*','ra.admin','ra.consent','ra.privacy'))
 @if($askLocation)
-<script type="module" src="{{ asset('roadai-assets/js/location.js') }}"></script>
+<script type="module" src="{{ asset('roadai-assets/js/location.js?v=3') }}"></script>
 @endif
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css') }}">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=3') }}">
+<script type="module" src="{{ asset('roadai-assets/js/nav-labels.js') }}"></script>
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
@@ -43,7 +44,7 @@
 @if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
 <nav class="row primaryNav" aria-label="Основное меню">
 @foreach(['plan'=>['Планировщик','M4 19h11a4 4 0 1 0 0-8H9a3 3 0 1 1 0-6h10M16 2l3 3-3 3'],'drivers'=>['Найти поездку','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6'],'people'=>['Чаты и заявки','M3 5h18v13H9l-6 4z'],'ai'=>['ИИ-помощник','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z']] as $key=>[$label,$path])
-<a @class(['active'=>request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))]) @if(request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))) aria-current="page" @endif href="{{ route($key==='people'?'ra.chats':'ra.'.$key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg><span class="longLabel">{{ $label }}</span><span class="shortLabel">{{ ['plan'=>'Карта','drivers'=>'Поездки','people'=>'Чаты','ai'=>'ИИ'][$key] }}</span></a>
+<a @class(['active'=>request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))]) @if(request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))) aria-current="page" @endif href="{{ route($key==='people'?'ra.chats':'ra.'.$key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg><span data-short="{{ ['plan'=>'Карта','drivers'=>'Поездки','people'=>'Чаты','ai'=>'ИИ'][$key] }}">{{ $label }}</span></a>
 @endforeach
 @auth
 <a @class(['mobileProfile','active'=>request()->routeIs('ra.account','ra.saved')]) href="{{ route('ra.account') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></a>
@@ -51,7 +52,7 @@
 <a class="howNav"  href="{{ route('ra.home') }}#how-it-works">Как это работает</a>
 </nav>
 @endif
-@if(auth()->check() && !request()->routeIs('ra.shared'))
+@if(auth()->check() && !request()->routeIs('ra.shared','ra.consent','ra.privacy'))
 <div class="row inboxTools">
 @include('roadai.inbox.tools',['inbox'=>$inbox??\App\RoadAI\Models\InboxItem::totals()])
 <a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span>
@@ -71,13 +72,24 @@
 @if(isset($profile)&&!request()->routeIs('ra.home','ra.shared'))
 @include('roadai.parts.preferences')
 @endif
+@if($askLocation)
+<dialog id="geoChoice" aria-labelledby="geoTitle">
+    <div class="stack">
+        <h2 id="geoTitle">Использовать моё местоположение?</h2>
+        <p>Для выбора старта и прогноза при отправке вопроса ИИ приблизительные координаты получат Alice AI и Open-Meteo. Можно указать город вручную.</p>
+        <p role="status"></p>
+        <button type="button" id="geoAllow">Разрешить геолокацию</button>
+        <button type="button" class="soft" id="geoSkip">Без геолокации</button>
+    </div>
+</dialog>
+@endif
 <main class="wrap stack">
 @if($errors->any())<div class="notice trouble" role="alert">{{ $errors->first() }}</div>@endif
 @if(session('ok'))<div class="notice" role="status">{{ session('ok') }}</div>@endif
 @if($errors->any())<div hidden id="fieldErrors" data-fields="{{ json_encode($errors->getBag('default')->messages()) }}" data-action="{{ session('failedAction') }}"></div>@endif
 @yield('content')
 </main>
-@if(auth()->check() && !request()->routeIs('ra.shared'))
+@if(auth()->check() && !request()->routeIs('ra.shared','ra.consent','ra.privacy'))
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=2') }}"></script>
 @endif
 @if(!request()->routeIs('ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif

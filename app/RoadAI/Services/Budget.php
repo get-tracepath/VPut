@@ -9,7 +9,7 @@ final class Budget
     {
         $people = "(ra_trips.crew + 1 + (select coalesce(sum(m.seats_count),0) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
 
-        return "coalesce(ra_trips.seat_price,(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id))";
+        return "(select floor((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
     }
 
     public static function estimateFromInput(array $input): array
@@ -30,12 +30,19 @@ final class Budget
         $hotel = $e['nights'] * $e['rooms'] * $e['night'];
         $meals = $e['days'] * $people * $e['food'];
         $total = $fuel + $hotel + $meals + $e['toll'] + $e['extra'];
+        $shares = self::split($total, $people);
+
+        return compact('fuel', 'hotel', 'meals', 'total', 'shares', 'people') + ['litres' => $volume / 1e9, 'toll' => $e['toll']];
+    }
+
+    public static function split(int $total, int $people): array
+    {
         $shares = array_fill(0, $people, intdiv($total, $people));
         for ($i = 0; $i < $total % $people; $i++) {
             $shares[$i]++;
         }
 
-        return compact('fuel', 'hotel', 'meals', 'total', 'shares', 'people') + ['litres' => $volume / 1e9, 'toll' => $e['toll']];
+        return $shares;
     }
 }
 

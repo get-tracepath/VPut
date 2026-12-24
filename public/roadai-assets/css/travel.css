@@ -1,4 +1,4 @@
-.club .bar .primaryNav .mobileProfile, .primaryNav .shortLabel {display:none}
+.club .bar .primaryNav .mobileProfile {display:none}
 .club [data-booking] output {display:block; font-weight:700; color:#087666}
 .club [data-booking] select, #planner select[name$="_timezone"] {width:100%; min-width:0; max-width:100%}
 .club:is([data-page="ra.group"],[data-page="ra.saved"]) main {max-width:980px; overflow-wrap:anywhere}
@@ -6,8 +6,8 @@
 .club #stopPlan button {white-space:normal; text-align:left}
 @media (max-width:930px) {
     .club .bar .primaryNav a.mobileProfile { display:flex }
-    .club .bar .primaryNav a .longLabel, .club .bar .primaryNav a.howNav { display:none }
-    .club .bar .primaryNav a .shortLabel { display:block }
+    .club .bar .primaryNav a.howNav { display:none }
+
     .club .bar .primaryNav a {padding:5px 1px; gap:4px; font-size:clamp(10px,2.8vw,12px); align-items:center; justify-content:center}
     .club .bar .primaryNav {gap:0; display:flex; flex-wrap:nowrap}
     .club .bar .primaryNav a svg {height:20px; width:20px}
@@ -26,4 +26,17 @@
     html:has(.primaryNav) {scroll-padding-bottom:100px}
     #planner .mapcard .mapNotices {bottom:104px;left:8px;max-height:calc(100% - 194px);overflow-y:auto;pointer-events:auto}
     #planner .mapNotices #retryPlaces {scroll-margin-block:110px 120px;min-height:40px}
+}
+.club .entryForm .consentChoice {display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45}
+.club .entryForm .consentChoice input {width:18px;height:18px;flex:none;margin:1px 0;accent-color:#087666}
+.consentChoice a {text-decoration:underline}
+#geoChoice {width:min(420px,92vw);padding:22px;border:0;border-radius:20px}
+#geoChoice::backdrop {background:rgb(8 28 40 / 40%)}
+#geoChoice [role=status]:empty {display:none}
+@media(min-width:981px) {
+    #planner>.columns {grid-template-columns:clamp(335px,26vw,385px) minmax(0,1fr)}
+    #planner .plannerPanel #budget {padding:14px;gap:12px}
+    #planner .plannerPanel .two {gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #planner .plannerPanel :is(input,select,textarea,label) {min-width:0;max-width:100%}
+    #planner .plannerPanel .hero {padding:14px}
 }

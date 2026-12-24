@@ -6,8 +6,10 @@
 <section class="card stack">
 <a href="{{ route('ra.show',$trip) }}">← {{ $trip->title() }}</a>
 <h1>Общий план</h1>
-<p>Здесь водитель и принятые пассажиры обсуждают остановки и отмечают расходы. Решения водителя остаются в плане. Маршрут и цена заявки сохраняются без изменений.</p>
-<div class="tile"><small>Подтверждённые расходы</small><h2>{{ number_format($total/100,0,',',' ') }} ₽</h2></div>
+<p>Здесь водитель и принятые пассажиры обсуждают остановки и отмечают расходы. Решения водителя остаются в плане. Подтверждённые расходы делим поровну, включая водителя. Не прибавляйте их повторно к смете.</p>
+@php($actual = \App\RoadAI\Services\Budget::split($total, $trip->crew + $trip->accepted()->sum('seats_count')))
+<div class="tile"><small>Подтверждённые расходы</small><h2>{{ number_format($total/100,0,',',' ') }} ₽</h2>
+<small>На человека · {{ number_format(min($actual)/100,2,',',' ') }}@if(max($actual)!==min($actual))–{{ number_format(max($actual)/100,2,',',' ') }}@endif ₽</small></div>
 @if($active)
 <form class="stack" method="post" action="{{ route('ra.group.add',$trip) }}">@csrf
 <div class="two"><label>Предложение<select name="kind">@foreach($kinds as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>

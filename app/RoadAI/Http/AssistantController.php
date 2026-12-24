@@ -57,7 +57,11 @@ class AssistantController
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
         $previous = end($history) ?: [];
-        $local = $this->localReply($prompt);
+        $pair = CityPair::contextPair($prompt);
+        if ($pair) {
+            $ctx['requested_route'] = $pair;
+        }
+        $local = $this->localReply($prompt, $ai->configured() ? null : CityPair::read($prompt));
         $confirmed = $confirm && count($previous['points'] ?? []) >= 2;
         if (! $local && ! $confirmed && $ai->configured()) {
             $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
@@ -134,7 +138,7 @@ class AssistantController
         return $answer;
     }
 
-    private function localReply(string $prompt): ?array
+    private function localReply(string $prompt, ?array $points): ?array
     {
         $simple = fn ($answer) => ['answer' => $answer, 'points' => [], 'source' => 'RoadAI'];
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
@@ -147,8 +151,11 @@ class AssistantController
         if (preg_match('/^(что ты умеешь|помощь|что умеешь|кто ты)$/u', $line)) {
             return $simple('Я помощник VPut. Могу подсказать, как разделить расходы, найти водителя и выбрать остановки. Для маршрута напиши, откуда и куда хочешь поехать.');
         }
-        if ($points = CityPair::read($prompt)) {
-            return ['answer' => 'Оба города есть в справочнике. Открой маршрут, чтобы рассчитать время и выбрать остановки.', 'points' => $points, 'source' => 'RoadAI'];
+        if (preg_match('/^(как (разделить|делить|делятся|считаются) расходы|как рассчитывается цена|можно ли заработать)$/u', $line)) {
+            return $simple('Расходы на весь маршрут делятся поровну, включая водителя. Например, при расходах 3 000 ₽ на водителя и двух пассажиров приходится по 1 000 ₽. При изменении состава доля пересчитывается.');
+        }
+        if ($points) {
+            return ['answer' => implode(' → ', array_column($points, 'name')).'. ИИ не подключён. Нажми «Добавить маршрут», чтобы рассчитать время и расходы в планировщике.', 'points' => $points, 'source' => 'RoadAI'];
         }
         return null;
     }
@@ -189,3 +196,4 @@ class AssistantController
         return $simple($reason.' Для самостоятельного планирования открой «Создать поездку».') + compact('failure');
     }
 }
+

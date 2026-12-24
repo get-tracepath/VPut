@@ -34,11 +34,7 @@ class CommunityController
         if ($trip->ambiguous()) {
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
         }
-        $d = $r->validate(['by_distance'=>'sometimes|boolean','fixed_rubles'=>'nullable|integer|between:1,1000000','seats' => 'required|integer|between:1,12']);
-        $d['seat_price'] = isset($d['fixed_rubles']) ? 100*$d['fixed_rubles'] : null;
-        $d['by_distance']=!empty($d['by_distance']) && isset($d['fixed_rubles']);
-        abort_if($d['by_distance'] && $trip->points->contains(fn ($p)=>$p->route_ppm===null),422);
-        unset($d['fixed_rubles']);
+        $d = $r->validate(['by_distance'=>'missing', 'fixed_rubles'=>'missing', 'seat_price'=>'missing', 'agreed_price'=>'missing', 'seats' => 'required|integer|between:1,12']);
         DB::transaction(function () use ($trip,$d) {
             $capacity=$trip->car_id ? \App\Models\Car::whereKey($trip->car_id)->lockForUpdate()->value('passenger_capacity') : null;
             if ($capacity!==null && $trip->crew-1+$d['seats']>$capacity) {
@@ -69,7 +65,7 @@ class CommunityController
     public function join(Request $r, Trip $trip)
     {
         Identity::requirePhone();
-        $d = $r->validate(['seats_count'=>'sometimes|integer|between:1,12','pickup'=>'sometimes|integer|between:0,10','dropoff'=>'sometimes|integer|between:1,11','passenger_note' => 'nullable|string|max:350']);
+        $d = $r->validate(['by_distance'=>'missing', 'fixed_rubles'=>'missing', 'seat_price'=>'missing', 'agreed_price'=>'missing', 'seats_count'=>'sometimes|integer|between:1,12','pickup'=>'sometimes|integer|between:0,10','dropoff'=>'sometimes|integer|between:1,11','passenger_note' => 'nullable|string|max:350']);
 
         return $this->change($trip, function ($t) use ($d) {
             Gate::authorize('join', $t);
@@ -77,7 +73,6 @@ class CommunityController
             $d += ['seats_count'=>1,'pickup'=>0,'dropoff'=>$t->points->count()-1,'passenger_note'=>null];
             abort_if($d['pickup'] >= $d['dropoff'] || $d['dropoff'] >= $t->points->count(),422);
             abort_if($t->freeSeats($d['pickup'],$d['dropoff']) < $d['seats_count'], 409);
-            $d['agreed_price'] = $t->seat_price === null ? null : $t->legFare($d['pickup'],$d['dropoff'])*$d['seats_count'];
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
             if ($m->withdrawn_at) {
                 $m->update(['status' => 'pending', 'withdrawn_at' => null] + $d);

@@ -15,7 +15,7 @@ $peer=$out?$trip->owner:$entry->user;
 <article class="tile stack">
 <div class="row flow spread"><small>{{ $out?'Исходящая':'Входящая' }} · {{ $trip->departure }} {{ $trip->leave_time }}</small>@include('roadai.parts.status')</div>
 <h3>{{ $trip->title() }}</h3>
-<p>{{ $trip->legLabel($entry) }} · мест {{ $entry->seats_count }} @if($entry->agreed_price!==null) · {{ $entry->agreed_price/100 }} ₽ за группу @endif</p>
+<p>{{ $trip->legLabel($entry) }} · мест {{ $entry->seats_count }} @if(in_array($entry->status,['pending','accepted'])) · Доля группы ≈ {{ number_format($trip->groupShare($entry)/100,2,',',' ') }} ₽ @endif</p>
 @include('roadai.parts.person',['traveller'=>$peer])
 @if($entry->passenger_note)<p>Пассажир · {{ $entry->passenger_note }}</p>@endif
 @if($trip->driver_note)<p>Водитель · {{ $trip->driver_note }}</p>@endif

@@ -43,7 +43,7 @@ class RoadInboxTest extends TestCase
         $this->get($chat)->assertOk()->assertSee('Быстрые ответы')->assertDontSee('Входящие (я водитель)');
         $this->actingAs($other)->get('/roadai/chats?q='.urlencode($driver->name))->assertOk()->assertDontSee('Встречаемся у входа');
         $this->actingAs($driver)->get('/roadai/people')->assertOk()->assertSee('Принять')->assertSee('Отклонить')->assertDontSee('Напишите сообщение…');
-        $this->actingAs($passenger)->get($url)->assertOk()->assertSee('Ориентировочное прибытие')->assertSee('Цена за место')->assertSee('Написать водителю');
+        $this->actingAs($passenger)->get($url)->assertOk()->assertSee('Ориентировочное прибытие')->assertSee('Доля на человека')->assertSee('Написать водителю');
     }
 
     public function test_popular_directions_show_available_trips(): void

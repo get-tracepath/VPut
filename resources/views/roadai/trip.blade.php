@@ -21,7 +21,7 @@
 <div class="row spread flow"><h2>{{ $own?'Управление поездкой':$trip->phaseLabel() }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && !$trip->cancelled_at)
-<div class="tripPrice"><div><small>Цена за место @if($trip->by_distance) · полный путь @endif @if(!$trip->tollKnown()) · платные участки не учтены@endif</small><strong>{{ number_format($trip->seatQuote($me?->status==='accepted'?0:1)/100,2,',',' ') }} ₽</strong></div>
+<div class="tripPrice"><div><small>Доля на человека @if(!$trip->tollKnown()) · платные участки не учтены@endif</small><strong>{{ number_format($trip->seatQuote($me?->status==='accepted'?0:1)/100,2,',',' ') }} ₽</strong></div>
 @if($trip->status==='open')<span class="chip green">{{ $trip->freeSeats() }} своб. мест</span>@endif</div>
 @endif
 @if(($own || $me?->status==='accepted') && $trip->status!=='private')
@@ -51,7 +51,7 @@
 @endforeach
 @elseif($me && !$me->withdrawn_at)
 @include('roadai.parts.status')
-<p>{{ $trip->legLabel($me) }} · мест {{ $me->seats_count }} @if($me->agreed_price!==null) · {{ $me->agreed_price/100 }} ₽ за группу @endif</p>
+<p>{{ $trip->legLabel($me) }} · мест {{ $me->seats_count }} @if(in_array($me->status,['pending','accepted'])) · Доля группы ≈ {{ number_format($trip->groupShare($me)/100,2,',',' ') }} ₽ @endif</p>
 @if(in_array($me->status,['pending','accepted']) && in_array($trip->status,['open','closed']) && !$trip->cancelled_at && !$trip->completed_at && !$trip->started_at && $trip->isUpcoming())
 <form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">{{ $me->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>
 @endif

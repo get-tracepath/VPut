@@ -27,9 +27,17 @@ abstract class TestCase extends BaseTestCase
         return $app;
     }
 
+    // Existing signed-in fixtures have already completed onboarding.
+    public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
+    {
+        \App\RoadAI\Services\Consent::record($user->getAuthIdentifier(), 'fixture');
+        return parent::actingAs($user, $guard);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
         Http::preventStrayRequests();
     }
 }
+

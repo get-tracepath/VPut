@@ -24,6 +24,12 @@ class Access
 
             return redirect()->guest(config('roadai.auth') ? route('ra.login') : config('roadai.login'));
         }
+        if ($role === 'user' && config('roadai.auth') && ! \App\RoadAI\Services\Consent::current(auth()->id())) {
+            if ($request->expectsJson() || ! $request->isMethod('get')) {
+                abort(403, 'Подтвердите согласие на обработку данных.');
+            }
+            return redirect()->guest(route('ra.consent'));
+        }
         $profile = Profile::firstOrCreate(['user_id' => auth()->id()], ['city' => '', 'budget' => 0, 'pace' => '', 'lodging' => '', 'preferences_saved' => false])->refresh();
         if ($profile->suspended_at) {
             auth()->logout();

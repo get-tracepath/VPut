@@ -13,6 +13,8 @@
         @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'password','title'=>'Пароль'])
         @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'password_confirmation','title'=>'Повторите пароль'])
     </div>
+    @include('roadai.parts.consent')
+    @error('consent','register')<p role="alert">{{ $message }}</p>@enderror
     @include('roadai.parts.otp')
     <button type="submit">Зарегистрироваться</button>
 </form>
@@ -20,3 +22,4 @@
 @section('switch')
 Уже есть аккаунт? <a href="{{ route('ra.login') }}">Войти</a>
 @endsection
+

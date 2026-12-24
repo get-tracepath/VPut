@@ -305,7 +305,7 @@ class RoadAiTest extends TestCase
             '*route/v1/*' => Http::response(['routes' => [['distance' => 344319, 'duration' => 17995, 'geometry' => ['coordinates' => [[65.534, 57.153], [60.605, 56.838]]]]]]),
             '*' => Http::response(['elements' => [['lat' => 57.153, 'lon' => 65.534, 'tags' => ['amenity' => 'fuel']]]]),
         ]);
-        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Alice AI');
+        $this->postJson('/roadai/ai', ['prompt' => 'Построй маршрут из Тюмени в Екатеринбург'])->assertOk()->assertJsonPath('source', 'Alice AI');
         config(['roadai.yandex_ai_key' => null]);
         $this->postJson('/roadai/ai', ['prompt' => 'Выходные'])->assertOk()->assertJsonCount(0, 'points');
         $key = $this->postJson('/roadai/path', compact('points'))->assertOk()->json('key');
@@ -327,8 +327,10 @@ class RoadAiTest extends TestCase
         Http::fake([
             'api.open-meteo.com/*' => Http::response(['current' => ['time' => time(), 'temperature_2m' => -5, 'weather_code' => 71]]),
             'ai.api.cloud.yandex.net/*' => Http::sequence()->push($response('Поехали', $points))->push($response('Обсудим, points: []', []))]);
-        $this->postJson('/roadai/ai', ['prompt' => 'Урал'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(2, 'points');
+        $this->postJson('/roadai/ai', ['prompt' => 'Построй маршрут из Тюмени в Екатеринбург'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonCount(2, 'points');
         $this->postJson('/roadai/ai', ['prompt' => 'Расскажи о себе'])->assertOk()->assertJsonPath('source', 'Alice AI')->assertJsonPath('answer', 'Обсудим')->assertJsonCount(0, 'points');
+        Http::assertSent(fn ($request) => isset($request['modelUri']) &&
+            data_get(json_decode($request['messages'][1]['text'], true), 'requested_route.1.name') === 'Екатеринбург');
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Api-Key fake-key') && $request['modelUri'] === 'gpt://fake-folder/aliceai-llm' && isset($request['jsonSchema']['schema']['properties']['points']));
     }
 
@@ -581,18 +583,18 @@ class RoadAiTest extends TestCase
         [$driver,$a,$b] = User::factory()->count(3)->afterCreating(fn ($u) => PhoneCode::bind($u->id, '+79990000'.str_pad($u->id, 3, '0', STR_PAD_LEFT)))->create();
         $data = $this->data();
         array_splice($data['points'],1,0,[['name'=>'Камышлов','lat'=>56.85,'lon'=>62.71]]);
-        $url = $this->actingAs($driver)->postJson('/roadai/trips',$data+['publish_seats'=>2,'fixed_rubles'=>950])->assertCreated()->json('url');
+        $url = $this->actingAs($driver)->postJson('/roadai/trips',$data+['publish_seats'=>2])->assertCreated()->json('url');
         $trip = Trip::firstOrFail();
         $this->actingAs($a)->get($url)->assertOk()->assertSee('Количество мест');
         $this->post($url.'/join',['seats_count'=>2,'dropoff'=>1])->assertRedirect();
         $m = Member::firstOrFail();
-        $this->assertEquals(190000,$m->agreed_price);
+        $this->assertNull($m->agreed_price);
         $this->actingAs($driver)->post($url.'/decide',['member'=>$m->id,'status'=>'accepted'])->assertRedirect();
         $this->actingAs($b)->postJson($url.'/join')->assertStatus(409);
         $this->postJson($url.'/join',['pickup'=>1,'dropoff'=>1])->assertStatus(422);
         $this->assertSame(0,$trip->freeSeats());
         $this->assertSame(2,$trip->freeSeats(1,2));
-        $filters = ['from'=>'Камышлов','to'=>'Екатеринбург','seats'=>2,'max_price'=>950];
+        $filters = ['from'=>'Камышлов','to'=>'Екатеринбург','seats'=>2,'max_price'=>10000];
         $this->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertSee('Ваш участок');
         $this->assertFalse(\App\RoadAI\Services\RideSearch::query(['from'=>'Екатеринбург','to'=>'Камышлов'],$b->id)->exists());
         $this->post($url.'/join',['seats_count'=>2,'pickup'=>1])->assertRedirect();
@@ -648,25 +650,28 @@ class RoadAiTest extends TestCase
         $this->actingAs($driver)->post($decision,['action'=>'approved'])->assertRedirect();
         $this->get($url.'/group')->assertOk()->assertSee('Парковка')->assertSee('200 ₽');
     }
-    public function test_proportional_fare_is_the_same_in_search_and_booking(): void
+    public function test_only_equal_shares_including_driver_are_allowed(): void
     {
         [$driver,$passenger]=User::factory()->count(2)->afterCreating(fn ($u)=>PhoneCode::bind($u->id,'+79990000'.str_pad($u->id,3,'0',STR_PAD_LEFT)))->create();
-        $data=$this->data();
-        $data['points']=[['name'=>'Старт','lat'=>55,'lon'=>60],['name'=>'Посадка','lat'=>55,'lon'=>63],['name'=>'Финиш','lat'=>55,'lon'=>64]];
-        $key=(string)\Illuminate\Support\Str::uuid();
-        \Illuminate\Support\Facades\Cache::put('ra:'.$driver->id.':'.$key,[
-            'points'=>$data['points'],'line'=>[[55,60],[55,62],[55,64]],'meters'=>250000,'minutes'=>220,'provider'=>'OSRM',
-        ],600);
-        $this->actingAs($driver)->postJson('/roadai/trips',$data+['publish_seats'=>3,'fixed_rubles'=>1000,'by_distance'=>1,'key'=>$key])->assertCreated();
-        $trip=Trip::firstOrFail();
-        $this->assertSame(25000,$trip->legFare(1,2));
-        $filters=['from'=>'Посадка','sort'=>'price','max_price'=>250];
-        $this->actingAs($passenger)->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertSee('Ваш участок')->assertSee('250 ₽');
-        $filters['max_price']=249;
-        $this->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertDontSee('Ваш участок');
-        $this->post('/roadai/trips/'.$trip->id.'/join',['pickup'=>1,'seats_count'=>2])->assertRedirect();
-        $this->assertDatabaseHas('ra_members',['user_id'=>$passenger->id,'agreed_price'=>50000]);
+        $data = $this->data();
+        $forbidden = ['fixed_rubles'=>1000,'seat_price'=>100000,'by_distance'=>1,'agreed_price'=>100000];
+        $this->actingAs($driver)->postJson('/roadai/trips',$data+$forbidden)->assertJsonValidationErrors(array_keys($forbidden));
+        $url = $this->postJson('/roadai/trips',$data)->assertCreated()->json('url');
+        $trip = Trip::firstOrFail();
+        $this->postJson(route('ra.publish',$trip),['seats'=>2]+$forbidden)->assertJsonValidationErrors(array_keys($forbidden));
+        $this->post(route('ra.publish',$trip),['seats'=>2])->assertRedirect();
+        $trip->forceFill(['seat_price'=>99999999,'by_distance'=>true])->save();
+        $quote = $trip->prospectiveGroup(2);
+        $this->actingAs($passenger)->post($url.'/join',['seats_count'=>2])->assertRedirect();
+        $m = Member::firstOrFail();
+        $this->actingAs($driver)->post($url.'/decide',['member'=>$m->id,'status'=>'accepted'])->assertRedirect();
+        $trip->refresh();
+        $cost = $trip->cost();
+        $this->assertSame($quote, $trip->groupShare($m->refresh()));
+        $this->assertSame($cost['total'], array_sum(array_slice($cost['shares'],0,$trip->crew)) + $quote);
+        $this->assertLessThanOrEqual(1, max($cost['shares'])-min($cost['shares']));
     }
+
     public function test_car_limits_apply_to_publishing_only_owned_car(): void
     {
         [$driver,$other]=User::factory()->count(2)->create();

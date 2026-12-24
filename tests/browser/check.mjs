@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const base='http://127.0.0.1:8000';
+async function onboard(tab) {
+    await tab.waitForURL('**/roadai/consent');
+    await tab.check('input[name=consent]');
+    await tab.click('form.entryForm button[type=submit]');
+    await tab.waitForURL('**/roadai/account');
+    await tab.click('#geoSkip');
+}
 const browser=await chromium.launch();
 try {
     const page=await browser.newPage({baseURL:base,serviceWorkers:'block'});
@@ -19,7 +26,7 @@ try {
     await page.fill('input[name=email]','browser@example.test');
     await page.fill('input[name=password]',process.env.BROWSER_PASSWORD);
     await page.click('form.entryForm button[type=submit]');
-    await page.waitForURL('**/roadai/account');
+    await onboard(page);
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:900});
         for (const path of ['','/drivers','/saved','/ai','/people','/account']) {
@@ -32,11 +39,8 @@ try {
                 assert.equal(await page.locator('#points .way').count(),3);
             }
             if (path==='/ai') {
-                await page.click('details:has(#dayPlan) summary');
-                await page.fill('#dayPlan [name=direction]','Тюмень — Екатеринбург');
-                await page.fill('#dayPlan [name=budget]','12000');
-                await page.click('#dayPlan button');
-                assert.match(await page.inputValue('#ask input'),/12000/);
+                assert.equal(await page.locator('#dayPlan').count(),0);
+                assert.equal(await page.locator('.primaryNav a').first().innerText().then(s=>s.trim()),width===390?'Карта':'Планировщик');
             }
             if (width===390) {
                 assert.equal(await page.locator('.primaryNav a:visible').count(),5);
@@ -85,7 +89,7 @@ try {
     await driver.fill('input[name=email]','driver@example.test');
     await driver.fill('input[name=password]',process.env.BROWSER_PASSWORD);
     await driver.click('form.entryForm button[type=submit]');
-    await driver.waitForURL('**/roadai/account');
+    await onboard(driver);
     // Keep departure in the future but on the same local calendar day.
     const now=new Date();
     const zone=now.getUTCHours()<12?'UTC':'America/Adak';
@@ -96,7 +100,7 @@ try {
             points:[{name:'Тюмень',lat:57.153,lon:65.534},{name:'Екатеринбург',lat:56.838,lon:60.605}],
             departure:date,departure_timezone:zone,leave_time:'18:00',vehicle:'Тестовый автомобиль',
             fuel:'АИ-95',km:325,minutes:255,price:60.2,crew:1,days:1,factor:1,consumption:9.8,
-            nights:0,rooms:1,night:0,food:0,toll:0,extra:0,publish_seats:3,fixed_rubles:950,
+            nights:0,rooms:1,night:0,food:0,toll:0,extra:0,publish_seats:3,
             pets:'Можно с животными',smoke:'Не курить',luggage:'Средний багаж',talk:'По настроению',
             music:'С музыкой',ac:'Есть кондиционер',seat:'Нет детского кресла',company:'Без предпочтений'
         }
@@ -105,7 +109,7 @@ try {
     const {url}=await response.json();
     await page.goto(url);
     await page.fill('[name=seats_count]','2');
-    assert.match((await page.locator('[data-booking] output').innerText()).replace(/\s/g,''),/1900₽/);
+    assert.match((await page.locator('[data-booking] output').innerText()).replace(/\s/g,''),/1278,24₽/);
     await page.click('[data-booking] button');
     await page.locator('form[action$="/withdraw"]').waitFor();
     await driver.goto(url);

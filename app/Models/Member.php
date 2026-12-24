@@ -8,7 +8,7 @@ class Member extends Model
 {
     protected $table = 'ra_members';
 
-    protected $fillable = ['seats_count','pickup','dropoff','agreed_price','user_id', 'trip_id', 'status', 'passenger_note', 'withdrawn_at'];
+    protected $fillable = ['seats_count','pickup','dropoff','user_id', 'trip_id', 'status', 'passenger_note', 'withdrawn_at'];
 
     protected $hidden = ['arrival_dispute_reason'];
 

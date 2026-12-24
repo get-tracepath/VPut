@@ -1,15 +1,8 @@
-import { locationReady } from "./location.js";
+import { locationReady } from "./location.js?v=3";
 import { $, root, post } from "./app.js";
 const field = $("#ask input"),
     messages = $("#messages"),
     send = $("#ask button");
-$('#dayPlan').onsubmit=e=>{
-    e.preventDefault();
-    const d=Object.fromEntries(new FormData(e.target));
-    field.value='Составь автомобильный маршрут '+d.direction+' на '+d.days+' дн., нас '+d.people+' чел., общий бюджет '+d.budget+' ₽. За рулём до '+d.hours+' ч в день. Распиши дни, остановки, ночлег, достопримечательности и примерные расходы. Укажи, если времени или бюджета мало. Предложи точки для карты.';
-    e.target.closest('details').open=false;
-    field.focus();
-};
 function say(text, me = false) {
     const el = document.createElement("div");
     el.className = "bubble" + (me ? " me" : "");
@@ -124,8 +117,3 @@ $("#ask").onsubmit = async (e) => {
         messages.scrollTop = messages.scrollHeight;
     }
 };
-
-locationReady.then(point => {
-    if (point.lat != null) $("#originState").textContent = "Старт · ваше местоположение";
-});
-

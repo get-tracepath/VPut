@@ -69,12 +69,7 @@ class TripController
                 $navigation = ($navigation ?? []) + ['toll_known' => (bool) $d['toll_known'] || $d['toll'] > 0];
             }
             $progress=\App\RoadAI\Services\RouteProgress::positions($d['points'],$path['line']??[]);
-            $proportional=!empty($d['by_distance']) && isset($d['fixed_rubles']);
-            if ($proportional && !$progress) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['by_distance'=>'Для тарифа по участкам постройте маршрут через все остановки на карте.']);
-            }
             $trip = Trip::create(Arr::only($d, ['departure_timezone','arrival_timezone','car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
-                'by_distance'=>$proportional, 'seat_price'=> isset($d['fixed_rubles']) ? 100*$d['fixed_rubles'] : null,
                 'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
                 'status' => empty($d['publish_seats']) ? 'private' : 'open', 'seats' => $d['publish_seats'] ?? 0,

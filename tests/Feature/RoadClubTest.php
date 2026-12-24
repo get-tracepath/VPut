@@ -45,7 +45,7 @@ class RoadClubTest extends TestCase
 
     public function test_registration_requires_otp()
     {
-        $this->post('/roadai/register', ['email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');
+        $this->post('/roadai/register', ['consent'=>1, 'email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');
         $this->assertDatabaseCount('users', 0);
     }
 
@@ -157,3 +157,4 @@ class RoadClubTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson('/roadai/ai', ['weather' => true, 'lat' => 57.142, 'lon' => 65.452, 'prompt' => 'Хочу в горы'])->assertOk()->assertJsonPath('points.0.lat', 57.14)->assertJsonPath('points.1.name', 'Красная Поляна')->assertJsonPath('answer', fn ($s) => str_contains($s, 'Сочи теплее') && str_contains($s, '+6'));
     }
 }
+

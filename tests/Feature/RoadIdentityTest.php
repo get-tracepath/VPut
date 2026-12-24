@@ -29,15 +29,34 @@ class RoadIdentityTest extends TestCase
         });
         $this->postJson('/roadai/sms', ['phone' => $data['phone']])->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
+        $this->post('/roadai/register', $data)->assertSessionHasErrorsIn('register','consent');
+        $this->assertDatabaseCount('ra_consents', 0);
+        $data['consent'] = 1;
         $this->post('/roadai/register', $data)->assertRedirect(route('ra.account', ['setup' => 1]));
         $this->assertSame('Мария Соколова', auth()->user()->name);
         $this->assertAuthenticated();
+        $this->assertDatabaseHas('ra_consents', ['user_id'=>auth()->id(),'source'=>'register','version'=>'1.0']);
         $this->post('/roadai/logout')->assertRedirect();
         $this->post('/roadai/register', $data)->assertSessionHasErrorsIn('register', 'email');
         $this->get('/roadai/login')->assertSee('Эта почта уже зарегистрирована')->assertDontSee($password);
         $this->post('/roadai/login', ['email' => $data['email'], 'password' => 'wrong'])->assertSessionHasErrorsIn('login', 'email');
         $this->get('/roadai/login')->assertSee('Почта или пароль не подошли');
         $this->post('/roadai/login', $data)->assertRedirect(route('ra.account'));
+        $this->get('/roadai/account')->assertOk();
+    }
+
+    public function test_existing_account_requires_explicit_consent_once(): void
+    {
+        $user = User::factory()->create(['password'=>Hash::make('sample-password')]);
+        $this->post('/roadai/login', ['email'=>$user->email,'password'=>'sample-password'])->assertRedirect();
+        $this->get('/roadai/account')->assertRedirect(route('ra.consent'));
+        $this->postJson('/roadai/ai',['prompt'=>'Привет'])->assertForbidden();
+        $this->postJson('/roadai/consent')->assertJsonValidationErrors('consent');
+        $this->assertDatabaseCount('ra_consents',0);
+        $this->post('/roadai/consent',['consent'=>1])->assertRedirect(route('ra.account'));
+        $this->post('/roadai/consent',['consent'=>1])->assertRedirect();
+        $this->assertDatabaseCount('ra_consents',1);
+        $this->assertDatabaseHas('ra_consents',['user_id'=>$user->id,'source'=>'login']);
         $this->get('/roadai/account')->assertOk();
     }
 
@@ -62,3 +81,4 @@ class RoadIdentityTest extends TestCase
         $this->post('/roadai/reset-password', $data)->assertSessionHasErrorsIn('forgot', 'email');
     }
 }
+

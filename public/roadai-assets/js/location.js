@@ -1,33 +1,56 @@
-// Keep the choice per account. Coordinates only live on the chat page.
-const user = document.body.dataset.locationUser;
-const key = "vput.ai.geolocation." + user;
-
-function remember(choice) {
-    try { localStorage.setItem(key, choice); } catch { /* Storage may be disabled. */ }
+// Only the choice is stored per account. Coordinates stay in memory on the chat page.
+const key = 'vput.ai.geolocation.' + document.body.dataset.locationUser;
+const dialog = document.querySelector('#geoChoice');
+const state = document.querySelector('#originState');
+const initial = state?.textContent;
+let choice, attempt = 0;
+try { choice = localStorage.getItem(key); } catch { /* Private window */ }
+function remember(value) {
+    try { localStorage.setItem(key, value); } catch { /* Private window */ }
 }
-
-async function start() {
-    if (!user || !navigator.geolocation) return {};
-    let choice;
-    try { choice = localStorage.getItem(key); } catch { /* Use browser permission. */ }
-    if (choice === "city") return {};
-    const chat = document.body.dataset.page === "ra.ai";
-    if (choice && !chat) return {};
-
-    let permission;
-    try { permission = (await navigator.permissions.query({name: "geolocation"})).state; }
-    catch { /* Some browsers only support getCurrentPosition. */ }
-    if (permission === "denied" || (permission === "prompt" && choice)) return {};
-    if (!choice) remember("asked");
+export let locationReady = Promise.resolve({});
+function locate() {
+    const current = ++attempt;
     return new Promise(resolve => {
+        const failed = error => {
+            if (current === attempt) {
+                const message = error?.code === 1 ? 'Доступ запрещён в браузере. Измените разрешения сайта или укажите город.' :
+                    'Не удалось определить местоположение. Укажите город или повторите попытку.';
+                if (state) state.textContent = message;
+                if (dialog.open) dialog.querySelector('[role=status]').textContent = message;
+            }
+            resolve({});
+        };
+        if (!navigator.geolocation) return failed();
         navigator.geolocation.getCurrentPosition(({coords}) => {
-            remember("allow");
-            resolve(chat ? {
-                lat: +coords.latitude.toFixed(2),
-                lon: +coords.longitude.toFixed(2),
-            } : {});
-        }, () => resolve({}), {timeout: 6000, maximumAge: 300000});
+            if (current !== attempt) return resolve({});
+            remember('allow');
+            dialog.close();
+            if (state) state.textContent = 'Старт · ваше местоположение';
+            resolve(state ? {lat:+coords.latitude.toFixed(2), lon:+coords.longitude.toFixed(2)} : {});
+        }, failed, {timeout:6000, maximumAge:300000});
     });
 }
-
-export const locationReady = start().catch(() => ({}));
+if (dialog) {
+    const open = () => dialog.showModal();
+    const skip = () => {
+        ++attempt;
+        remember('city');
+        locationReady = Promise.resolve({});
+        if (state) state.textContent = initial;
+        dialog.close();
+    };
+    document.querySelector('#geoSettings')?.addEventListener('click', open);
+    document.querySelector('#geoSkip').onclick = skip;
+    dialog.oncancel = skip;
+    document.querySelector('#geoAllow').onclick = () => {
+        dialog.querySelector('[role=status]').textContent = 'Ожидаем разрешения браузера…';
+        locationReady = locate();
+    };
+    if (choice === 'allow' && state) locationReady = locate();
+    if (!['allow','city'].includes(choice)) {
+        const setup = document.querySelector('dialog[data-auto]');
+        if (setup) setup.addEventListener('close', open, {once:true});
+        else open();
+    }
+}

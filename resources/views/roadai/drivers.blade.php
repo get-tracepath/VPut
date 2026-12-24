@@ -3,7 +3,7 @@
 @section('content')
 <section class="card searchHeading row spread flow"><div><h1>Найти поездку</h1><p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
 <nav class="row sortRides flow" aria-label="Сортировка">
-@foreach(['price'=>'По цене','time'=>'По времени','rating'=>'По рейтингу'] as $mode=>$text)
+@foreach(['price'=>'По доле расходов','time'=>'По времени','rating'=>'По рейтингу'] as $mode=>$text)
 <a class="btn {{ ($filters['sort']??'time')===$mode?'':'soft' }}" @if(($filters['sort']??'time')===$mode) aria-current="true" @endif href="{{ route('ra.drivers',array_merge($filters,['sort'=>$mode])) }}">{{ $text }}</a>
 @endforeach
 </nav></section>
@@ -12,9 +12,9 @@
 <div class="row spread"><h2>Фильтры</h2><a href="{{ route('ra.drivers') }}">Сбросить</a></div>
 <form method="get" class="stack" id="rideFilters">
 <input type="hidden" name="sort" value="{{ $filters['sort']??'time' }}">
-<fieldset class="priceFilter"><legend>Макс. цена за место</legend>
-<input id="ridePriceRange" type="range" min="1" max="{{ max(2500,(int)($filters['max_price']??0)) }}" value="{{ $filters['max_price']??2500 }}" aria-label="Максимальная цена за место">
-<div class="row spread"><small>1 ₽</small><label class="priceInput">До <input id="ridePriceInput" name="max_price" type="number" min="1" max="1000000" placeholder="Любая" value="{{ $filters['max_price']??'' }}" aria-label="Максимальная цена, ₽"> ₽</label></div>
+<fieldset class="priceFilter"><legend>Доля на человека</legend>
+<input id="ridePriceRange" type="range" min="1" max="{{ max(2500,(int)($filters['max_price']??0)) }}" value="{{ $filters['max_price']??2500 }}" aria-label="Максимальная доля за место">
+<div class="row spread"><small>1 ₽</small><label class="priceInput">До <input id="ridePriceInput" name="max_price" type="number" min="1" max="1000000" placeholder="Любая" value="{{ $filters['max_price']??'' }}" aria-label="Максимальная доля, ₽"> ₽</label></div>
 </fieldset>
 <hr>
 <fieldset><legend>Время выезда</legend>

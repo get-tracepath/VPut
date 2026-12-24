@@ -4,6 +4,7 @@ namespace App\RoadAI\Http;
 
 use App\Models\Profile;
 use App\Models\User;
+use App\RoadAI\Services\Consent;
 use App\RoadAI\Services\PersonName;
 use App\RoadAI\Services\PhoneCode;
 use Illuminate\Auth\Events\PasswordReset;
@@ -52,6 +53,7 @@ final class IdentityController
             $rules['password'] = 'required|string';
         }
         if ($form === 'register') {
+            $rules['consent'] = 'accepted';
             $rules['name'] = $rules['surname'] = PersonName::rules();
             $rules['email'] .= '|unique:users,email';
         }
@@ -68,6 +70,7 @@ final class IdentityController
         }
 
         return Validator::make($r->only(array_merge(array_keys($rules), ['password_confirmation'])), $rules, PersonName::messages() + [
+            'consent.accepted' => 'Подтвердите согласие на обработку персональных данных.',
             'name.required' => 'Укажите имя.',
 
             'email.required' => 'Введите почту.',
@@ -140,8 +143,9 @@ final class IdentityController
             $user = DB::transaction(function () use ($v, $phone) {
                 $values = $v->validated();
                 $values['name'] = PersonName::join($values);
-                unset($values['surname']);
+                unset($values['surname'], $values['consent']);
                 $user = User::create($values);
+                Consent::record($user->id, 'register');
                 PhoneCode::bind($user->id, $phone);
 
                 return $user;
@@ -153,6 +157,20 @@ final class IdentityController
         $r->session()->regenerate();
 
         return to_route('ra.account', ['setup' => 1]);
+    }
+
+    public function consent(Request $request)
+    {
+        if (! $request->user()) {
+            return to_route('ra.login');
+        }
+        if ($request->isMethod('post')) {
+            $request->validate(['consent'=>'accepted'], ['consent.accepted'=>'Для продолжения подтвердите согласие.']);
+            Consent::record($request->user()->id, 'login');
+            return redirect()->intended(route('ra.account'));
+        }
+
+        return view('roadai.consent');
     }
 
     public function logout(Request $r)
@@ -230,3 +248,4 @@ final class IdentityController
         return to_route('ra.login')->with('ok', 'Пароль изменён. Войдите с новым паролем.');
     }
 }
+
