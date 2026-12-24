@@ -1,10 +1,14 @@
 import { directory } from "./directory.js?v=gis3";
 import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
-import { money } from "./planner-budget.js";
+import {renderPoints} from './planner-points.js';
+import {budgetPreview} from './planner-quote.js';
+import {bindSubmit} from './planner-submit.js';
+import {initialRoute} from './planner-import.js';
+import {bindSuggestions} from './planner-suggestions.js';
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
-import { tollKnown, routeToll } from "./planner-toll.js?v=2";
+import { routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
@@ -16,7 +20,7 @@ const form = $("#budget"),
 const cities = JSON.parse(config.cities),
     copy = JSON.parse(config.copy);
 const city = (name) => ({ name, lat: cities[name][0], lon: cities[name][1] });
-let aiImported = false;
+let aiImported = false, found = [];
 let points = Array.from({ length: 2 }, () => ({ name: "", lat: "", lon: "" }));
 let key = null,
     selected = -1,
@@ -38,71 +42,8 @@ const routeFields = () =>
 const same = () => sameEnds(points);
 
 const text = (id, value) => ($("#" + id).textContent = value);
-let quoteTimer, quoteSequence = 0, quoteSignature = "", quoteResult = null;
-function renderQuote(result) {
-    const { litres, fuel, hotel, meals, toll, total, shares } = result || {};
-    text("gasLabel", litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо");
-    for (const [id, value] of Object.entries({
-        gas: fuel, roads: toll, hotel, meals, total, share: shares?.[0],
-    })) {
-        text(id, id === "roads" && !tollKnown(fields.toll.value) ? "Не учтены" : Number.isFinite(value) ? money(value) : "—");
-    }
-    text("limit", !result ? "Заполните данные для расчёта" :
-        +config.limit && total > config.limit * 100 ? "Выше бюджета" :
-        tollKnown(fields.toll.value) ? "С учётом прочих трат" : "Тариф не включён");
-}
-function calculate() {
-    const payload = Object.fromEntries(["km","crew","consumption","factor","price","days","rooms","nights","night","food","toll","extra"].map(k => [k,n(k)]));
-    payload.key = key;
-    const signature = JSON.stringify(payload);
-    if (signature !== quoteSignature) {
-        quoteSignature = signature;
-        clearTimeout(quoteTimer);
-        const sequence = ++quoteSequence;
-        quoteResult = null;
-        renderQuote(null);
-        if (payload.km > 0 && payload.crew > 0 && payload.days > 0 && payload.price > 0 && payload.consumption > 0 && payload.rooms > 0) {
-            text("limit", "Расчёт бюджета…");
-            quoteTimer = setTimeout(async () => {
-                try {
-                    const result = await post("budget-quote", payload);
-                    if (sequence !== quoteSequence) return;
-                    quoteResult = result;
-                    renderQuote(result);
-                } catch {
-                    if (sequence !== quoteSequence) return;
-                    quoteSignature = "";
-                    text("limit", "Не удалось рассчитать бюджет. Проверьте данные.");
-                }
-            }, 300);
-        }
-    } else if (quoteResult) {
-        renderQuote(quoteResult);
-    }
-    text(
-        "direction",
-        points[0].name && points.at(-1).name && !same()
-            ? points[0].name + " → " + points.at(-1).name
-            : "Новая поездка",
-    );
-    text(
-        "summary",
-        [
-            n("km") ? n("km") + " км" : "",
-            n("minutes")
-                ? Math.floor(n("minutes") / 60) +
-                  " ч " +
-                  (n("minutes") % 60) +
-                  " мин"
-                : "",
-            fields.vehicle.value,
-        ]
-            .filter(Boolean)
-            .join(" · "),
-    );
-    text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
-    text("totalLabel", tollKnown(fields.toll.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
-}
+const current=()=>({points,key,line,found});
+const calculate=budgetPreview({fields,n,text,config,same,current});
 function invalidate(reset = true) {
     for (const id of ["altLegend", "trafficLegend", "paidLegend"])
         $("#" + id).hidden = true;
@@ -140,110 +81,7 @@ function invalidate(reset = true) {
     calculate();
 }
 function rows() {
-    $("#points").replaceChildren();
-    points.forEach((p, i) => {
-        const row = document.createElement("div");
-        row.className = "way";
-        const label = document.createElement("label");
-        label.textContent =
-            i === 0
-                ? "Откуда"
-                : i === points.length - 1
-                  ? "Куда"
-                  : "Остановка " + i;
-        const name = document.createElement("input");
-        name.required = true;
-        name.maxLength = 140;
-        name.value = p.name;
-        name.placeholder = label.textContent;
-        name.dataset.routeIndex = i;
-        name.setAttribute("list", "cities");
-        label.append(name);
-        row.append(label);
-        const pair = document.createElement("div");
-        pair.className = "row";
-        name.oninput = () => {
-            p.name = name.value;
-            [p.lat, p.lon] = Object.hasOwn(cities, p.name)
-                ? cities[p.name]
-                : ["", ""];
-
-            invalidate();
-        };
-        const results = document.createElement("div");
-        results.className = "routePlaceResults";
-        results.hidden = true;
-        const lookup = document.createElement("button");
-        lookup.type = "button";
-        lookup.className = "soft";
-        lookup.textContent = "Найти место";
-        lookup.hidden = !p.name || p.lat !== "";
-        lookup.onclick = async () => {
-            const query = name.value.trim();
-            if (query.length < 2) return;
-            const origin = points.find(v => v.lat !== "" && v.lon !== "") || city("Тюмень");
-            results.hidden = false;
-            results.textContent = "Поиск места…";
-            lookup.disabled = true;
-            try {
-                const {items} = await post("map-catalog", {action:"search", q:query, lat:+origin.lat, lon:+origin.lon});
-                if (!row.isConnected || name.value.trim() !== query) return;
-                results.replaceChildren();
-                if (!items.length) results.textContent = "Место не найдено. Укажите его на карте или уточните название.";
-                for (const item of items) {
-                    if (!Number.isFinite(+item.lat) || !Number.isFinite(+item.lon) || item.lat == null || item.lon == null) continue;
-                    const choice = document.createElement("button");
-                    choice.type = "button";
-                    choice.className = "soft";
-                    choice.textContent = [item.name, item.address || item.category].filter(Boolean).join(" · ");
-                    choice.onclick = () => {
-                        if (points[i] !== p) return;
-                        points[i] = {name:item.name.slice(0,140),lat:+item.lat,lon:+item.lon};
-                        selected = -1;
-                        $("#pickMode").hidden = true;
-                        rows(); invalidate();
-                        if (points.every(v=>v.name && v.lat !== "" && v.lon !== "")) build();
-                    };
-                    results.append(choice);
-                }
-            } catch {
-                if (row.isConnected && name.value.trim() === query) results.textContent = "Поиск недоступен. Выберите точку на карте или повторите.";
-            } finally { lookup.disabled = false; }
-        };
-        name.addEventListener("input", () => { results.hidden = true; lookup.hidden = !p.name || p.lat !== ""; });
-        pair.append(lookup);
-        const target = document.createElement("button");
-        target.type = "button";
-        target.className = "soft";
-        target.textContent = selected === i ? "●" : "◎";
-        target.title = "Задать на карте";
-        target.onclick = () => {
-            mode(selected === i ? -1 : i);
-            if (selected >= 0)
-                $("#pickMode").scrollIntoView({
-                    block: "center",
-                    behavior: "smooth",
-                });
-        };
-        pair.append(target);
-        if (i > 0 && i < points.length - 1) {
-            const del = document.createElement("button");
-            del.type = "button";
-            del.className = "soft";
-            del.textContent = "×";
-            del.title = "Удалить остановку";
-            del.onclick = () => {
-                points.splice(i, 1);
-                selected = -1;
-                rows();
-                invalidate();
-            };
-            pair.append(del);
-        }
-        row.append(pair, results);
-        $("#points").append(row);
-    });
-    calculate();
+    renderPoints({points,cities,city,selected,mode,clearSelection:()=>{selected=-1;},rows,invalidate,build,calculate});
 }
 function insert(p, index = points.length - 1) {
     if (points.length >= 12) {
@@ -339,7 +177,7 @@ function setRoute(data, keep = false, index = null) {
         )
             return;
         routeController?.abort();
-    revision++;
+        revision++;
         search++;
         resetPlaces();
         setRoute(variants[i], false, i);
@@ -382,7 +220,7 @@ function setRoute(data, keep = false, index = null) {
     if (category()) scan();
 }
 const nearest = (p) => nearestPointIndex(line, p);
-let found = [], scanning = false;
+let scanning = false;
 const filters = [...document.querySelectorAll("input[name=poiFilter]")];
 const category = () => filters.some(input => input.checked);
 const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
@@ -563,172 +401,9 @@ $("#cars").onchange = () => {
         calculate();
     }
 };
-let lastSavePayload = '', lastSaveId = null;
-form.onsubmit = async (e) => {
-    e.preventDefault();
-    if (!validPoints()) return;
-    if ($("#avoid").checked && !key) {
-        text("error", "Сначала постройте маршрут с объездом.");
-        return;
-    }
-    if (basket.size) {
-        $("#applyStops").focus();
-        return;
-    }
-    const publish = e.submitter?.id === "publishTrip";
-    if (publish && !fields.publish_seats.value) {
-        fields.publish_seats.focus();
-        text("error", "Укажите число свободных мест.");
-        return;
-    }
-    const input = Object.fromEntries(new FormData(form));
-    if (!publish) delete input.publish_seats;
-    $("#save").disabled = $("#publishTrip").disabled = true;
-    try {
-        const payload = {
-            ...input,
-            ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
-            points,
-            key,
-            toll_known: tollKnown(fields.toll.value),
-        };
-        const signature = JSON.stringify(payload);
-        if (signature !== lastSavePayload) {
-            lastSavePayload = signature;
-            lastSaveId = crypto.randomUUID();
-        }
-        const result = await post("trips", {...payload, request_id: lastSaveId});
-        location.href = result.url;
-    } catch (err) {
-        text("error", err.message);
-        if (err.fields) window.roadErrors(form, err.fields);
-        $("#save").disabled = $("#publishTrip").disabled = false;
-    }
-};
-if (copy) {
-    points = copy.points.map((p) => ({ ...p, lat: +p.lat, lon: +p.lon }));
-    for (const [k, v] of Object.entries(copy)) {
-        if (fields.namedItem(k))
-            fields.namedItem(k).value = [
-                "food",
-                "night",
-                "price",
-                "extra",
-                "toll",
-            ].includes(k)
-                ? v / 100
-                : (v ?? "");
-    }
-    if (!copy.toll_known) fields.toll.value = "";
-    text(
-        "routeState",
-        "Копия сохранённого расчёта. Обновите путь для поиска мест.",
-    );
-} else if (
-    new URLSearchParams(location.search).has("ai") &&
-    sessionStorage.getItem("roadAI.points")
-) {
-    try {
-        const draft = JSON.parse(sessionStorage.getItem("roadAI.points"));
-        if (Array.isArray(draft) && draft.length >= 2 && draft.length <= 8 && draft.every(p => typeof p?.name === "string" && p.name.trim().length > 0 && p.name.length <= 140)) {
-            points = draft.map(p => {
-                if (Object.hasOwn(cities, p.name)) return city(p.name);
-                const valid = [p.lat,p.lon].every(v => v !== "" && v != null && Number.isFinite(+v)) && Math.abs(+p.lat)<=85 && Math.abs(+p.lon)<=180;
-                return {name:p.name, lat:valid?+p.lat:"", lon:valid?+p.lon:""};
-            });
-            aiImported = true;
-        }
-    } catch { /* Invalid draft: leave the normal planner available. */ }
-    finally { sessionStorage.removeItem("roadAI.points"); }
-}
-if (
-    !copy &&
-    !location.search.includes("ai") &&
-    sessionStorage.getItem("atlas.start")
-) {
-    try {
-        const [from, to, expires, date] = JSON.parse(
-            sessionStorage.getItem("atlas.start"),
-        );
-        if (
-            expires > Date.now() &&
-            Object.hasOwn(cities, from) &&
-            Object.hasOwn(cities, to)
-        )
-            {points = [city(from), city(to)]; if(date && date>=fields.departure.min)fields.departure.value=date;}
-    } finally {
-        sessionStorage.removeItem("atlas.start");
-    }
-}
-import {stationPlan,dailyPlan,nearbyCities} from './planner-stops.js?v=2';
-const stopPanel = $('#stopPlan');
-function renderTowns() {
-    const panel=$('#townOptions');
-    panel.replaceChildren();
-    if (!line.length || !$('#alongRoute').open) return;
-    for (const p of nearbyCities(line,cities,points,+$('#cityRadius').value)) {
-        const button=document.createElement('button');
-        button.type='button';
-        button.className='soft';
-        button.textContent=p.name+' · '+p.offset.toFixed(1)+' км';
-        button.onclick=()=>{
-            if(reserve(p)) button.textContent='Выбрано · '+p.name;
-            else text('routeState','До 12 точек в маршруте.');
-        };
-        panel.append(button);
-    }
-    if(!panel.childElementCount) panel.textContent='В этом радиусе других городов из справочника нет.';
-}
-$('#cityRadius').onchange=renderTowns;
-$('#alongRoute').ontoggle=renderTowns;
-function planStops() {
-    stopPanel.replaceChildren();
-    const km=n('km'), minutes=n('minutes');
-    const add=(label,place)=>{
-        const el=document.createElement(place?'button':'p');
-        el.textContent=label;
-        if(place) {
-            el.type='button';
-            el.className='soft';
-            el.onclick=()=>showStop(place);
-        }
-        stopPanel.append(el);
-    };
-    if (!key) {add('Сначала постройте маршрут на карте.');return;}
-    const tank=Number($('#tankSize').value),left=Number($('#tankLeft').value),reserve=Number($('#tankReserve').value);
-    const rate=n('consumption')*(n('factor')||1);
-    const fuel=stationPlan(km,rate,tank,left,reserve,found);
-    if(fuel) {
-        add('Расчётный запас хода до резерва · '+Math.floor((left-reserve)*100/rate)+' км');
-        for (const p of fuel.stops) add('АЗС · '+p.progress+' км · '+p.name,p);
-        if(!fuel.complete) add('После '+Math.floor(fuel.reach)+' км запас не подтверждён. Уточните заправки по пути.');
-    } else add('Для расчёта АЗС проверьте расход, бак, остаток и резерв.');
-    const days=dailyPlan(km,minutes,+$('#driveHours').value,found);
-    if(!days.length) add('Укажите от 1 до 12 часов в день.');
-    for(const [i,{end,hotel}] of days.entries()) {
-        add('День '+(i+1)+' · до '+Math.round(end)+' км · '+(i===days.length-1?'Прибытие':hotel?.name||'Подберите ночлег'),hotel);
-    }
-    if(days.length>1 && days.length<=365) {
-        const btn=document.createElement('button');
-        btn.type='button';
-        btn.textContent='В бюджет · дней '+days.length+', ночей '+(days.length-1);
-        btn.onclick=()=>{
-            fields.days.value=days.length;
-            fields.nights.value=days.length-1;
-            fields.nights.dispatchEvent(new Event('input',{bubbles:true}));
-            calculate();
-        };
-        stopPanel.append(btn);
-    }
-}
-$('#suggestStops').onclick=()=>{
-    if(!key) {planStops();return;}
-    let changed=false;
-    for(const f of filters) if(['АЗС','Отели'].includes(f.value)&&!f.checked) {f.checked=true;changed=true;}
-    if(changed) changeCategories();
-    planStops();
-};
-
+bindSubmit({form,fields,defaults,n,text,basket,validPoints,current});
+({points,aiImported}=initialRoute({points,copy,cities,city,fields,text}));
+const {planStops,renderTowns}=bindSuggestions({fields,n,text,cities,filters,current,reserve,showStop,changeCategories,calculate});
 const card = $("#stopCard");
 function mode(index = -1) {
     selected = index;

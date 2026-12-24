@@ -47,6 +47,31 @@ try {
     await page.waitForURL('**/roadai/saved');
     await page.getByText('Отписаться').click();
     await page.getByText('Запись удалена.').waitFor();
+    await page.route('**/roadai/path',route=>route.fulfill({json:{
+        key:'00000000-0000-4000-8000-000000000001',minutes:240,meters:325000,
+        line:[[57.153,65.534],[56.85,62.71],[56.838,60.605]],
+        segments:[],alternatives:[],borders:[],provider:'OSRM'
+    }}));
+    const requested=[];
+    await page.route('**/roadai/places',route=>{
+        const {section}=route.request().postDataJSON();
+        requested.push(section);
+        if(section===3 && requested.filter(i=>i===3).length===1) return route.fulfill({status:503,json:{message:'test'}});
+        return route.fulfill({json:{items:[],offline:false}});
+    });
+    await page.goto('/roadai');
+    await page.fill('input[data-route-index="0"]','Тюмень');
+    await page.fill('input[data-route-index="1"]','Екатеринбург');
+    await page.click('#build');
+    await page.locator('#alongRoute summary').click();
+    await page.locator('#townOptions button').filter({hasText:'Камышлов'}).first().waitFor();
+    await page.locator('#filters summary').click();
+    await page.locator('input[name=poiFilter][value="АЗС"]').check();
+    await page.locator('#filters summary').click();
+    await page.locator('#retryPlaces').click();
+    await page.waitForFunction(()=>document.querySelector('#scan').textContent.includes('1 из 1'));
+    assert.deepEqual(requested.sort(),[0,3,3,6]);
+    console.log('Checked city projection and partial retry with stubbed map responses');
     const driver=await browser.newPage({baseURL:base,serviceWorkers:'block'});
     driver.on('pageerror',err=>errors.push(err.message));
     driver.setDefaultTimeout(9000);

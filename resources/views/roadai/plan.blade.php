@@ -140,5 +140,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id','depa
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui11') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui12') }}"></script>@endpush
 
