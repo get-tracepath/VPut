@@ -35,3 +35,12 @@ test('rate limit keeps unsent sections and respects retry after',async()=>{
     assert.equal(result.pending.length,4);
     assert.ok(result.retryAt>Date.now());
 });
+test('city suggestions project onto segments and follow driving direction',async()=>{
+    const {nearbyCities}=await load('planner-stops');
+    const line=[[57,61],[57,63],[57,65]];
+    const towns={East:[57,64],West:[57.01,62],Far:[57.3,62],Start:[57,61],Stop:[57,62.2]};
+    const names=()=>nearbyCities(line,towns,[{name:'Stop'}],5).map(p=>p.name);
+    assert.deepEqual(names(),['West','East']);
+    line.reverse();
+    assert.deepEqual(names(),['East','West']);
+});

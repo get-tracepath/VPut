@@ -10,7 +10,7 @@
 $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')),true);
 @endphp
 @php
-$initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
+$initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id','departure_timezone','arrival_timezone'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
 <div id="planner" data-place="{{ json_encode($savedPlace??null) }}"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
@@ -26,7 +26,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <label class="tick"><input id="avoid" type="checkbox" @checked((config('navigation.tomtom') || \App\RoadAI\Services\TwoGisRouting::configured()) && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())> Избегать платных дорог</label>
 @if(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
 <div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
-<div id="stopSelection" class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button></div>
+<details id="alongRoute" hidden><summary>Посадка попутчиков по пути</summary>
+<label>От центра города до линии маршрута<select id="cityRadius"><option value="3">До 3 км</option><option value="8" selected>До 8 км</option><option value="15">До 15 км</option></select></label>
+<small>Выберите города, где готовы остановиться. Расстояние указано по прямой. Нажмите «Добавить остановки», чтобы пересчитать реальный путь до центра города. Точку встречи можно уточнить на карте.</small>
+<div class="row flow" id="townOptions"></div></details>
+<div id="stopSelection"  class="stack" hidden><div id="picked" class="row flow"></div><button type="button" id="applyStops" hidden>Добавить остановки</button></div>
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
@@ -136,5 +140,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui10') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui11') }}"></script>@endpush
 

@@ -124,6 +124,8 @@ function invalidate(reset = true) {
     if (reset || key) fields.toll.value = "";
     key = null;
     line = [];
+    $('#alongRoute').hidden=true;
+    $('#townOptions').replaceChildren();
     if (reset) {
         fields.km.value = "";
         fields.minutes.value = "";
@@ -351,6 +353,8 @@ function setRoute(data, keep = false, index = null) {
     $("#paidLegend").hidden = !data.segments?.some((s) => s.type !== "traffic");
     fields.toll.value = routeToll(data);
     line = data.line;
+    $('#alongRoute').hidden=false;
+    if ($('#alongRoute').open) renderTowns();
     fields.km.value = data.meters / 1000;
     fields.minutes.value = data.minutes;
 
@@ -378,7 +382,7 @@ function setRoute(data, keep = false, index = null) {
     if (category()) scan();
 }
 const nearest = (p) => nearestPointIndex(line, p);
-let found = [], scanning = false, loaded = false;
+let found = [], scanning = false;
 const filters = [...document.querySelectorAll("input[name=poiFilter]")];
 const category = () => filters.some(input => input.checked);
 const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
@@ -447,7 +451,7 @@ function resetScan() {
     sections.clear();
     $('#stopPlan').replaceChildren();
     search++;
-    scanning = loaded = false;
+    scanning = false;
     found = [];
     $("#retryPlaces").hidden = true;
     text("scan", "");
@@ -462,7 +466,6 @@ async function scan(retry=false) {
         return;
     }
     scanning = true;
-    loaded = false;
     const id = ++search, token = key, km = n("km");
     const parts = retry && remaining.length ? remaining : prioritize(scanParts(km,""),line,mapCenter(),nearestPointIndex);
     const categories = selectedKinds();
@@ -493,7 +496,6 @@ async function scan(retry=false) {
     remaining=result.pending;
     retryAt=result.retryAt;
     scanning=false;
-    loaded=true;
     if ($("#stopOptions").open) planStops();
     showPlaces();
     if ([...sections.values()].some(s=>s.offline)) text("snapshot","Часть мест из снимка Тюмень — Екатеринбург от 17.12.2026. Список может быть неполным.");
@@ -658,8 +660,27 @@ if (
         sessionStorage.removeItem("atlas.start");
     }
 }
-import {stationPlan,dailyPlan} from './planner-stops.js';
+import {stationPlan,dailyPlan,nearbyCities} from './planner-stops.js?v=2';
 const stopPanel = $('#stopPlan');
+function renderTowns() {
+    const panel=$('#townOptions');
+    panel.replaceChildren();
+    if (!line.length || !$('#alongRoute').open) return;
+    for (const p of nearbyCities(line,cities,points,+$('#cityRadius').value)) {
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='soft';
+        button.textContent=p.name+' · '+p.offset.toFixed(1)+' км';
+        button.onclick=()=>{
+            if(reserve(p)) button.textContent='Выбрано · '+p.name;
+            else text('routeState','До 12 точек в маршруте.');
+        };
+        panel.append(button);
+    }
+    if(!panel.childElementCount) panel.textContent='В этом радиусе других городов из справочника нет.';
+}
+$('#cityRadius').onchange=renderTowns;
+$('#alongRoute').ontoggle=renderTowns;
 function planStops() {
     stopPanel.replaceChildren();
     const km=n('km'), minutes=n('minutes');
