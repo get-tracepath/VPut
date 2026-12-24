@@ -18,9 +18,10 @@ $peer=$out?$trip->owner:$entry->user;
 @include('roadai.parts.person',['traveller'=>$peer])
 @if($entry->passenger_note)<p>Пассажир · {{ $entry->passenger_note }}</p>@endif
 @if($trip->driver_note)<p>Водитель · {{ $trip->driver_note }}</p>@endif
-@if(!in_array($peer->id,$excluded)&&(!$out||$entry->status==='accepted'||($trip->status==='open'&&$trip->departure>=today()->toDateString())))
+@if(!in_array($peer->id,$excluded)&&(!$out||$entry->status==='accepted'||($trip->status==='open'&&$trip->isUpcoming())))
 <a href="{{ route('ra.show',$trip) }}#crew">{{ $out?'К поездке':'Рассмотреть заявку' }} →</a>@endif
 </article>
 @empty<p class="vacant">Заявок пока нет.</p>@endforelse
 @include('roadai.parts.pages',['list'=>$requests])
 </section>
+

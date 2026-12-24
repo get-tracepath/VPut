@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Trip extends Model
 {
+    use \App\RoadAI\Services\Booking;
+
     protected $table = 'ra_trips';
 
-    protected $fillable = ['user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
+    protected $fillable = ['departure_timezone','arrival_timezone','seat_price','user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
 
     protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime', 'started_at' => 'datetime', 'arrival_requested_at' => 'datetime', 'confirmation_deadline_at' => 'datetime'];
 
@@ -114,6 +116,7 @@ class Trip extends Model
 
     public function cost(int $extra = 0): array
     {
-        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->count() + $extra);
+        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->sum('seats_count') + $extra);
     }
 }
+

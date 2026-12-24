@@ -18,7 +18,7 @@ class CommunityController
     {
         DB::transaction(function () use ($trip, $action) {
             $locked = Trip::lockForUpdate()->findOrFail($trip->id);
-            if ($locked->status !== 'open' || $locked->departure < today()->toDateString()) {
+            if ($locked->status !== 'open' || !$locked->isUpcoming()) {
                 throw ValidationException::withMessages(['trip' => 'Набор завершён.']);
             }
             $action($locked);
@@ -34,8 +34,10 @@ class CommunityController
         if ($trip->ambiguous()) {
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
         }
-        $d = $r->validate(['seats' => 'required|integer|between:1,12']);
-        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->whereDate('departure', '>=', today())
+        $d = $r->validate(['fixed_rubles'=>'nullable|integer|between:1,1000000','seats' => 'required|integer|between:1,12']);
+        $d['seat_price'] = isset($d['fixed_rubles']) ? 100*$d['fixed_rubles'] : null;
+        unset($d['fixed_rubles']);
+        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
             ->update($d + ['status' => 'open']), 409);
 
         return to_route('ra.people');
@@ -60,15 +62,18 @@ class CommunityController
     public function join(Request $r, Trip $trip)
     {
         Identity::requirePhone();
-        $d = $r->validate(['passenger_note' => 'nullable|string|max:350']);
+        $d = $r->validate(['seats_count'=>'sometimes|integer|between:1,12','pickup'=>'sometimes|integer|between:0,10','dropoff'=>'sometimes|integer|between:1,11','passenger_note' => 'nullable|string|max:350']);
 
         return $this->change($trip, function ($t) use ($d) {
             Gate::authorize('join', $t);
             abort_if($t->ambiguous(), 409);
-            abort_if($t->accepted()->count() >= $t->seats, 409);
+            $d += ['seats_count'=>1,'pickup'=>0,'dropoff'=>$t->points->count()-1,'passenger_note'=>null];
+            abort_if($d['pickup'] >= $d['dropoff'] || $d['dropoff'] >= $t->points->count(),422);
+            abort_if($t->freeSeats($d['pickup'],$d['dropoff']) < $d['seats_count'], 409);
+            $d['agreed_price'] = $t->seat_price === null ? null : $t->seat_price*$d['seats_count'];
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
             if ($m->withdrawn_at) {
-                $m->update(['status' => 'pending', 'withdrawn_at' => null, 'passenger_note' => $d['passenger_note'] ?? null]);
+                $m->update(['status' => 'pending', 'withdrawn_at' => null] + $d);
                 TripEvents::emit($t, 'request', $t->user_id, $m);
             } elseif ($m->wasRecentlyCreated) {
                 TripEvents::emit($t, 'request', $t->user_id, $m);
@@ -89,7 +94,7 @@ class CommunityController
                 Identity::requirePhone();
                 abort_if(Trust::blocked($member->user_id), 403);
             }
-            if ($d['status'] === 'accepted' && $t->accepted()->count() >= $t->seats) {
+            if ($d['status'] === 'accepted' && $t->freeSeats($member->pickup, min($member->dropoff,$t->points->count()-1)) < $member->seats_count) {
                 throw ValidationException::withMessages(['member' => 'Свободных мест больше нет.']);
             }
             $member->update(['status' => $d['status']]);
@@ -135,3 +140,4 @@ class CommunityController
         return redirect(route('ra.show', $trip).'#reviews-trip')->with('ok', 'Отзыв сохранён');
     }
 }
+

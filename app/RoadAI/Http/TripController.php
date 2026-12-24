@@ -59,13 +59,17 @@ class TripController
             if (array_key_exists('toll_known', $d)) {
                 $navigation = ($navigation ?? []) + ['toll_known' => (bool) $d['toll_known'] || $d['toll'] > 0];
             }
-            $trip = Trip::create(Arr::only($d, ['car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
+            $trip = Trip::create(Arr::only($d, ['departure_timezone','arrival_timezone','car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
+                'seat_price'=> isset($d['fixed_rubles']) ? 100*$d['fixed_rubles'] : null,
                 'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
                 'status' => empty($d['publish_seats']) ? 'private' : 'open', 'seats' => $d['publish_seats'] ?? 0,
                 'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
                 'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
             ]);
+            if (!$trip->isUpcoming() && ($trip->status === 'open' || $trip->departureTime()->isBefore($trip->departureTime()->nowWithSameTz()->startOfDay()))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['departure'=>'Выберите будущее время выезда.']);
+            }
             if ($requestId) {
                 $trip->forceFill(['request_id' => $requestId, 'request_hash' => $hash])->save();
             }
@@ -110,5 +114,6 @@ class TripController
             ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 }
+
 
 

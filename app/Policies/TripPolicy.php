@@ -23,7 +23,7 @@ final class TripPolicy
     {
         return $this->manage($user, $trip)
             || $trip->members->contains(fn ($member) => (int) $member->user_id === (int) $user->id && $member->status === 'accepted')
-            || ($trip->status === 'open' && $trip->departure >= today()->toDateString())
+            || ($trip->status === 'open' && $trip->isUpcoming())
             || ($trip->status !== 'private' && $this->staff($user));
     }
 
@@ -52,3 +52,4 @@ final class TripPolicy
             && Profile::whereKey($user->id)->where('role', 'admin')->whereNull('suspended_at')->exists();
     }
 }
+

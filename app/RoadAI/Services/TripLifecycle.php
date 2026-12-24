@@ -24,7 +24,7 @@ final class TripLifecycle
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             Gate::authorize('manage', $t);
-            abort_if($t->state() !== 'active' || $t->started_at || $t->departure > today()->toDateString(), 409);
+            abort_if($t->state() !== 'active' || $t->started_at || $t->departureTime()->isAfter($t->departureTime()->nowWithSameTz()->endOfDay()), 409);
             $t->forceFill(['status' => 'closed', 'started_at' => now()])->save();
             foreach ($t->members as $member) {
                 if ($member->status === 'pending') {
@@ -157,3 +157,4 @@ final class TripLifecycle
         return $count;
     }
 }
+

@@ -51,14 +51,17 @@ class TripRequest extends FormRequest
         }
 
         return self::points() + self::budgetRules() + $options + [
+            'departure_timezone' => 'nullable|timezone', 'arrival_timezone' => 'nullable|timezone',
+            'fixed_rubles' => 'nullable|integer|between:1,1000000',
             'publish_seats' => 'nullable|integer|between:1,12', 'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'request_id' => 'nullable|uuid', 'key' => 'nullable|uuid',
             'minutes' => 'required|integer|between:1,60000',
-            'departure' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'departure' => 'required|date_format:Y-m-d',
             'vehicle' => 'required|string|max:100', 'fuel' => 'required|string|max:30', 'car_id' => 'nullable|integer',
             'toll_known' => 'sometimes|boolean',
         ];
     }
 }
+
 
 

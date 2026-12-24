@@ -34,52 +34,8 @@ class RidesController
             'max_price' => 'nullable|integer|between:1,1000000', 'depart' => 'sometimes|array|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
             'amenities' => 'sometimes|array|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
-        $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
-            ->where('status', 'open')->whereDate('departure', '>=', today())
-            ->whereRaw("seats - (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted') >= ?", [(int) ($filters['seats'] ?? 1)]);
-        if (! empty($filters['date'])) {
-            $query->whereDate('departure', $filters['date']);
-        }
-        foreach (['from', 'to'] as $side) {
-            if (! filled($filters[$side] ?? null)) {
-                continue;
-            }
-            $name = mb_strtolower($filters[$side]);
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $name).'%';
-            $query->whereHas('points', function ($p) use ($side, $pattern) {
-                if ($side === 'from') {
-                    $p->where('position', 0);
-                } else {
-                    $p->whereRaw('position=(select max(p2.position) from ra_points p2 where p2.trip_id=ra_trips.id)');
-                }
-                $p->where(function ($b) use ($pattern) {
-                    $b->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereRaw("name LIKE ? ESCAPE '!'", [mb_convert_case($pattern, MB_CASE_TITLE)]);
-                });
-            });
-        }
-        $options = ['smoke' => 'Не курить', 'pets' => 'Можно с животными', 'ac' => 'Есть кондиционер', 'luggage' => 'Большой багаж', 'seat' => 'Есть детское кресло'];
-        foreach ($filters['amenities'] ?? [] as $key) {
-            $query->where('conditions->'.$key, $options[$key]);
-        }
-        if (! empty($filters['verified'])) {
-            $query->whereIn('user_id', Identity::where('license', 'approved')->select('user_id'));
-        }
-        if (! empty($filters['depart'])) {
-            $query->where(function ($times) use ($filters) {
-                foreach ($filters['depart'] as $period) {
-                    $times->orWhere(fn ($q) => match ($period) {
-                        'morning' => $q->whereTime('leave_time', '>=', '06:00')->whereTime('leave_time', '<', '12:00'),
-                        'day' => $q->whereTime('leave_time', '>=', '12:00')->whereTime('leave_time', '<', '18:00'),
-                        'evening' => $q->where(fn ($v) => $v->whereTime('leave_time', '>=', '18:00')->orWhereTime('leave_time', '<', '06:00')),
-                    });
-                }
-            });
-        }
+        $query = \App\RoadAI\Services\RideSearch::query($filters,auth()->id())->with(['owner','points','estimate','members']);
         $price = \App\RoadAI\Services\Budget::prospectiveShareSql();
-        if (! empty($filters['max_price'])) {
-            $query->whereRaw("$price <= ?", [auth()->id(), $filters['max_price'] * 100]);
-        }
         if (($filters['sort'] ?? null) === 'rating') {
             $query->orderByDesc(Review::selectRaw('coalesce(avg(rating),0)')->whereColumn('target_id', 'ra_trips.user_id'));
         } elseif (($filters['sort'] ?? null) === 'price') {
@@ -94,7 +50,7 @@ class RidesController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->started_at && ! $t->completed_at && ! $t->cancelled_at && $t->departure >= today()->toDateString(), 409);
+            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->started_at && ! $t->completed_at && ! $t->cancelled_at && $t->isUpcoming(), 409);
             $member = $t->members()->where('user_id', auth()->id())->whereIn('status', ['pending', 'accepted'])->lockForUpdate()->first();
             abort_unless($member, 403);
             $member->update(['status' => 'declined', 'withdrawn_at' => now()]);
@@ -104,3 +60,4 @@ class RidesController
         return to_route('ra.drivers')->with('ok', 'Заявка отозвана.');
     }
 }
+

@@ -30,8 +30,14 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
-<div class="two"><label>Дата выезда<input type="date" name="departure" min="{{ today()->toDateString() }}" required></label>
+<div class="two"><label>Дата выезда<input type="date" name="departure" required></label>
 <label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
+<details><summary>Часовые пояса · {{ config('app.timezone') }}</summary>
+@foreach(['departure_timezone'=>'Выезд','arrival_timezone'=>'Прибытие'] as $field=>$label)
+<label>{{ $label }}<select name="{{ $field }}">
+@foreach(DateTimeZone::listIdentifiers() as $zone)<option @selected(($copy?->{$field} ?? config('app.timezone'))===$zone)>{{ $zone }}</option>@endforeach
+</select></label>
+@endforeach</details>
 <details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
@@ -120,3 +126,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 
 @endsection
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui9') }}"></script>@endpush
+

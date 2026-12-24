@@ -7,9 +7,9 @@ final class Budget
     // Same integer-kopeck rounding as calculate(), for search before pagination.
     public static function prospectiveShareSql(): string
     {
-        $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+        $people = "(ra_trips.crew + 1 + (select coalesce(sum(m.seats_count),0) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
 
-        return "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
+        return "coalesce(ra_trips.seat_price,(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id))";
     }
 
     public static function estimateFromInput(array $input): array
@@ -38,3 +38,4 @@ final class Budget
         return compact('fuel', 'hotel', 'meals', 'total', 'shares', 'people') + ['litres' => $volume / 1e9, 'toll' => $e['toll']];
     }
 }
+
