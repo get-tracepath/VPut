@@ -117,8 +117,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <h2 id="stopTitle" style="overflow-wrap:anywhere"></h2>
 <div id="placeSummary" class="placeHeadline" hidden></div>
 <p id="stopInfo" style="overflow-wrap:anywhere"></p>
-<div class="row flow placeDirections"><button type="button" class="soft" id="stopFrom">Отсюда</button><button type="button" class="soft" id="stopTo">Сюда</button></div>
-<button type="button" class="soft" id="savePlace">☆ В избранное</button>
+<div class="row flow placeDirections"><button type="button" class="soft" id="stopFrom">Отсюда</button><button type="button" class="soft" id="stopTo">Сюда</button>
+<button type="button" class="soft" id="savePlace">☆ В избранное</button></div>
 <div id="mapObject" hidden></div>
 <div id="neighbors"></div><details id="osmDetails" hidden><summary>Дополнительные данные OpenStreetMap</summary><div id="features"></div>
 <section id="directory" data-gis="{{ filled(config('roadplaces.key'))?'1':'0' }}" hidden>
@@ -140,5 +140,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui17') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui18') }}"></script>@endpush
 

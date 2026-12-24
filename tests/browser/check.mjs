@@ -111,7 +111,7 @@ try {
     await page.route('**/roadai/path',route=>route.fulfill({json:{
         key:'00000000-0000-4000-8000-000000000001',minutes:240,meters:325000,
         line:[[57.153,65.534],[56.85,62.71],[56.838,60.605]],
-        segments:[],alternatives:[],borders:[],provider:'OSRM'
+        segments:[],alternatives:[],borders:[],provider:'2ГИС',toll_rub:125.75
     }}));
     const requested=[];
     await page.route('**/roadai/places',route=>{
@@ -137,6 +137,40 @@ try {
     await page.waitForFunction(()=>document.querySelector('#scan').textContent.includes('1 из 1'));
     assert.deepEqual(simulated,[[503,base+'/roadai/places']]);
     assert.deepEqual(requested.sort(),[0,3,3,6]);
+    assert.equal(await page.inputValue('[name=toll]'),'125.75');
+    await page.route('**/fuel-prices?*',route=>route.fulfill({json:{
+        region:'Тюмень',prices:{95:65.52,98:72.45},date:'2026-12-24',url:'https://wherefuel.ru/'
+    }}));
+    await page.evaluate(()=>{
+        const fuel=document.querySelector('#budget [name=fuel]');
+        fuel.value='Бензин Regular';
+        fuel.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    await page.waitForFunction(()=>document.querySelector('#budget [name=price]').value==='65.52');
+    assert.equal(await page.inputValue('[data-region]'),'tyumen');
+    await page.evaluate(()=>{
+        const grade=document.querySelector('[data-grade]');
+        grade.value='98';
+        grade.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await page.waitForFunction(()=>document.querySelector('#budget [name=price]').value==='72.45');
+    await page.route('**/roadai/map-catalog',route=>{
+        const building=route.request().postDataJSON().action==='inspect';
+        const item=building ? {type:'building',id:'123',name:'Дом',address:'Ленина, 1'} :
+            {type:'branch',id:'234',name:'Кафе',location_hint:'2 этаж',rating:4.7,hours:['Пн · 10:00–20:00']};
+        return route.fulfill({json:{items:[{...item,lat:57.15,lon:65.53}]}});
+    });
+    await page.evaluate(async()=>{
+        const {inspectPlace}=await import('/roadai-assets/js/map-catalog.js?v=ui6');
+        document.querySelector('#stopCard').showModal();
+        await inspectPlace({lat:57.15,lon:65.53},{id:'123'});
+    });
+    await page.click('#stopCard .placeCompany');
+    assert.match(await page.innerText('#mapObject'),/2 этаж/);
+    assert.match(await page.innerText('#mapObject'),/10:00/);
+    assert.equal(await page.locator('#stopCard .placeTabs').count(),0);
+    await page.click('#stopClose');
+    console.log('Checked fuel prices, toll and building directory');
     console.log('Checked city projection and partial retry with stubbed map responses');
     const driver=await browser.newPage({baseURL:base,serviceWorkers:'block'});
     driver.on('pageerror',err=>errors.push(err.message));

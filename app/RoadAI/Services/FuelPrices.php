@@ -34,32 +34,41 @@ final class FuelPrices
 
     public function quote(string $region): array
     {
-        $url = self::SOURCE.($region === 'ru' ? '' : '/'.$region);
+        $urls = [self::SOURCE];
+        if ($region !== 'ru') {
+            $urls = [
+                'https://wherefuel.ru/city/'.rawurlencode(self::REGIONS[$region]).'/prices',
+                self::SOURCE.'/'.$region,
+            ];
+        }
         $key = 'vput:fuel:v1:'.$region;
         $last = Cache::get($key);
-        $recent = Cache::get($key.':checked');
-        if (! $recent) {
-            Cache::put($key.':checked', true, now()->addMinutes(10));
-            try {
-                $response = Http::accept('text/html')->connectTimeout(3)->timeout(7)->withoutRedirecting()->get($url);
-                if ($response->successful() && strlen($response->body()) <= 2_000_000) {
+        if (! Cache::has($key.':checked')) {
+            foreach ($urls as $url) {
+                try {
+                    $response = Http::accept('text/html')->connectTimeout(2)->timeout(4)->withoutRedirecting()->get($url);
+                    if (! $response->successful() || strlen($response->body()) > 2_000_000) {
+                        continue;
+                    }
                     $parsed = self::parse($response->body());
-                    if ($parsed) {
-                        $last = $parsed;
+                    if ($parsed && $parsed['date'] >= ($last['date'] ?? '')) {
+                        $last = $parsed + ['url' => $url];
                         Cache::put($key, $last, now()->addDays(7));
                         Cache::put($key.':checked', true, now()->addHours(6));
+                        break;
                     }
+                } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                    logger()->notice('VPut fuel source unavailable', ['type' => $e::class]);
                 }
-            } catch (\Throwable $e) {
-                logger()->notice('VPut fuel source unavailable', ['type' => $e::class]);
             }
+            Cache::add($key.':checked', true, now()->addMinute());
         }
         $valid = $last && $last['date'] >= today()->subDays(7)->toDateString();
 
         return [
             'region' => self::REGIONS[$region],
             'source' => 'ГдеТопливо · средняя по наблюдаемым АЗС',
-            'url' => $url,
+            'url' => $last['url'] ?? end($urls),
             'date' => $valid ? $last['date'] : null,
             'prices' => $valid ? $last['prices'] : (object) [],
             'stale' => $valid && $last['date'] < today()->subDays(2)->toDateString(),
@@ -75,7 +84,7 @@ final class FuelPrices
         }
         $xpath = new DOMXPath($doc);
         $body = $xpath->query('//body')->item(0);
-        if (! $body || ! preg_match('/(*UCP)Данные\s+проверены\s+(\d{1,2})\s+([а-яё]+)\s+(\d{4})/iu', $body->textContent, $date)) {
+        if (! $body || ! preg_match('/(*UCP)(?:Данные\s+проверены|Последняя\s+проверка\s+цен\s*[—–:-])\s+(\d{1,2})\s+([а-яё]+)\s+(\d{4})/iu', $body->textContent, $date)) {
             return null;
         }
         $months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -89,13 +98,27 @@ final class FuelPrices
         }
         foreach ($xpath->query('//table') as $table) {
             $header = $xpath->query('.//tr[1]', $table)->item(0);
-            if (! $header || ! str_contains($header->textContent, 'Средняя') || ! str_contains($header->textContent, 'Марка')) {
+            if (! $header) {
+                continue;
+            }
+            $columns = $xpath->query('./th|./td', $header);
+            if (! preg_match('/^(Марка|Топливо)$/u', trim($columns->item(0)?->textContent ?? ''))) {
+                continue;
+            }
+            $average = null;
+            foreach ($columns as $i => $column) {
+                if (preg_match('/(*UCP)^Средняя(?:\s*,?\s*₽\/л)?$/u', trim($column->textContent))) {
+                    $average = $i;
+                    break;
+                }
+            }
+            if ($average === null) {
                 continue;
             }
             $prices = [];
             foreach ($xpath->query('.//tr', $table) as $row) {
-                $cells = $xpath->query('./td', $row);
-                if ($cells->length < 2) {
+                $cells = $xpath->query('./th|./td', $row);
+                if ($cells->length <= $average) {
                     continue;
                 }
                 $grade = match (trim($cells->item(0)->textContent)) {
@@ -106,7 +129,7 @@ final class FuelPrices
                     'ДТ' => 'diesel',
                     default => null,
                 };
-                if ($grade && preg_match('/(*UCP)^\s*(\d{1,3}[,.]\d{2})\s*₽\s*$/u', $cells->item(1)->textContent, $price)) {
+                if ($grade && preg_match('/(*UCP)^\s*(\d{1,3}[,.]\d{2})\s*(?:₽(?:\/л)?)?\s*$/u', $cells->item($average)->textContent, $price)) {
                     $value = (float) str_replace(',', '.', $price[1]);
                     if ($value > 0 && $value <= 500) {
                         $prices[$grade] = $value;
@@ -121,3 +144,4 @@ final class FuelPrices
         return null;
     }
 }
+

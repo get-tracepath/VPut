@@ -13,7 +13,7 @@ final class RoutePlans
         $live = TwoGisRouting::eligible($points) || filled(config('navigation.tomtom'));
         $identity = array_map(fn ($p) => [$p['name'], (float)$p['lat'], (float)$p['lon']], $points);
         $scope = 'ra:'.auth()->id().':';
-        $index = $scope.'routes:v2:'.hash('sha256', serialize([$identity, $avoid, $live]));
+        $index = $scope.'routes:v3:'.hash('sha256', serialize([$identity, $avoid, $live]));
         $keys = Cache::get($index);
         if ($keys) {
             $entries = Cache::many(array_map(fn ($key) => $scope.$key, $keys));

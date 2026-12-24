@@ -37,7 +37,7 @@
 @endif
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=4') }}">
 @if(request()->routeIs('ra.ai','ra.plan'))
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/journey.css?v=2') }}">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/journey.css?v=3') }}">
 @endif
 <script type="module" src="{{ asset('roadai-assets/js/nav-labels.js') }}"></script>
 </head>
@@ -97,6 +97,6 @@
 @endif
 @if(!request()->routeIs('ra.ai','ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif
 @stack('scripts')
-<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
+<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=3"></script>
 </body></html>
 

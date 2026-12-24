@@ -1,6 +1,6 @@
 import './planner-sheet.js';
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui6";
 import {renderPoints} from './planner-points.js';
 import {budgetPreview} from './planner-quote.js?v=2';
 import {bindSubmit} from './planner-submit.js';
@@ -8,8 +8,8 @@ import {initialRoute} from './planner-import.js?v=3';
 import {bindSuggestions} from './planner-suggestions.js';
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
-import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
-import { routeToll } from "./planner-toll.js?v=2";
+import { navigation, details, nearby, clearNearby } from "./navigation.js?v=13";
+import { routeToll } from "./planner-toll.js?v=3";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
@@ -201,6 +201,8 @@ function setRoute(data, keep = false, index = null) {
     );
     $("#paidLegend").hidden = !data.segments?.some((s) => s.type !== "traffic");
     fields.toll.value = routeToll(data);
+    form.dataset.origin = points[0].name;
+    form.dispatchEvent(new Event("routeorigin"));
     line = data.line;
     $('#alongRoute').hidden=false;
     if ($('#alongRoute').open) renderTowns();
@@ -446,6 +448,7 @@ $("#cars").onchange = () => {
         fields.vehicle.value = opt.textContent;
         fields.fuel.value = opt.dataset.fuel;
         fields.consumption.value = opt.dataset.rate;
+        fields.fuel.dispatchEvent(new Event("input", {bubbles:true}));
         calculate();
     }
 };
@@ -484,9 +487,10 @@ function showStop(p, custom = false, meta = null) {
     const savePlace = $("#savePlace");
     savePlace.textContent="☆ В избранное";
     savePlace.onclick = async () => {
+        const name = ($("#customName").value.trim() || p.name).slice(0,140);
         try {
-            await post('saved',{kind:'place',name:p.name,lat:p.lat,lon:p.lon});
-            if ($("#stopTitle").textContent===p.name) savePlace.textContent='✓ В избранном';
+            await post('saved',{kind:'place',name,...destination()});
+            if ($("#stopTitle").textContent===name) savePlace.textContent='✓ В избранном';
         } catch { savePlace.textContent='Не удалось сохранить. Повторить'; }
     };
     text("stopKind", p.kind);
@@ -494,23 +498,13 @@ function showStop(p, custom = false, meta = null) {
     clearNearby();
     resetInspection();
     directory(p, custom, false);
-    text(
-        "stopInfo",
-        !key
-            ? "Рядом с выбранной точкой"
-            : custom
-              ? "Точка на карте"
-              : "≈ " +
-                p.progress +
-                " км от старта" +
-                (p.offset != null ? " · " + p.offset + " м от линии" : ""),
-    );
+    text("stopInfo", key && p.progress != null ? "≈ " + p.progress + " км от старта" : "");
     $("#features").replaceChildren();
     const catalog = $("#directory").dataset.gis === "1";
     $("#osmDetails").hidden = custom || catalog;
     $("#osmDetails").open = !catalog && !custom;
     if (!custom) details(p);
-    else if (!meta || !catalog)
+    else if (!catalog)
         nearby(p, (item) => {
             card.close();
             item.progress = p.progress;
@@ -536,9 +530,8 @@ function showStop(p, custom = false, meta = null) {
               ? "Добавить в маршрут · " + basket.size
               : "Добавить в маршрут";
     add.disabled = now.disabled = blocked || !key;
-    if (!key)
-        err.textContent =
-            "Чтобы добавить остановку, сначала постройте маршрут.";
+    add.hidden = now.hidden = !key;
+    card.querySelector(".placeDialogFooter").hidden = !key && !err.textContent;
     let chosenPlace = null;
     function destination() {
         return chosenPlace && Number.isFinite(chosenPlace.lat) && Number.isFinite(chosenPlace.lon)
@@ -578,7 +571,7 @@ function showStop(p, custom = false, meta = null) {
     $("#stopTo").onclick = () => endpoint(points.length-1);
     card.querySelector(".placeDialogScroll").scrollTop = 0;
     if (!card.open) card.showModal();
-    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
+    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; savePlace.textContent="☆ В избранное"; });
 }
 $("#stopClose").onclick = () => card.close();
 $("#borderAlert").onclick = () => { if (!$("#borderAlert").hidden) $("#borderDialog").showModal(); };

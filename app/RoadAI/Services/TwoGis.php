@@ -60,10 +60,11 @@ class TwoGis
         if ($code === 404 && isset($data['meta'])) {
             return [];
         }
-        // Demo keys may not allow all optional fields. Retry once with basic metadata.
+        // Keep useful fields if the subscription excludes contacts or extra attributes.
         $basic = 'items.point,items.full_address_name';
-        if ($code === 403 && isset($query['fields']) && $query['fields'] !== $basic && str_contains($query['fields'], 'items.schedule')) {
-            $query['fields'] = $basic;
+        $core = $basic.',items.rubrics,items.schedule,items.reviews';
+        if ($code === 403 && str_contains($query['fields'] ?? '', 'items.schedule')) {
+            $query['fields'] = $query['fields'] === $core ? $basic : $core;
 
             return $this->request($endpoint, $query);
         }
@@ -111,6 +112,9 @@ class TwoGis
         $result = [];
         foreach (array_slice($items, 0, 10) as $item) {
             $p = $item['point'] ?? [];
+            if ($d['action'] === 'building' && ! isset($p['lat'], $p['lon'])) {
+                $p = ['lat' => $d['lat'], 'lon' => $d['lon']];
+            }
             if (! isset($item['name']) || ! is_numeric($p['lat'] ?? null) || ! is_numeric($p['lon'] ?? null)) {
                 continue;
             }
@@ -184,9 +188,11 @@ class TwoGis
         $count = $r['general_review_count'] ?? $r['review_count'] ?? null;
 
         return ['name' => mb_substr($item['name'], 0, 180), 'address' => $item['full_address_name'] ?? $item['address_name'] ?? null, 'category' => $item['rubrics'][0]['name'] ?? null, 'rating' => $rating, 'count' => is_numeric($count) ? (int) $count : null,
+            'location_hint' => is_string($item['address_comment'] ?? null) ? mb_substr($item['address_comment'], 0, 140) : null,
             'photo_available' => isset($item['flags']['photos']) && is_bool($item['flags']['photos']) ? $item['flags']['photos'] : null,
             'description' => is_string($item['description'] ?? null) ? mb_substr($item['description'], 0, 1000) : null,
             'rating_count' => is_numeric($r['general_review_count_with_stars'] ?? null) ? (int) $r['general_review_count_with_stars'] : null,
             'hours' => $hours, 'contacts' => array_slice($contacts, 0, 6), 'services' => array_slice(array_values(array_unique($services)),0,40), 'fuels' => array_values(array_unique($fuels))];
     }
 }
+

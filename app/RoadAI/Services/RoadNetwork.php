@@ -21,7 +21,10 @@ class RoadNetwork
             try {
                 $list = [];
                 foreach (app(TwoGisRouting::class)->routes($points, $avoid) as $route) {
-                    $list[] = $this->pack($points, $route['line'], $route['meters'], $route['seconds'], '2ГИС', null, [], $avoid);
+                    $packed = $this->pack($points, $route['line'], $route['meters'], $route['seconds'], '2ГИС', null, [], $avoid);
+                    if ($packed) {
+                        $list[] = $packed + ['toll_rub' => $route['toll_rub'] ?? null];
+                    }
                 }
                 if ($list = $this->ordered($list)) {
                     return $list;

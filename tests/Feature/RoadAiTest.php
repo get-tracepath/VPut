@@ -30,6 +30,38 @@ class RoadAiTest extends TestCase
         ];
     }
 
+    public function test_road_quotes_follow_their_own_geometry_and_currency(): void
+    {
+        config(['navigation.gis_enabled' => true, 'navigation.gis_key' => 'fake', 'navigation.gis_daily_limit' => 20]);
+        $row = fn ($lon, $currency) => [
+            'total_distance' => 1200, 'total_duration' => 180,
+            'total_payments' => [['currency' => $currency, 'cost' => 125.75]],
+            'maneuvers' => [['outcoming_path' => ['geometry' => [['selection' => "LINESTRING(65.53 57.15,$lon 57.16)"]]]]],
+        ];
+        Http::fake(['routing.api.2gis.com/*' => Http::response(['status' => 'OK', 'result' => [
+            $row(65.54, 'RUB'), $row(65.55, 'KZT'),
+        ]])]);
+        $routes = app(\App\RoadAI\Services\RoadNetwork::class)->options([
+            ['lat'=>57.15, 'lon'=>65.53, 'name'=>'А'], ['lat'=>57.16, 'lon'=>65.54, 'name'=>'Б'],
+        ]);
+        $this->assertSame(125.75, $routes[0]['toll_rub']);
+        $this->assertNull($routes[1]['toll_rub']);
+        Http::assertSent(fn ($request) => $request['need_payment_info'] === true);
+    }
+
+    public function test_building_keeps_hours_and_floor_when_optional_fields_are_denied(): void
+    {
+        config(['roadplaces.key' => 'test', 'roadplaces.daily' => 100]);
+        Http::fakeSequence()->push([], 403)->push(['meta'=>['code'=>200], 'result'=>['items'=>[[
+            'id'=>'123', 'name'=>'Кафе', 'type'=>'branch', 'address_comment'=>'2 этаж',
+            'schedule'=>['Mon'=>['working_hours'=>[['from'=>'09:00','to'=>'18:00']]]],
+        ]]]]);
+        $items = app(\App\RoadAI\Services\TwoGis::class)->mapItems(['action'=>'building','id'=>'1234','lat'=>57.15,'lon'=>65.53]);
+        $this->assertSame('2 этаж', $items[0]['location_hint']);
+        $this->assertSame(['Пн · 09:00–18:00'], $items[0]['hours']);
+        Http::assertSent(fn ($r) => str_contains($r['fields'], 'items.schedule') && !str_contains($r['fields'], 'items.description'));
+    }
+
     public function test_map_catalog_resolves_clicked_building_and_search(): void
     {
         config(['roadplaces.key' => 'fake-gis-key', 'roadplaces.daily' => 100]);

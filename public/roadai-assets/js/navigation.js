@@ -39,7 +39,8 @@ export function navigation(routes, active, choose) {
             ),
         );
         if (r.provider === "2ГИС") {
-            b.append(tag("small", r.avoid ? "Без платных дорог" : "Тарифы не подтверждены"));
+            b.append(tag("small", Number.isFinite(r.toll_rub) ? "Проезд · " + r.toll_rub.toLocaleString("ru-RU") + " ₽" :
+                r.avoid ? "Без платных дорог" : "Тариф недоступен"));
         }
         if (r.provider === "TomTom") {
             b.append(
@@ -194,4 +195,5 @@ export function clearNearby() {
     sequence++;
     $("#neighbors").replaceChildren();
 }
+
 

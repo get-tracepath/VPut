@@ -1,4 +1,4 @@
-import { fuelGrade as grade } from "./fuel-grade.js";
+import { fuelGrade as grade } from "./fuel-grade.js?v=2";
 
 for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     const scope = widget.closest("form") || widget.closest("section");
@@ -10,7 +10,21 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     const source = widget.querySelector("[data-source]");
     const button = widget.querySelector("[data-quote]");
     if (!fuel || !price) continue;
-    let request = 0, automatic = null, previous = grade(fuel.value);
+    // A generic petrol label does not identify a manufacturer's fuel requirement.
+    const estimate = () => selector && /^бензин(?: regular| premium)?$/i.test(fuel.value.trim());
+    const kindOfFuel = () => grade(fuel.value) ?? (estimate() ? "95" : null);
+    let request = 0, automatic = null, previous = kindOfFuel(), manualRegion = false;
+    function origin() {
+        if (manualRegion) return;
+        const city = (scope.dataset.origin || scope.closest("#planner")?.dataset.city || "").split(",")[0].trim().toLowerCase();
+        const match = [...region.options].find(o => o.textContent.trim().toLowerCase() === city);
+        const next = match?.value || "ru";
+        if (region.value !== next) {
+            region.value = next;
+            schedule();
+        }
+    }
+    scope.addEventListener("routeorigin", origin);
     let lastFuel = fuel.value;
     let timer;
     function write(value) {
@@ -18,8 +32,8 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
         price.dispatchEvent(new Event("input", { bubbles: true }));
     }
     async function refresh(force = false) {
-        const id = ++request;
-        const kind = grade(fuel.value);
+        const id = ++request, before = price.value;
+        const kind = kindOfFuel();
         if (selector) selector.value = kind ?? "";
 
         if (!kind) {
@@ -49,24 +63,31 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
             const value = Number(data.prices?.[kind]);
             if (!Number.isFinite(value) || value <= 0 || !data.date) throw Error();
             source.href = data.url;
-            status.textContent = (data.stale ? "Последняя известная цена · " : "Средняя цена · ") +
-                data.region + " · " + value.toLocaleString("ru-RU") + " ₽/л · " + data.date + ". Не гарантирует цену на конкретной АЗС.";
-            if (force || !price.value || price.value === automatic) {
+            const use = price.value === before && (force || !price.value || price.value === automatic);
+            const label = kind === "diesel" ? "ДТ" : "АИ-" + kind;
+            status.textContent = (estimate() ? "Для оценки выбран АИ-95. Уточните марку. " : "") +
+                (use ? "" : "Сохранена ваша цена. ") + (data.stale ? "Последняя цена" : "Средняя") +
+                " · " + label + " · " + data.region + " · " + value.toLocaleString("ru-RU") + " ₽/л · " + data.date;
+            if (use) {
                 write(String(value));
                 automatic = price.value;
+                widget.dataset.quotedRegion = region.value;
             }
         } catch {
-            if (id === request) status.textContent = "Нет подтверждённой цены. Введите стоимость вручную; сохранённое значение не изменено.";
+            if (id === request) status.textContent = "Нет свежей цены для этой марки. Можно указать свою.";
         }
     }
     function schedule() {
         request++;
-        const kind = grade(fuel.value);
+        const kind = kindOfFuel();
+        if (price.value === automatic && (kind !== previous || region.value !== widget.dataset.quotedRegion)) {
+            automatic = null;
+            write("");
+        }
         if (kind !== previous) {
             previous = kind;
             automatic = null;
             lastFuel = fuel.value;
-            write("");
         }
         if (selector) selector.value = kind ?? "";
         clearTimeout(timer);
@@ -78,7 +99,8 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     });
     fuel.addEventListener("input", schedule);
     fuel.addEventListener("change", schedule);
-    region.addEventListener("change", schedule);
+    region.addEventListener("change", () => { manualRegion = true; schedule(); });
+    price.addEventListener("input", () => { automatic = null; });
     // Catalog and garage may update fuel programmatically, followed by a consumption event.
     scope.addEventListener("input", () => {
         if (fuel.value !== lastFuel) { lastFuel = fuel.value; schedule(); }
@@ -87,7 +109,8 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
         if (fuel.value !== lastFuel) { lastFuel = fuel.value; schedule(); }
     });
     button.addEventListener("click", () => { schedule(); clearTimeout(timer); refresh(true); });
-    if (selector) selector.value = grade(fuel.value) ?? "";
-    if (grade(fuel.value)) schedule();
+    origin();
+    if (kindOfFuel()) schedule();
 }
+
 

@@ -120,11 +120,22 @@ class RoadWorkspaceTest extends TestCase
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-19 12:00:00'));
         Cache::forget('vput:fuel:v1:tyumen');
         Cache::forget('vput:fuel:v1:tyumen:checked');
-        Http::fake(['https://wherefuel.ru/news/ceny/tyumen' => Http::response('<html><body><p>Данные проверены 19 декабря 2026.</p><table><tr><th>Марка</th><th>Средняя</th></tr><tr><td>АИ-92</td><td>61,23 ₽</td></tr><tr><td>АИ-95</td><td>65,40 ₽</td></tr></table></body></html>')]);
+        Http::fake(['https://wherefuel.ru/city/*' => Http::response('', 404), 'https://wherefuel.ru/news/ceny/tyumen' => Http::response('<html><body><p>Данные проверены 19 декабря 2026.</p><table><tr><th>Марка</th><th>Средняя</th></tr><tr><td>АИ-92</td><td>61,23 ₽</td></tr><tr><td>АИ-95</td><td>65,40 ₽</td></tr></table></body></html>')]);
         $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('date', '2026-12-19')->assertJsonPath('prices.92', 61.23)->assertJsonMissingPath('prices.98');
         $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('prices.95', 65.4);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
         $this->getJson('/fuel-prices?region=../../invalid')->assertUnprocessable();
+        $this->travelBack();
+    }
+
+    public function test_city_fuel_uses_per_litre_average_and_ignores_minimum(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-25 12:00:00'));
+        Http::fake(['https://wherefuel.ru/city/*' => Http::response('<html><body><p>Последняя проверка цен — 24 декабря 2026.</p>
+            <table><tr><th>Топливо</th><th>Мин.</th><th>Средняя, ₽/л</th></tr>
+            <tr><th><a>АИ-100</a></th><td>57.40</td><td>90.79</td></tr></table></body></html>')]);
+        $this->getJson('/fuel-prices?region=moskva')->assertOk()->assertJsonPath('prices.100', 90.79);
+        Http::assertSentCount(1);
         $this->travelBack();
     }
 
@@ -132,7 +143,7 @@ class RoadWorkspaceTest extends TestCase
     {
         Cache::forget('vput:fuel:v1:perm');
         Cache::forget('vput:fuel:v1:perm:checked');
-        Http::fake(['https://wherefuel.ru/news/ceny/perm' => Http::response('unavailable', 503)]);
+        Http::fake(['https://wherefuel.ru/city/*' => Http::response('', 503), 'https://wherefuel.ru/news/ceny/perm' => Http::response('unavailable', 503)]);
         $this->getJson('/fuel-prices?region=perm')->assertOk()->assertJsonPath('date', null)->assertJsonCount(0, 'prices');
     }
 

@@ -197,15 +197,17 @@ final class AssistantActions
         $rub=$price['prices'][$grade]??null;
         if (!$rub || !$car->consumption) return 'Нет свежей цены или расхода для расчёта. Уточните данные в планировщике.';
         try {
-            $meters = RoutePlans::get(app(RoadNetwork::class), $points, $settings['avoid'])[0]['meters'];
+            $route = RoutePlans::get(app(RoadNetwork::class), $points, $settings['avoid'])[0];
+            $meters = $route['meters'];
         } catch (\Throwable) {
             return 'Не удалось подтвердить дорожный маршрут. Проверьте его на карте.';
         }
         if (!$meters || $meters>20000000) return 'Расстояние вне диапазона расчёта.';
-        $c=Budget::calculate(['consumption'=>$car->consumption,'price'=>(int)round($rub*100),'factor'=>1,'days'=>1,'food'=>0,'nights'=>0,'rooms'=>1,'night'=>0,'toll'=>0,'extra'=>0],(int)$meters,$settings['crew']);
+        $c=Budget::calculate(['consumption'=>$car->consumption,'price'=>(int)round($rub*100),'factor'=>1,'days'=>1,'food'=>0,'nights'=>0,'rooms'=>1,'night'=>0,'toll'=>(int) round(($route['toll_rub'] ?? 0)*100),'extra'=>0],(int)$meters,$settings['crew']);
         $money=fn($v)=>number_format($v/100,2,',',' ').' ₽';
         $share=$money(min($c['shares']));
         if (min($c['shares'])!==max($c['shares'])) $share.='–'.$money(max($c['shares']));
-        return 'Около '.round($meters/1000,1).' км · '.round($c['litres'],1).' л по '.$rub.' ₽/л ('.$price['region'].', '.$price['date'].'). Только топливо ≈ '.$money($c['total']).', с человека '.$share.'.';
+        $label = isset($route['toll_rub']) ? 'Топливо '.$money($c['fuel']).', дороги '.$money($c['toll']).'. Итого' : 'Только топливо';
+        return 'Около '.round($meters/1000,1).' км · '.round($c['litres'],1).' л по '.$rub.' ₽/л ('.$price['region'].', '.$price['date'].'). '.$label.' ≈ '.$money($c['total']).', с человека '.$share.'.';
     }
 }

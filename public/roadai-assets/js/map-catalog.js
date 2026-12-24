@@ -1,5 +1,5 @@
 import { $, post } from "./app.js";
-import { renderPlace } from "./place-card.js?v=ui5";
+import { renderPlace } from "./place-card.js?v=ui6";
 const node = (tag, text) => {const e=document.createElement(tag); e.textContent=text; return e;};
 let inspection = 0;
 export function bindMapSearch(map) {
@@ -51,22 +51,28 @@ export async function inspectPlace(p, meta, selectPoint = () => {}) {
         status.textContent=message;
         if(meta.route) $("#osmDetails").hidden=false;
     };
-    function display(item, alternatives=[]) {
+    function display(item, alternatives=[], back=null) {
         if(!valid())return;
         const name=item.type==="building"?item.address||item.name:item.name;
         $("#stopTitle").textContent=name;
         $("#stopKind").textContent=item.category || (item.type==="building"?"Здание":p.kind);
         $("#customName").value=name.slice(0,140);
         selectPoint(item);
+        card.querySelector(".placeDialogScroll").scrollTop=0;
+        $("#customLabel").style.display="none";
         $("#osmDetails").hidden=true;
         renderPlace(root,item,{
-            select: next=>display(next,alternatives), alternatives, route:meta.route, summary:$("#placeSummary"),
+            select: next=>display(next, alternatives, item.type==="building" ? ()=>display(item,alternatives) : null), back, alternatives, route:meta.route, summary:$("#placeSummary"),
             building:async()=>{
-                const result=await post("map-catalog",{action:"building",id:item.id,lat:p.lat,lon:p.lon});
-                return result.items;
+                if(!tenants.has(item.id)){
+                    const result=await post("map-catalog",{action:"building",id:item.id,lat:item.lat,lon:item.lon});
+                    tenants.set(item.id,result.items);
+                }
+                return tenants.get(item.id);
             }, valid,
         });
     }
+    const tenants = new Map();
     try {
         if(meta.route) {
             const {items}=await post("directory",{source:"2gis",lat:p.lat,lon:p.lon,kind:p.kind,ref:null});
@@ -81,8 +87,10 @@ export async function inspectPlace(p, meta, selectPoint = () => {}) {
         else if(meta.item)display(meta.item);
         else fallback("Адрес не найден. Можно выбрать точку по координатам.");
     }catch(e){if(valid()){
+        if(meta.item) return display(meta.item);
         fallback(e.message);
         const retry=node("button","Повторить запрос");retry.type="button";retry.className="soft";
         retry.onclick=()=>inspectPlace(p,meta,selectPoint);root.append(retry);
     }}
 }
+

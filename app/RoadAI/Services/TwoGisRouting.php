@@ -64,6 +64,7 @@ final class TwoGisRouting
             'output' => 'detailed',
             'locale' => 'ru',
             'alternative' => 1,
+            'need_payment_info' => true,
         ];
         if ($avoid) {
             $body['hard_filters'] = ['toll_road'];
@@ -108,10 +109,29 @@ final class TwoGisRouting
             if (count($line) < 2) {
                 continue;
             }
-            $routes[] = ['line' => $line, 'meters' => (float) $row['total_distance'], 'seconds' => (float) $row['total_duration']];
+            $routes[] = ['line' => $line, 'meters' => (float) $row['total_distance'], 'seconds' => (float) $row['total_duration'],
+                'toll_rub' => self::toll($row['total_payments'] ?? null)];
         }
 
         return $routes;
+    }
+
+    private static function toll(mixed $payments): ?float
+    {
+        if (! is_array($payments) || ! $payments) {
+            return null;
+        }
+        $kopecks = 0;
+        foreach ($payments as $payment) {
+            $cost = $payment['cost'] ?? null;
+            if (($payment['currency'] ?? null) !== 'RUB' || ! is_numeric($cost)
+                || ! is_finite((float) $cost) || $cost < 0 || $cost > 1000000) {
+                return null;
+            }
+            $kopecks += (int) round($cost * 100);
+        }
+
+        return $kopecks <= 100000000 ? $kopecks / 100 : null;
     }
 
     /** WKT uses longitude, latitude and optionally elevation; VPut uses latitude, longitude. */
@@ -137,3 +157,4 @@ final class TwoGisRouting
         return count($points) >= 2 ? $points : [];
     }
 }
+

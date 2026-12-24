@@ -173,3 +173,14 @@ body.club[data-page="ra.plan"]>main.wrap {max-width:none;width:100%}
 .club .aiConversation #ask button,#planner #budget #swapRoute {border-radius:var(--control)}
 #planner .mapcard :is(.poiOptions,#gisResults),#planner #stopCard,#borderDialog {border-radius:var(--radius)}
 #planner #budget #build[aria-busy=true] {opacity:.78;cursor:progress}
+
+#stopCard #stopInfo:empty {display:none}
+#stopCard .placeDirections {display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+#stopCard .placeDirections button {font-size:13px;padding:10px 4px;white-space:normal;overflow-wrap:anywhere}
+#stopCard .placeBody {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere;padding:0}
+#stopCard .placeFact {padding:0;background:none;white-space:pre-line}
+#stopCard .placeBody summary {cursor:pointer;font-weight:600}
+#stopCard .tenantList {display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+#stopCard .tenantList .placeCompany {display:grid;gap:3px;padding:11px 4px;border:none;border-top:1px solid #e6eeea;border-radius:0;text-align:left;background:transparent;color:inherit;white-space:normal;overflow-wrap:anywhere}
+#stopCard .tenantList .placeCompany:hover {background:#f2faf6}
+#stopCard .placeLink {color:var(--blue);font-weight:600}
