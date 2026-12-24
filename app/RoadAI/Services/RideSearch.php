@@ -27,7 +27,7 @@ final class RideSearch
                 where m.trip_id=p.trip_id and m.status='accepted' and m.pickup<=p.position and m.dropoff>p.position) < ?)
             order by a.position,b.position desc limit 1";
         $params[] = (int)($filters['seats'] ?? 1);
-        $price = Budget::prospectiveShareSql();
+        $price = Budget::prospectiveShareSql((int) ($filters['seats'] ?? 1));
         $bindings = [$viewer];
         $query = Trip::query()->select('ra_trips.*')->selectRaw("($sql) as matched_leg", $params)
             ->whereRaw("($sql) is not null", $params)->distinctEnds()

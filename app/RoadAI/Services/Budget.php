@@ -5,11 +5,13 @@ namespace App\RoadAI\Services;
 final class Budget
 {
     // Same integer-kopeck rounding as calculate(), for search before pagination.
-    public static function prospectiveShareSql(): string
+    public static function prospectiveShareSql(int $seats = 1): string
     {
-        $people = "(ra_trips.crew + 1 + (select coalesce(sum(m.seats_count),0) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+        // Highest share among the last N seats, including the kopeck remainder.
+        $seats = max(1, min(12, $seats));
+        $people = "(ra_trips.crew + $seats + (select coalesce(sum(m.seats_count),0) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
 
-        return "(select floor((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
+        return "(select floor((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra + $seats - 1) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
     }
 
     public static function estimateFromInput(array $input): array

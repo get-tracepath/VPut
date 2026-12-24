@@ -3,6 +3,7 @@
 namespace App\RoadAI\Http;
 
 use App\RoadAI\Services\AssistantDestination;
+use App\RoadAI\Services\AssistantActions;
 use App\RoadAI\Services\AssistantProvider;
 use App\RoadAI\Services\CityPair;
 use App\RoadAI\Services\RouteEnds;
@@ -28,7 +29,7 @@ class AssistantController
 
     public function clear(Request $r)
     {
-        $r->session()->forget($this->key());
+        $r->session()->forget([$this->key(), $this->key().'-task']);
 
         return to_route('ra.ai');
     }
@@ -53,7 +54,13 @@ class AssistantController
         $profile['preferences_saved'] = (bool) ($profile['preferences_saved'] ?? false);
         $history = $r->session()->get($this->key(), []);
         $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180']);
-        $ctx = compact('prompt', 'profile', 'history');
+        $actions = new AssistantActions($this->key().'-task', $prompt, (string) $profile['city']);
+        if ($action = $actions->local()) {
+            return $this->remember($r, $history, $prompt, $action);
+        }
+        // Never send result cards, internal ids or private links to the language model.
+        $ctx = compact('prompt', 'profile');
+        $ctx['history'] = array_map(fn ($turn) => \Illuminate\Support\Arr::except($turn, ['settings','searchUrl']), $history);
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
         $previous = end($history) ?: [];
@@ -88,6 +95,9 @@ class AssistantController
             $answer = ['answer' => 'Маршрут готов к просмотру. Нажмите «Добавить маршрут», чтобы рассчитать дорогу и бюджет.', 'points' => $previous['points'], 'source' => 'RoadAI', 'alternatives' => $previous['alternatives'] ?? []];
         } else {
             $answer = $local ?? $this->reply($ai, $ctx);
+        }
+        if (isset($answer['ride_search'])) {
+            return $this->remember($r, $history, $prompt, $actions->search($answer['ride_search']));
         }
         if (! isset($answer['failure']) && ($answer['source'] ?? '') === 'Alice AI' && ! empty($answer['points'])) {
             $verified = $destination->verify($answer['points'], $ctx['origin']);
@@ -134,7 +144,17 @@ class AssistantController
         if (isset($answer['failure'])) {
             return $answer;
         }
-        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? [], 'alternatives' => $answer['alternatives'] ?? []];
+        if (count($answer['points'] ?? []) >= 2) {
+            $answer['settings'] = $confirmed && isset($previous['settings']) ? $previous['settings'] : $actions->rememberRoute($answer['points']);
+        }
+        return $this->remember($r, $history, $prompt, $answer);
+    }
+
+    private function remember(Request $r, array $history, string $prompt, array $answer): array
+    {
+        $history[] = ['question'=>$prompt] + \Illuminate\Support\Arr::only($answer, [
+            'answer','points','routeDraft','alternatives','settings','searchUrl',
+        ]);
         $r->session()->put($this->key(), array_slice($history, -8));
 
         return $answer;
@@ -192,10 +212,10 @@ class AssistantController
             return $simple('Если едешь пассажиром, открой «Найти поездку», задай направление и дату, затем отправь заявку. Если за рулём ты, опубликуй сохранённую поездку в разделе «Заявки».');
         }
         if (preg_match('/как .*расход|как .*бюджет|как .*бензин/u', $line)) {
-            return $simple('Открой «Создать поездку». Стоимость топлива равна километрам пути × расходу на 100 км × цене литра / 100 с поправкой на коэффициент. После подтверждения попутчика доли пересчитаются.');
+            return $simple('Открой «Планировщик». Стоимость топлива равна километрам пути × расходу на 100 км × цене литра / 100 с поправкой на коэффициент. После подтверждения попутчика доли пересчитаются.');
         }
 
-        return $simple($reason.' Для самостоятельного планирования открой «Создать поездку».') + compact('failure');
+        return $simple($reason.' Для самостоятельного планирования открой «Планировщик».') + compact('failure');
     }
 }
 

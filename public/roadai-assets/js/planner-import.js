@@ -32,9 +32,20 @@ export function initialRoute({points,copy,cities,city,fields,text}) {
                     return {name:p.name, lat:valid?+p.lat:"", lon:valid?+p.lon:""};
                 });
                 aiImported = true;
+                const settings = JSON.parse(sessionStorage.getItem('roadAI.settings') || '{}');
+                if (Number.isInteger(settings?.crew) && settings.crew >= 1 && settings.crew <= 20) fields.crew.value = settings.crew;
+                const avoid = document.getElementById('avoid');
+                if (settings?.avoid && avoid) {
+                    if (avoid.disabled) {
+                        const warning = document.createElement('p');
+                        warning.className = 'notice';
+                        warning.textContent = 'Объезд платных дорог недоступен. Проверьте маршрут перед выездом.';
+                        avoid.closest('label').after(warning);
+                    } else avoid.checked = true;
+                }
             }
         } catch { /* Invalid draft: leave the normal planner available. */ }
-        finally { sessionStorage.removeItem("roadAI.points"); }
+        finally { sessionStorage.removeItem("roadAI.settings"); sessionStorage.removeItem("roadAI.points"); }
     }
     if (
         !copy &&

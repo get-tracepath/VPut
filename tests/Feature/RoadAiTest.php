@@ -294,6 +294,61 @@ class RoadAiTest extends TestCase
         $this->actingAs($guest)->post($url.'/review', ['target_id' => $owner->id, 'rating' => 1])->assertForbidden();
     }
 
+    public function test_chat_search_filters_live_rides_and_remembers_corrections(): void
+    {
+        [$driver,$passenger]=User::factory()->count(2)->create();
+        PhoneCode::bind($driver->id,'+79991112244');
+        $data=array_replace($this->data(),['crew'=>1,'night'=>0,'food'=>0,'toll'=>0,'publish_seats'=>3]);
+        $this->actingAs($driver)->postJson('/roadai/trips',$data)->assertCreated();
+        $trip=Trip::firstOrFail();
+        $this->actingAs($passenger);
+        $ask=fn($prompt)=>$this->postJson('/roadai/ai',compact('prompt'))->assertOk();
+        $ask('Хочу завтра утром из Тюмени в Екатеринбург, нас трое, с нами собака, не дороже 500 рублей с человека и чтобы водитель не курил')
+            ->assertJsonPath('filters.seats',3)->assertJsonPath('filters.max_price',500)
+            ->assertJsonPath('filters.amenities',['pets','smoke'])->assertJsonPath('filters.depart.0','morning')
+            ->assertJsonCount(1,'rides')->assertJsonPath('rides.0.total',$trip->prospectiveGroup(3));
+        $ask('А подешевле?')->assertJsonPath('filters.sort','price')->assertJsonPath('filters.seats',3);
+        $ask('А если нас теперь четверо?')->assertJsonPath('filters.seats',4)->assertJsonCount(0,'rides');
+        $ask('Нас двое, без лимита')->assertJsonCount(1,'rides')->assertJsonMissingPath('filters.max_price');
+        $trip->update(['status'=>'private']);
+        $ask('Повтори поиск')->assertJsonCount(0,'rides');
+        $this->post('/roadai/ai/clear')->assertRedirect();
+        $ask('Найди поездку')->assertJsonMissingPath('filters')->assertJsonMissingPath('rides');
+        Http::assertNothingSent();
+    }
+
+    public function test_chat_route_edits_use_own_car_real_distance_and_split(): void
+    {
+        $user=User::factory()->create();
+        $this->actingAs($user);
+        $car=Car::create(['user_id'=>$user->id,'model'=>'Rio','fuel'=>'АИ-95','consumption'=>8]);
+        Car::create(['user_id'=>User::factory()->create()->id,'model'=>'PrivateCar','fuel'=>'АИ-95','consumption'=>8]);
+        \Illuminate\Support\Facades\Cache::put('vput:fuel:v1:tyumen',['date'=>today()->toDateString(),'prices'=>['95'=>60]],600);
+        $network=$this->mock(\App\RoadAI\Services\RoadNetwork::class);
+        $network->shouldReceive('options')->twice()->andReturn([['meters'=>300000]],[['meters'=>450000]]);
+        $this->postJson('/roadai/ai',['prompt'=>'Посчитай бензин из Тюмени в Екатеринбург на троих'])
+            ->assertOk()->assertJsonPath('settings.vehicle',$car->id)->assertJsonPath('settings.crew',3)
+            ->assertJsonPath('answer',fn($s)=>str_contains($s,'480,00 ₽') && !str_contains($s,'PrivateCar'));
+        $this->postJson('/roadai/ai',['prompt'=>'А если нас четверо?'])->assertOk()
+            ->assertJsonPath('answer',fn($s)=>str_contains($s,'360,00 ₽'));
+        $this->postJson('/roadai/ai',['prompt'=>'Давай через Тобольск без платных дорог'])->assertOk()
+            ->assertJsonPath('points.1.name','Тобольск')->assertJsonPath('points.2.name','Екатеринбург')
+            ->assertJsonPath('settings.avoid',true)->assertJsonPath('settings.crew',4);
+        $this->get('/roadai/ai')->assertOk()->assertSee('data-settings',false);
+    }
+
+    public function test_model_suggests_only_filters_and_never_ride_cards(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['roadai.yandex_ai_key'=>'fake','roadai.yandex_ai_folder'=>'fake']);
+        $result=['answer'=>'Выдуманная поездка','points'=>[],'ride_search'=>['enabled'=>true,'from'=>'Тюмень','to'=>'Екатеринбург',
+            'seats'=>2,'amenities'=>['ac','unknown'],'url'=>'https://example.test','driver_id'=>99]];
+        Http::fake(['ai.api.cloud.yandex.net/*'=>Http::response(['result'=>['alternatives'=>[['message'=>['text'=>json_encode($result)]]]]])]);
+        $this->postJson('/roadai/ai',['prompt'=>'Кто захватит меня с другом до соседнего города?'])->assertOk()
+            ->assertJsonPath('filters.seats',2)->assertJsonPath('filters.amenities',['ac'])->assertJsonMissingPath('filters.url')
+            ->assertJsonMissingPath('filters.driver_id')->assertJsonCount(0,'rides')->assertDontSee('Выдуманная поездка');
+    }
+
     public function test_ai_and_route_contracts(): void
     {
         $this->actingAs(User::factory()->create());

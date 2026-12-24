@@ -11,6 +11,33 @@ function say(text, me = false) {
     messages.scrollTop = messages.scrollHeight;
     return el;
 }
+function showRides(parent, data) {
+    const group = document.createElement('div');
+    group.className = 'aiResults';
+    const money = n => (n/100).toLocaleString('ru-RU',{minimumFractionDigits:2})+' ₽';
+    for (const ride of data.rides) {
+        const card = document.createElement('a');
+        card.className = 'aiRide';
+        card.href = ride.url;
+        const line = (tag, text) => {
+            const row = document.createElement(tag);
+            row.textContent = text;
+            card.append(row);
+        };
+        line('strong', ride.route);
+        line('span', ride.when+' · свободно мест '+ride.free);
+        line('span', ride.driver+' · '+ride.vehicle);
+        line('strong', 'Доля группы ('+ride.seats+' чел.) ≈ '+money(ride.total)+' →');
+        if (!ride.tollKnown) line('small', 'Платные участки не учтены');
+        group.append(card);
+    }
+    const all = document.createElement('a');
+    all.className='btn soft';
+    all.href=data.searchUrl;
+    all.textContent=data.rides.length ? 'Все поездки по фильтрам' : 'Изменить фильтры или подписаться';
+    group.append(all);
+    parent.append(group);
+}
 async function reveal(el, text) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {el.textContent=text;return;}
     const chars=Array.from(text), start=performance.now();
@@ -18,7 +45,7 @@ async function reveal(el, text) {
     await new Promise(resolve=>{
         function frame(now) {
             const follow=messages.scrollHeight-messages.scrollTop-messages.clientHeight<80;
-            const count=Math.min(chars.length,Math.floor((now-start)*Math.max(0.18,chars.length/12000))+1);
+            const count=Math.min(chars.length,Math.floor((now-start)*Math.max(0.65,chars.length/1200))+1);
             el.textContent=chars.slice(0,count).join("");
             if(follow)messages.scrollTop=messages.scrollHeight;
             if(count<chars.length)requestAnimationFrame(frame);else resolve();
@@ -26,12 +53,15 @@ async function reveal(el, text) {
         requestAnimationFrame(frame);
     });
 }
-function addRoute(points) {
+function addRoute(points, settings = {}) {
+    sessionStorage.setItem("roadAI.settings", JSON.stringify(settings));
     sessionStorage.setItem("roadAI.points", JSON.stringify(points));
-    location.assign(root + "?ai=1");
+    const query = new URLSearchParams({ai:'1'});
+    if (Number.isInteger(settings.vehicle)) query.set('vehicle', settings.vehicle);
+    location.assign(root + "?" + query);
 }
 document.querySelectorAll("[data-ai-points]").forEach(btn => {
-    btn.onclick = () => addRoute(JSON.parse(btn.dataset.aiPoints));
+    btn.onclick = () => addRoute(JSON.parse(btn.dataset.aiPoints), JSON.parse(btn.dataset.settings || "{}"));
 });
 function chooseAlternative(name) {
     if (send.disabled) return;
@@ -96,7 +126,7 @@ $("#ask").onsubmit = async (e) => {
             const btn = document.createElement("button");
             btn.textContent = draft ? "+ Добавить маршрут (уточнить точку)" : "+ Добавить маршрут";
             btn.type = "button";
-            btn.onclick = () => addRoute(route);
+            btn.onclick = () => addRoute(route, data.settings);
             wait.append(label, btn);
             if(!draft) {
                 const rides=document.createElement('a');
@@ -106,10 +136,13 @@ $("#ask").onsubmit = async (e) => {
                 wait.append(rides);
             }
         }
+        if (data.searchUrl) showRides(wait, data);
         showAlternatives(wait, data.alternatives);
     } catch (err) {
         wait.textContent =
-            "Не удалось отправить сообщение. Проверь подключение или повтори через минуту.";
+            err.status === 429 ? 'Слишком много сообщений. Повторите через '+err.retryAfter+' сек.' :
+            [401,419].includes(err.status) ? 'Сессия истекла. Обновите страницу и войдите снова.' :
+            'Не удалось отправить сообщение. Проверьте подключение и повторите попытку.' ;
         if (!field.value) field.value = prompt;
     } finally {
         send.disabled = false;

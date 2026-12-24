@@ -20,7 +20,7 @@ foreach(range(1,$trip->seats) as $n) {
 </select></label>
 @endforeach
 </div>
-<label>Количество мест<input type="number" name="seats_count" min="1" max="{{ $trip->seats }}" value="1" required></label>
+<label>Количество мест<input type="number" name="seats_count" min="1" max="{{ $trip->seats }}" value="{{ max(1,min($trip->seats,request()->integer('seats_count',1))) }}" required></label>
 <output data-shares="{{ json_encode($perPerson) }}" data-free="{{ json_encode($legFree) }}" data-prices="{{ json_encode($totals) }}" aria-live="polite"></output>
 <small>Расходы на весь маршрут делятся поровну между всеми, включая водителя. Доля меняется вместе с составом поездки.</small>
 <label>Сообщение водителю<textarea rows="2" name="passenger_note" maxlength="350" placeholder="Расскажите о попутчиках и багаже"></textarea></label>

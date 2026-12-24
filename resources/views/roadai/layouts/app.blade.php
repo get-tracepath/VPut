@@ -35,7 +35,7 @@
 @if($askLocation)
 <script type="module" src="{{ asset('roadai-assets/js/location.js?v=3') }}"></script>
 @endif
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=3') }}">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=4') }}">
 <script type="module" src="{{ asset('roadai-assets/js/nav-labels.js') }}"></script>
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">

@@ -40,3 +40,10 @@
     #planner .plannerPanel :is(input,select,textarea,label) {min-width:0;max-width:100%}
     #planner .plannerPanel .hero {padding:14px}
 }
+.aiResults {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px;white-space:normal}
+.club .aiResults .aiRide {display:grid;gap:5px;padding:14px;background:white;border:1px solid #cfe5df;border-radius:14px;color:#213731;overflow-wrap:anywhere;text-decoration:none}
+.aiRide span,.aiRide small {font-size:14px;color:#52655e}
+.aiRide strong:last-of-type {color:#076b51}
+.club .aiResults .aiRide:hover,.club .aiResults .aiRide:focus-visible {border-color:#087666;background:#f3fffa}
+.club .aiConversation .hints {flex-wrap:wrap}
+.club .aiConversation .hints button,.aiResults .btn {white-space:normal;max-width:100%;height:auto}

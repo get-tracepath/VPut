@@ -6,7 +6,7 @@ $start=$trip->leave_time ? $trip->departureTime() : null;
 $finish=$start?->copy()->addMinutes((int)$trip->minutes)?->setTimezone($trip->arrival_timezone ?: $start->timezone);
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
-$price=$trip->seatQuote($me?->status==='accepted' || $trip->user_id==auth()->id() ? 0 : ($me?->status==='pending' ? $me->seats_count : 1));
+$price=$trip->seatQuote($me?->status==='accepted' || $trip->user_id==auth()->id() ? 0 : ($me?->status==='pending' ? $me->seats_count : (int)($filters['seats']??1)));
 @endphp
 <article class="ride card stack">
 <div class="rideMain" aria-label="{{ $trip->title() }}"><div class="rideTimeline">
@@ -22,8 +22,8 @@ $price=$trip->seatQuote($me?->status==='accepted' || $trip->user_id==auth()->id(
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">
 @include('roadai.parts.ride-person',['traveller'=>$trip->owner])
-<div class="rideActions"><a class="btn" @if((!$me || $me->withdrawn_at) && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',[$trip,'pickup'=>$pickup,'dropoff'=>$dropoff]) }}">Подробнее</a></div></div>
-@if($trip->user_id==auth()->id())<a href="{{ route('ra.show',[$trip,'pickup'=>$pickup,'dropoff'=>$dropoff]) }}">Моя публикация →</a>
+<div class="rideActions"><a class="btn" @if((!$me || $me->withdrawn_at) && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',[$trip,'pickup'=>$pickup,'dropoff'=>$dropoff,'seats_count'=>$filters['seats']??1]) }}">Подробнее</a></div></div>
+@if($trip->user_id==auth()->id())<a href="{{ route('ra.show',[$trip,'pickup'=>$pickup,'dropoff'=>$dropoff,'seats_count'=>$filters['seats']??1]) }}">Моя публикация →</a>
 @elseif($me)
 @include('roadai.parts.status')
 @if(in_array($me->status,['pending','accepted']))<a class="chatLink" href="{{ route('ra.chat',$me->id) }}">Написать водителю</a>@endif

@@ -116,8 +116,15 @@ try {
     });
     assert.equal(response.status(),201);
     const {url}=await response.json();
-    await page.goto(url);
-    await page.fill('[name=seats_count]','2');
+    await page.goto('/roadai/ai');
+    await page.fill('#ask input','Найди поездку из Тюмени в Екатеринбург, нас двое, до 700 рублей');
+    await page.click('#ask button');
+    await page.locator('.aiRide').first().waitFor();
+    assert.match(await page.locator('.aiRide').first().innerText(),/Тестовый автомобиль/);
+    await page.locator('.aiRide').first().click();
+    await page.locator('[name=seats_count]').waitFor();
+    assert.equal(await page.inputValue('[name=seats_count]'),'2');
+    console.log('Checked chat search and two-seat handoff to booking');
     assert.match(await page.locator('[data-seat-quote]').innerText(),/639,12/);
     assert.match((await page.locator('[data-booking] output').innerText()).replace(/\s/g,''),/1278,24₽/);
     await page.click('[data-booking] button');
