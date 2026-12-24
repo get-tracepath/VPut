@@ -52,7 +52,7 @@ class TripRequest extends FormRequest
 
         return self::points() + self::budgetRules() + $options + [
             'departure_timezone' => 'nullable|timezone', 'arrival_timezone' => 'nullable|timezone',
-            'fixed_rubles' => 'nullable|integer|between:1,1000000',
+            'by_distance'=>'sometimes|boolean','fixed_rubles' => 'nullable|integer|between:1,1000000',
             'publish_seats' => 'nullable|integer|between:1,12', 'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'request_id' => 'nullable|uuid', 'key' => 'nullable|uuid',
             'minutes' => 'required|integer|between:1,60000',

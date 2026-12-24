@@ -34,8 +34,10 @@ class CommunityController
         if ($trip->ambiguous()) {
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
         }
-        $d = $r->validate(['fixed_rubles'=>'nullable|integer|between:1,1000000','seats' => 'required|integer|between:1,12']);
+        $d = $r->validate(['by_distance'=>'sometimes|boolean','fixed_rubles'=>'nullable|integer|between:1,1000000','seats' => 'required|integer|between:1,12']);
         $d['seat_price'] = isset($d['fixed_rubles']) ? 100*$d['fixed_rubles'] : null;
+        $d['by_distance']=!empty($d['by_distance']) && isset($d['fixed_rubles']);
+        abort_if($d['by_distance'] && $trip->points->contains(fn ($p)=>$p->route_ppm===null),422);
         unset($d['fixed_rubles']);
         abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
             ->update($d + ['status' => 'open']), 409);
@@ -71,7 +73,7 @@ class CommunityController
             $d += ['seats_count'=>1,'pickup'=>0,'dropoff'=>$t->points->count()-1,'passenger_note'=>null];
             abort_if($d['pickup'] >= $d['dropoff'] || $d['dropoff'] >= $t->points->count(),422);
             abort_if($t->freeSeats($d['pickup'],$d['dropoff']) < $d['seats_count'], 409);
-            $d['agreed_price'] = $t->seat_price === null ? null : $t->seat_price*$d['seats_count'];
+            $d['agreed_price'] = $t->seat_price === null ? null : $t->legFare($d['pickup'],$d['dropoff'])*$d['seats_count'];
             $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
             if ($m->withdrawn_at) {
                 $m->update(['status' => 'pending', 'withdrawn_at' => null] + $d);

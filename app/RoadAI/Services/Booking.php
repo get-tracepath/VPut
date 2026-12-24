@@ -53,6 +53,13 @@ trait Booking
         return $this->seat_price ?? $this->cost($extra)['shares'][0];
     }
 
+    public function legFare(int $from,int $to): int
+    {
+        if (!$this->by_distance) return (int)$this->seat_price;
+        $delta=$this->points[$to]->route_ppm-$this->points[$from]->route_ppm;
+        return max(1,intdiv($this->seat_price*$delta+500000,1000000));
+    }
+
     public function legLabel($member): string
     {
         $points = $this->points;

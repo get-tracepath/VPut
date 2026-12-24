@@ -16,8 +16,8 @@ foreach(range(1,$trip->seats) as $n) $totals[]=$trip->seat_price!==null?$n*$trip
 @endforeach
 </div>
 <label>Количество мест<input type="number" name="seats_count" min="1" max="{{ $trip->seats }}" value="1" required></label>
-<output data-free="{{ json_encode($legFree) }}" data-prices="{{ json_encode($totals) }}" aria-live="polite"></output>
-<small>{{ $trip->seat_price!==null?'Цена за место фиксирована для любого участка.':'Доля общих расходов зависит от состава группы и может измениться. Учитывается весь маршрут.' }}</small>
+<output data-fare="{{ $trip->by_distance?$trip->seat_price:0 }}" data-progress="{{ json_encode($trip->points->pluck('route_ppm')) }}" data-free="{{ json_encode($legFree) }}" data-prices="{{ json_encode($totals) }}" aria-live="polite"></output>
+<small>{{ $trip->seat_price!==null?($trip->by_distance?'Цена за участок фиксируется при отправке заявки.':'Цена за место фиксирована для любого участка.'):'Доля общих расходов зависит от состава группы и может измениться. Учитывается весь маршрут.' }}</small>
 <label>Сообщение водителю<textarea rows="2" name="passenger_note" maxlength="350" placeholder="Расскажите о попутчиках и багаже"></textarea></label>
 <button>Подать заявку на место</button></form>
 <script type="module" src="{{ asset('roadai-assets/js/booking.js') }}"></script>

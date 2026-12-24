@@ -643,4 +643,23 @@ class RoadAiTest extends TestCase
         $this->actingAs($driver)->post($decision,['action'=>'approved'])->assertRedirect();
         $this->get($url.'/group')->assertOk()->assertSee('Парковка')->assertSee('200 ₽');
     }
+    public function test_proportional_fare_is_the_same_in_search_and_booking(): void
+    {
+        [$driver,$passenger]=User::factory()->count(2)->afterCreating(fn ($u)=>PhoneCode::bind($u->id,'+79990000'.str_pad($u->id,3,'0',STR_PAD_LEFT)))->create();
+        $data=$this->data();
+        $data['points']=[['name'=>'Старт','lat'=>55,'lon'=>60],['name'=>'Посадка','lat'=>55,'lon'=>63],['name'=>'Финиш','lat'=>55,'lon'=>64]];
+        $key=(string)\Illuminate\Support\Str::uuid();
+        \Illuminate\Support\Facades\Cache::put('ra:'.$driver->id.':'.$key,[
+            'points'=>$data['points'],'line'=>[[55,60],[55,62],[55,64]],'meters'=>250000,'minutes'=>220,'provider'=>'OSRM',
+        ],600);
+        $this->actingAs($driver)->postJson('/roadai/trips',$data+['publish_seats'=>3,'fixed_rubles'=>1000,'by_distance'=>1,'key'=>$key])->assertCreated();
+        $trip=Trip::firstOrFail();
+        $this->assertSame(25000,$trip->legFare(1,2));
+        $filters=['from'=>'Посадка','sort'=>'price','max_price'=>250];
+        $this->actingAs($passenger)->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertSee('Ваш участок')->assertSee('250 ₽');
+        $filters['max_price']=249;
+        $this->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertDontSee('Ваш участок');
+        $this->post('/roadai/trips/'.$trip->id.'/join',['pickup'=>1,'seats_count'=>2])->assertRedirect();
+        $this->assertDatabaseHas('ra_members',['user_id'=>$passenger->id,'agreed_price'=>50000]);
+    }
 }

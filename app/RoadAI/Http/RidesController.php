@@ -39,13 +39,10 @@ class RidesController
             return to_route('ra.saved')->with('ok','Новые совпадения появятся в уведомлениях.');
         }
         $query = \App\RoadAI\Services\RideSearch::query($filters,auth()->id())->with(['owner','points','estimate','members']);
-        $price = \App\RoadAI\Services\Budget::prospectiveShareSql();
         if (($filters['sort'] ?? null) === 'rating') {
             $query->orderByDesc(Review::selectRaw('coalesce(avg(rating),0)')->whereColumn('target_id', 'ra_trips.user_id'));
-        } elseif (($filters['sort'] ?? null) === 'price') {
-            $query->orderByRaw($price, [auth()->id()]);
         }
-        $trips = $query->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12)->withQueryString();
+        $trips = $query->orderByRaw("coalesce(depart_utc, timestamp(departure,coalesce(leave_time,'23:59:59')) - interval ? second)",[now()->offset])->orderBy('id')->paginate(12)->withQueryString();
 
         return view('roadai.drivers', compact('trips', 'filters'));
     }

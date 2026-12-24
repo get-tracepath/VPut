@@ -12,7 +12,7 @@ class Trip extends Model
 
     protected $table = 'ra_trips';
 
-    protected $fillable = ['departure_timezone','arrival_timezone','seat_price','user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
+    protected $fillable = ['by_distance','departure_timezone','arrival_timezone','seat_price','user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
 
     protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime', 'started_at' => 'datetime', 'arrival_requested_at' => 'datetime', 'confirmation_deadline_at' => 'datetime'];
 
