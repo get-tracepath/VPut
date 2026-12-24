@@ -45,7 +45,7 @@ final class TravelController
                 ->where('status','accepted')->where(fn ($q)=>$q->whereNotNull('arrival_confirmed_at')->orWhereNull('ra_trips.arrival_requested_at'))));
         $totals=(clone $done)->selectRaw('count(*) as trips, sum(meters) as meters, sum(minutes) as minutes')->first();
         $points=DB::table('ra_points')->whereIn('trip_id',$done->select('id'))->orderByDesc('trip_id')->orderBy('position')
-            ->get(['name','lat','lon'])->unique(fn ($p)=>mb_strtolower(trim($p->name)))->values();
+            ->get(['name','lat','lon'])->unique(fn ($p)=>mb_strtolower(trim($p->name)).':'.$p->lat.':'.$p->lon)->values();
         return view('roadai.travel',compact('saved','totals','points'));
     }
 

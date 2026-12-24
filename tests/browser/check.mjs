@@ -47,5 +47,52 @@ try {
     await page.waitForURL('**/roadai/saved');
     await page.getByText('Отписаться').click();
     await page.getByText('Запись удалена.').waitFor();
+    const driver=await browser.newPage({baseURL:base,serviceWorkers:'block'});
+    driver.on('pageerror',err=>errors.push(err.message));
+    driver.setDefaultTimeout(9000);
+    await driver.route('**/*',route=>route.request().url().startsWith(base+'/') ? route.continue() : route.abort());
+    await driver.goto('/roadai/login');
+    await driver.fill('input[name=email]','driver@example.test');
+    await driver.fill('input[name=password]',process.env.BROWSER_PASSWORD);
+    await driver.click('form.entryForm button[type=submit]');
+    await driver.waitForURL('**/roadai/account');
+    // Keep departure in the future but on the same local calendar day.
+    const now=new Date();
+    const zone=now.getUTCHours()<12?'UTC':'America/Adak';
+    const date=now.toISOString().slice(0,10);
+    const response=await driver.request.post(base+'/roadai/trips',{
+        headers:{'X-CSRF-TOKEN':await driver.locator('meta[name=csrf-token]').getAttribute('content'),Accept:'application/json'},
+        data:{
+            points:[{name:'Тюмень',lat:57.153,lon:65.534},{name:'Екатеринбург',lat:56.838,lon:60.605}],
+            departure:date,departure_timezone:zone,leave_time:'18:00',vehicle:'Тестовый автомобиль',
+            fuel:'АИ-95',km:325,minutes:255,price:60.2,crew:1,days:1,factor:1,consumption:9.8,
+            nights:0,rooms:1,night:0,food:0,toll:0,extra:0,publish_seats:3,fixed_rubles:950,
+            pets:'Можно с животными',smoke:'Не курить',luggage:'Средний багаж',talk:'По настроению',
+            music:'С музыкой',ac:'Есть кондиционер',seat:'Нет детского кресла',company:'Без предпочтений'
+        }
+    });
+    assert.equal(response.status(),201);
+    const {url}=await response.json();
+    await page.goto(url);
+    await page.fill('[name=seats_count]','2');
+    assert.match((await page.locator('[data-booking] output').innerText()).replace(/\s/g,''),/1900₽/);
+    await page.click('[data-booking] button');
+    await page.locator('form[action$="/withdraw"]').waitFor();
+    await driver.goto(url);
+    await driver.click('button[value=accepted]');
+    await driver.locator('form[action$="/decide"]').waitFor({state:'detached'});
+    await driver.click('form[action$="/start"] button');
+    await driver.click('form[action$="/complete"] button');
+    await driver.locator('form[action$="/complete"]').waitFor({state:'detached'});
+    await page.goto(url);
+    await page.click('button[value=confirmed]');
+    await page.locator('.starOptions label').last().click();
+    await page.fill('#reviews-trip textarea','Спасибо за поездку!');
+    await page.click('.tripReview button');
+    await page.getByText('Отзыв сохранён.').waitFor();
+    await page.goto('/roadai/saved');
+    await page.locator('[data-travel-map] circle').last().click();
+    assert.match(await page.locator('[data-travel-map] output').innerText(),/Екатеринбург/);
+    console.log('Checked two-seat booking, approval, start, arrival, passenger confirmation and review');
     assert.deepEqual(errors,[]);
 } finally { await browser.close(); }

@@ -67,7 +67,7 @@ jobs:
           export APP_KEY="base64:$(openssl rand -base64 32)"
           export BROWSER_PASSWORD="$(openssl rand -hex 18)"
           php artisan migrate --force
-          php artisan tinker --execute='App\Models\User::factory()->create(["email"=>"browser@example.test","password"=>getenv("BROWSER_PASSWORD")]);'
+          php artisan tinker --execute='foreach (["browser","driver"] as $i=>$name) { $u=App\Models\User::factory()->create(["email"=>$name."@example.test","password"=>getenv("BROWSER_PASSWORD")]); App\RoadAI\Services\PhoneCode::bind($u->id,"+7999000100".$i); }'
           npm install --prefix tests/browser --no-save --ignore-scripts playwright@1.56.1
           tests/browser/node_modules/.bin/playwright install chromium --only-shell
           php artisan serve --host=127.0.0.1 --port=8000 >/tmp/vput-browser.log 2>&1 &
