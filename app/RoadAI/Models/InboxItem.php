@@ -39,6 +39,11 @@ class InboxItem extends Model
     public function headline(): string
     {
         return match ($this->kind) {
+            'passenger_arrived' => 'Пассажир сообщил о прибытии. Проверьте статус поездки',
+            'late_arrival' => 'Вы уже приехали? Обновите статус поездки',
+            'depart_due' => 'Время выезда прошло. Начните поездку или отмените её',
+            'match' => 'По вашему запросу появилась поездка',
+            'proposal' => 'Новая идея для путешествия',
             'request' => 'Новая заявка',
             'accepted' => 'Вас приняли в поездку',
             'declined' => 'Заявка отклонена',
@@ -65,3 +70,4 @@ class InboxItem extends Model
         return ['alerts' => (int) $items->sum(), 'messages' => $messages, 'last' => (int) self::mine()->max('id')];
     }
 }
+

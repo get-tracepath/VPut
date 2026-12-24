@@ -48,7 +48,7 @@
 </td></tr>
 @empty<tr><td colspan="5">Никого не нашли</td></tr>@endforelse</tbody></table></div>
 @include('roadai.parts.pages',['list'=>$users->fragment('members')])</section>
-<section class="card stack" id="journeys"><h2>Поездки и модерация</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['open'=>'Открыт набор','closed'=>'Набор закрыт','in_progress'=>'В пути','awaiting'=>'Ожидают подтверждения','disputed'=>'Открыт спор','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
+<section class="card stack" id="journeys"><h2>Поездки и модерация</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['overdue'=>'Требуют проверки','open'=>'Открыт набор','closed'=>'Набор закрыт','in_progress'=>'В пути','awaiting'=>'Ожидают подтверждения','disputed'=>'Открыт спор','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
 @forelse($trips as $trip)
 <tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>{{ $trip->phaseLabel() }} · {{ $trip->members_count }}</td><td>
 @if($trip->status==='open')<form method="post" action="{{ route('staff.hide',$trip) }}">@csrf<button class="soft">Снять с публикации</button></form>
@@ -86,7 +86,14 @@
 <a href="{{ route('ra.show',$review->trip_id) }}">№ {{ $review->trip_id }}</a><span>{{ $review->rating }} ★ · {{ $review->comment }}</span><button class="soft">Удалить</button></form>
 @empty<p>Отзывов пока нет</p>@endforelse
 @include('roadai.parts.pages',['list'=>$reviews->fragment('reviews')])</section></div></div></div>
-<section class="card stack" id="api-usage"><h2>Расход API</h2><p>Учтённые серверные попытки и токены, сообщённые ИИ. Суммы в рублях проверяйте у поставщиков.</p>
+<section class="card stack" id="api-usage"><h2>Расход API</h2>
+<p>Планировщик · {{ Cache::get('vput:scheduler') ?: 'нет отметки за последние 15 минут' }}</p>
+<div class="two">
+@foreach(['ai'=>'roadai.ai_global_daily_limit','2gis'=>'roadplaces.daily','2gis_routing'=>'navigation.gis_daily_limit','tomtom'=>'navigation.tomtom_daily_limit','sms'=>'roadclub.sms_limit'] as $service=>$key)
+@php($used=(int)($usage->where('day',today()->toDateString())->firstWhere('service',$service)?->requests??0))
+@php($limit=(int)config($key))
+<div class="tile"><b>{{ $service }}</b> · {{ $used }} / {{ $limit }} за сегодня @if($limit>0)<progress style="width:100%" value="{{ $used }}" max="{{ $limit }}"></progress><small>Осталось {{ max(0,$limit-$used) }}</small>@endif</div>
+@endforeach</div><p>Учтённые серверные попытки и токены, сообщённые ИИ. Суммы в рублях проверяйте у поставщиков.</p>
 <div class="tableWrap"><table><thead><tr><th>Дата</th><th>Сервис</th><th>Попытки</th><th>Токены</th></tr></thead><tbody>
 @forelse($usage as $row)<tr><td>{{ $row->day }}</td><td>{{ $row->service }}</td><td>{{ $row->requests }}</td><td>{{ $row->tokens }}</td></tr>@empty<tr><td colspan="4">Нет записей.</td></tr>@endforelse
 </tbody></table></div></section>
@@ -96,3 +103,4 @@
 @empty<tr><td colspan="5">Нет записей.</td></tr>@endforelse
 </tbody></table></div>{{ $audit->links() }}</section>
 @endsection
+

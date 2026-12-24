@@ -146,9 +146,12 @@ Artisan::command('vput:sanitize-car-photos {--apply : Перекодироват
 
 Artisan::command('vput:finalize-trips', function () {
     $lifecycle = app(\App\RoadAI\Services\TripLifecycle::class);
+    $lifecycle->monitor();
     $lifecycle->remindPending();
     $count = $lifecycle->finalizeExpired();
+    \Illuminate\Support\Facades\Cache::put('vput:scheduler',now()->toIso8601String(),900);
     $this->info('Завершено поездок: '.$count);
 })->purpose('Завершить поездки с истёкшим сроком подтверждения без открытых споров или SOS');
 
 \Illuminate\Support\Facades\Schedule::command('vput:finalize-trips')->everyFiveMinutes()->withoutOverlapping();
+

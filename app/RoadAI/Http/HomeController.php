@@ -16,7 +16,7 @@ class HomeController
         }
 
         return (new Access)->handle($r, function () {
-            $available = Trip::with(['owner', 'members', 'estimate', 'points'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())->where('status', 'open')->whereDate('departure', '>=', today())->whereRaw("seats > (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted')");
+            $available = \App\RoadAI\Services\RideSearch::query([],auth()->id())->with(['owner','members','estimate','points']);
             $rides = (clone $available)->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12);
             $popular = [];
             foreach (['Екатеринбург'=>'Тюмень', 'Санкт-Петербург'=>'Москва', 'Уфа'=>'Казань'] as $to => $from) {
@@ -32,3 +32,4 @@ class HomeController
         });
     }
 }
+

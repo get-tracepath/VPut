@@ -37,6 +37,10 @@ class InboxController
             $row->update(['read_at' => now()]);
         }
         $trip = $row->trip;
+        if ($row->kind === 'match') {
+            return $trip && $trip->status === 'open' && $trip->isUpcoming() && !\App\RoadAI\Services\Trust::blocked($trip->user_id)
+                ? to_route('ra.show',$trip) : to_route('ra.drivers');
+        }
         if (in_array($row->kind, ['trip_started', 'arrival_requested', 'arrival_reminder', 'arrival_confirmed', 'arrival_disputed', 'arrival_resolved', 'trip_completed'], true)) {
             return redirect()->to(route('ra.show', $trip).($row->kind === 'trip_completed' ? '#reviews-trip' : '#lifecycle'));
         }
@@ -65,3 +69,4 @@ class InboxController
         return view('roadai.people', ['side' => $side, 'dialogQuery' => $dialogQuery, 'threads' => Conversation::sidebar($dialogQuery)->withQueryString()]);
     }
 }
+

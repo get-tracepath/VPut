@@ -116,6 +116,12 @@ class CommunityController
         return redirect(route('ra.show', $trip).'#lifecycle')->with('ok', 'Прибытие отмечено.');
     }
 
+    public function notifyDriver(Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
+    {
+        $lifecycle->notifyDriver($trip);
+        return back()->with('ok','Водителю отправлено напоминание.');
+    }
+
     public function arrival(Request $r, Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
     {
         $d = $r->validate(['decision' => 'required|in:confirmed,disputed', 'reason' => 'nullable|required_if:decision,disputed|string|max:500']);

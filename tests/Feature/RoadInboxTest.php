@@ -48,6 +48,7 @@ class RoadInboxTest extends TestCase
 
     public function test_popular_directions_show_available_trips(): void
     {
+        $this->travelTo(today()->setTime(8,0));
         [$driver, $passenger] = $this->ride();
         Trip::firstOrFail()->update(['departure' => today()->toDateString()]);
         $this->actingAs($passenger)->get('/')->assertOk()->assertSeeInOrder(['Популярные направления', 'Опубликованные поездки'])
@@ -118,3 +119,4 @@ class RoadInboxTest extends TestCase
         $this->get('/roadai/notifications')->assertSee('Заявка отклонена');
     }
 }
+

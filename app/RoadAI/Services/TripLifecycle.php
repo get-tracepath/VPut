@@ -115,6 +115,51 @@ final class TripLifecycle
         }
     }
 
+    public function monitor(): void
+    {
+        Trip::whereNull('cancelled_at')->whereNull('completed_at')->whereNull('arrival_requested_at')
+            ->where(function ($q) {
+                $q->where(fn ($p) => $p->where('status','open')->whereNot(fn ($a) => $a->upcoming()))
+                  ->orWhere(fn ($p) => $p->whereNotNull('started_at')->whereNull('overdue_notice_at')
+                    ->where('expected_utc','<=',now('UTC')->subHours(2)));
+            })->chunkById(100, function ($rows) {
+                foreach ($rows as $row) {
+                    DB::transaction(function () use ($row) {
+                        $trip = Trip::lockForUpdate()->find($row->id);
+                        if (!$trip || $trip->state() !== 'active' || $trip->arrival_requested_at) {
+                            return;
+                        }
+                        if ($trip->status === 'open' && !$trip->isUpcoming()) {
+                            $trip->update(['status'=>'closed']);
+                            foreach ($trip->members()->where('status','pending')->get() as $m) {
+                                $m->update(['status'=>'declined']);
+                                TripEvents::emit($trip,'closed',$m->user_id,$m);
+                            }
+                            TripEvents::emit($trip,'depart_due',$trip->user_id);
+                            self::record($trip,'recruitment_expired');
+                        } elseif ($trip->started_at && !$trip->overdue_notice_at && $trip->started_at->lte(now()->subHours(2))) {
+                            $trip->forceFill(['overdue_notice_at'=>now()])->save();
+                            TripEvents::emit($trip,'late_arrival',$trip->user_id);
+                            self::record($trip,'late_arrival');
+                        }
+                    });
+                }
+            });
+    }
+
+    public function notifyDriver(Trip $trip): void
+    {
+        DB::transaction(function () use ($trip) {
+            $t = Trip::lockForUpdate()->findOrFail($trip->id);
+            $m = $t->accepted()->firstWhere('user_id',auth()->id());
+            abort_unless($m,403);
+            abort_if(!$t->started_at || $t->state() !== 'active' || $t->arrival_requested_at || $t->passenger_notice_at,409);
+            $t->forceFill(['passenger_notice_at'=>now()])->save();
+            self::record($t,'passenger_arrived',$m);
+            TripEvents::emit($t,'passenger_arrived',$t->user_id,$m);
+        });
+    }
+
     public function remindPending(): void
     {
         Trip::whereNull('completed_at')->whereNull('cancelled_at')->whereNull('arrival_reminded_at')

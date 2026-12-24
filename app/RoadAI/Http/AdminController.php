@@ -58,7 +58,7 @@ class AdminController
             'q' => 'nullable|string|max:100',
             'role_filter' => 'nullable|in:user,admin,blocked',
             'trip_q' => 'nullable|string|max:100',
-            'trip_state' => 'nullable|in:open,closed,in_progress,awaiting,disputed,done,cancelled',
+            'trip_state' => 'nullable|in:overdue,open,closed,in_progress,awaiting,disputed,done,cancelled',
             'request_state' => 'nullable|in:pending,accepted,declined',
             'sos_state' => 'nullable|in:open,resolved',
             'report_state' => 'nullable|in:open,resolved',
@@ -85,6 +85,9 @@ class AdminController
         }
         match ($filters['trip_state'] ?? '') {
             'open', 'closed' => $trips->where('status', $filters['trip_state'])->whereNull('cancelled_at')->whereNull('completed_at')->whereNull('started_at'),
+            'overdue' => $trips->whereNull('completed_at')->whereNull('cancelled_at')->whereNull('arrival_requested_at')
+                ->where(fn ($q) => $q->whereNotNull('overdue_notice_at')->orWhereNotNull('passenger_notice_at')
+                    ->orWhere(fn ($p) => $p->whereNull('started_at')->whereNot(fn ($x) => $x->upcoming()))),
             'in_progress' => $trips->whereNotNull('started_at')->whereNull('arrival_requested_at')->whereNull('cancelled_at')->whereNull('completed_at'),
             'awaiting' => $trips->whereNotNull('arrival_requested_at')->whereNull('cancelled_at')->whereNull('completed_at')->whereDoesntHave('members', fn ($q) => $q->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')),
             'disputed' => $trips->whereNull('cancelled_at')->whereNull('completed_at')->whereHas('members', fn ($q) => $q->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')),
@@ -234,3 +237,4 @@ class AdminController
         return back();
     }
 }
+

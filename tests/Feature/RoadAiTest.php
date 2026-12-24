@@ -576,4 +576,44 @@ class RoadAiTest extends TestCase
         $this->assertDatabaseHas('ra_inbox', ['user_id' => $b->id, 'kind' => 'cancelled']);
         $this->actingAs($b)->get('/roadai/account?as=passenger&state=cancelled')->assertOk()->assertSee('Отменена');
     }
+    public function test_group_capacity_respects_direction_and_reuses_vacated_seats(): void
+    {
+        [$driver,$a,$b] = User::factory()->count(3)->afterCreating(fn ($u) => PhoneCode::bind($u->id, '+79990000'.str_pad($u->id, 3, '0', STR_PAD_LEFT)))->create();
+        $data = $this->data();
+        array_splice($data['points'],1,0,[['name'=>'Камышлов','lat'=>56.85,'lon'=>62.71]]);
+        $url = $this->actingAs($driver)->postJson('/roadai/trips',$data+['publish_seats'=>2,'fixed_rubles'=>950])->assertCreated()->json('url');
+        $trip = Trip::firstOrFail();
+        $this->actingAs($a)->get($url)->assertOk()->assertSee('Количество мест');
+        $this->post($url.'/join',['seats_count'=>2,'dropoff'=>1])->assertRedirect();
+        $m = Member::firstOrFail();
+        $this->assertEquals(190000,$m->agreed_price);
+        $this->actingAs($driver)->post($url.'/decide',['member'=>$m->id,'status'=>'accepted'])->assertRedirect();
+        $this->actingAs($b)->postJson($url.'/join')->assertStatus(409);
+        $this->postJson($url.'/join',['pickup'=>1,'dropoff'=>1])->assertStatus(422);
+        $this->assertSame(0,$trip->freeSeats());
+        $this->assertSame(2,$trip->freeSeats(1,2));
+        $filters = ['from'=>'Камышлов','to'=>'Екатеринбург','seats'=>2,'max_price'=>950];
+        $this->get('/roadai/drivers?'.http_build_query($filters))->assertOk()->assertSee('Ваш участок');
+        $this->assertFalse(\App\RoadAI\Services\RideSearch::query(['from'=>'Екатеринбург','to'=>'Камышлов'],$b->id)->exists());
+        $this->post($url.'/join',['seats_count'=>2,'pickup'=>1])->assertRedirect();
+    }
+
+    public function test_departure_is_local_and_closing_recruitment_does_not_finish_trip(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-24 08:00:00','Asia/Yekaterinburg'));
+        $driver=User::factory()->create();
+        PhoneCode::bind($driver->id,'+79991112233');
+        $data=array_replace($this->data(),['departure'=>'2026-12-24','leave_time'=>'07:00','publish_seats'=>2,'departure_timezone'=>'Asia/Yekaterinburg']);
+        $this->actingAs($driver)->postJson('/roadai/trips',$data)->assertUnprocessable();
+        $data['departure_timezone']='Europe/Moscow';
+        $this->postJson('/roadai/trips',$data)->assertCreated();
+        $this->assertTrue(Trip::upcoming()->exists());
+        $this->travel(61)->minutes();
+        $this->assertFalse(Trip::upcoming()->exists());
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertDatabaseHas('ra_trips',['status'=>'closed','completed_at'=>null]);
+        $this->assertSame(1,\App\RoadAI\Models\InboxItem::where('kind','depart_due')->count());
+    }
+
 }

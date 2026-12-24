@@ -2,6 +2,10 @@
 <section class="lifecycle stack" id="lifecycle">
 <div class="row spread flow"><h3>Статус поездки</h3><span class="chip green">{{ $trip->phaseLabel() }}</span></div>
 @php($steps=['started_at'=>'Начало поездки','arrival_requested_at'=>'Прибытие','completed_at'=>'Завершение'])
+@if($trip->state()==='active' && $trip->started_at && !$trip->arrival_requested_at)
+@if($trip->passenger_notice_at)<p>Пассажир сообщил о прибытии. Ждём отметки водителя.</p>
+@elseif(!$own)<form method="post" action="{{ route('ra.notifyDriver',$trip) }}">@csrf<button class="soft">Я приехал · напомнить водителю</button></form>@endif
+@endif
 <ol class="lifecycleSteps">
 @foreach($steps as $field=>$label)
 <li @class(['reached'=>(bool)$trip->$field])><span>{{ $label }}</span><small>{{ $trip->$field?->format('d.m H:i') ?? '—' }}</small></li>
@@ -9,7 +13,7 @@
 </ol>
 @if($trip->state()==='active')
 @if($own && !$trip->started_at)
-@if($trip->departure<=today()->toDateString())
+@if(!$trip->departureTime()->isAfter($trip->departureTime()->nowWithSameTz()->endOfDay()))
 <form method="post" action="{{ route('ra.start',$trip) }}">@csrf<button class="lifecycleAction">Начать поездку</button><small>Набор закроется, ожидающие заявки будут отклонены.</small></form>
 @else<p>Начать поездку можно в день выезда.</p>@endif
 @elseif($own && !$trip->arrival_requested_at)
@@ -37,3 +41,4 @@
 @endif
 </section>
 @endif
+

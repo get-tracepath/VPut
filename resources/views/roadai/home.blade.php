@@ -50,7 +50,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @php($example=$direction['trip']??null)
 <a class="card destination popularDestination" href="{{ route('ra.drivers',compact('from','to')) }}">
 <div class="row spread flow"><strong>{{ $from }} → {{ $to }}</strong>
-@if($example)<span class="chip green">от {{ number_format($example->cost(1)['shares'][0]/100,0,',',' ') }} ₽</span>@endif</div>
+@if($example)<span class="chip green">от {{ number_format($example->seatQuote()/100,0,',',' ') }} ₽</span>@endif</div>
 <small>@if($example){{ round($example->meters/1000) }} км · ~{{ intdiv($example->minutes,60) }} ч {{ $example->minutes%60 }} мин · Сегодня: {{ $direction['today'] }}@if(!$example->tollKnown()) · без платных дорог@endif @else Найти поездки → @endif</small>
 </a>
 @endforeach
@@ -91,3 +91,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 </div>
 @endsection
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=mockup1') }}"></script>@endpush
+
