@@ -21,7 +21,7 @@
 <div class="row spread flow"><h2>{{ $own?'Управление поездкой':$trip->phaseLabel() }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && !$trip->cancelled_at)
-<div class="tripPrice"><div><small>Доля на человека @if(!$trip->tollKnown()) · платные участки не учтены@endif</small><strong>{{ number_format($trip->seatQuote($me?->status==='accepted'?0:1)/100,2,',',' ') }} ₽</strong></div>
+<div class="tripPrice"><div><small>Доля на человека @if(!$trip->tollKnown()) · платные участки не учтены@endif</small><strong data-seat-quote>{{ number_format($trip->seatQuote($me?->status==='accepted'?0:($me?->status==='pending'?$me->seats_count:1))/100,2,',',' ') }} ₽</strong></div>
 @if($trip->status==='open')<span class="chip green">{{ $trip->freeSeats() }} своб. мест</span>@endif</div>
 @endif
 @if(($own || $me?->status==='accepted') && $trip->status!=='private')

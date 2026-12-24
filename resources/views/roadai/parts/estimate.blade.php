@@ -6,7 +6,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @endphp
 @include('roadai.parts.border')
 @if($trip->navigation && ($trip->navigation['provider']??null)==='TomTom')
-<small>На момент расчёта · {{ \Carbon\Carbon::parse($trip->navigation['asof'])->format('d.m.Y H:i T') }} · задержка {{ isset($trip->navigation['delay'])?$trip->navigation['delay'].' мин':'неизвестна' }}</small>
+<small>На момент расчёта · {{ \Carbon\Carbon::parse($trip->navigation['asof'])->format('d.m.Y H:i') }} · задержка {{ isset($trip->navigation['delay'])?$trip->navigation['delay'].' мин':'неизвестна' }}</small>
 @if(collect($trip->navigation['segments'])->contains(fn($piece)=>$piece['type']!=='traffic'))
 <small>На маршруте есть платные участки.</small>
 @endif
@@ -22,7 +22,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @endforeach
 <small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} л/100 км, коэффициент {{ $e->factor }}, литр — {{ $rub($e->price) }}.</small>
 <p>Водитель участвует наравне со всеми. Разница из-за округления не превышает копейки.</p>
-<details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
+<details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>{{ $i === 0 ? 'Водитель' : 'Пассажир '.$i }} · {{ $rub($amount) }}</p>@endforeach</details>
 <button type="button" class="soft" data-print>Печать / Сохранить PDF</button>
 </section>
 

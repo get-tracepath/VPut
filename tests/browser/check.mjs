@@ -50,6 +50,15 @@ try {
             console.log('Checked',width,path||'planner');
         }
     }
+    await page.context().grantPermissions(['geolocation'],{origin:base});
+    await page.context().setGeolocation({latitude:57.1412, longitude:65.456});
+    await page.goto('/roadai/ai');
+    await page.click('.aiSettings summary');
+    await page.click('#geoSettings');
+    await page.click('#geoAllow');
+    await page.getByText('Старт · ваше местоположение',{exact:true}).waitFor();
+    await page.click('#geoSettings');
+    await page.click('#geoSkip');
     await page.goto('/roadai/drivers');
     await page.click('button[formaction$="/subscriptions"]');
     await page.waitForURL('**/roadai/saved');
@@ -109,6 +118,7 @@ try {
     const {url}=await response.json();
     await page.goto(url);
     await page.fill('[name=seats_count]','2');
+    assert.match(await page.locator('[data-seat-quote]').innerText(),/639,12/);
     assert.match((await page.locator('[data-booking] output').innerText()).replace(/\s/g,''),/1278,24₽/);
     await page.click('[data-booking] button');
     await page.locator('form[action$="/withdraw"]').waitFor();

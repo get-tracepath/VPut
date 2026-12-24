@@ -6,7 +6,7 @@ $start=$trip->leave_time ? $trip->departureTime() : null;
 $finish=$start?->copy()->addMinutes((int)$trip->minutes)?->setTimezone($trip->arrival_timezone ?: $start->timezone);
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
-$price=$trip->seatQuote($me?->status==='accepted'?0:1);
+$price=$trip->seatQuote($me?->status==='accepted' || $trip->user_id==auth()->id() ? 0 : ($me?->status==='pending' ? $me->seats_count : 1));
 @endphp
 <article class="ride card stack">
 <div class="rideMain" aria-label="{{ $trip->title() }}"><div class="rideTimeline">

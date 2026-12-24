@@ -61,7 +61,9 @@ class AssistantController
         if ($pair) {
             $ctx['requested_route'] = $pair;
         }
-        $local = $this->localReply($prompt, $ai->configured() ? null : CityPair::read($prompt));
+        // A bare map shortcut needs only the catalogue and weather.
+        $shortcut = preg_match('/^\s*[\p{L}-]+\s*(?:→|->|—|–)\s*[\p{L}-]+\s*$/u', $prompt);
+        $local = $this->localReply($prompt, $shortcut || ! $ai->configured() ? CityPair::read($prompt) : null);
         $confirmed = $confirm && count($previous['points'] ?? []) >= 2;
         if (! $local && ! $confirmed && $ai->configured()) {
             $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
@@ -155,7 +157,7 @@ class AssistantController
             return $simple('Расходы на весь маршрут делятся поровну, включая водителя. Например, при расходах 3 000 ₽ на водителя и двух пассажиров приходится по 1 000 ₽. При изменении состава доля пересчитывается.');
         }
         if ($points) {
-            return ['answer' => implode(' → ', array_column($points, 'name')).'. ИИ не подключён. Нажми «Добавить маршрут», чтобы рассчитать время и расходы в планировщике.', 'points' => $points, 'source' => 'RoadAI'];
+            return ['answer' => implode(' → ', array_column($points, 'name')).'. Нажми «Добавить маршрут», чтобы рассчитать время и расходы в планировщике.', 'points' => $points, 'source' => 'RoadAI'];
         }
         return null;
     }

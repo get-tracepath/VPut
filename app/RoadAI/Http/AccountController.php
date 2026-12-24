@@ -37,7 +37,7 @@ class AccountController
             $query->whereNull('cancelled_at')->where('status', '!=', 'private');
             $state === 'done' ? $query->whereNotNull('completed_at') : $query->whereNull('completed_at');
         }
-        $requests = Member::when($r->query('side') === 'out', fn ($q) => $q->where('user_id', $id))->when($r->query('side') === 'in', fn ($q) => $q->where('user_id', '!=', $id))->with(['user', 'trip.owner', 'trip.points'])->where(function ($q) use ($id) {
+        $requests = Member::when($r->query('side') === 'out', fn ($q) => $q->where('user_id', $id))->when($r->query('side') === 'in', fn ($q) => $q->where('user_id', '!=', $id))->with(['user', 'trip.owner', 'trip.points', 'trip.estimate', 'trip.members'])->where(function ($q) use ($id) {
             $q->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id));
         })->latest('id')->paginate(12, ['*'], 'requests')->withQueryString()->fragment('requests');
 
