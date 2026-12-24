@@ -35,11 +35,43 @@ try {
             await page.locator('main').waitFor();
             if (!path) {
                 await page.locator('#points .way').first().waitFor();
+                const box=async selector=>page.locator(selector).first().boundingBox();
+                const map=await box('#map'), panel=await box('.plannerPanel');
+                console.log('Bounds planner',width,JSON.stringify([map,panel,await box('#budget'),await box('.hero'),await box('#poiCategory')]));
+                assert.ok(map.width>=width-2 && map.height>165);
+                if (width===390) {
+                    await page.click('#sheetToggle');
+                    assert.ok((await box('#map')).height>map.height+100);
+                    await page.click('#sheetToggle');
+                } else assert.equal(Math.round(panel.width),390);
+                await page.evaluate(()=>{
+                    document.querySelector('#borderAlert').hidden=false;
+                    document.querySelector('#gisSearch').hidden=false;
+                });
+                const warning=await box('#borderAlert'), search=await box('#gisQuery'), filter=await box('#poiCategory');
+                assert.ok(search.x+search.width<=warning.x && filter.x+filter.width<=warning.x);
+                await page.click('#budgetOpen');
+                await page.locator('#budgetDetails[open]').waitFor();
+                await page.click('#budgetClose');
                 await page.click('#add');
                 assert.equal(await page.locator('#points .way').count(),3);
             }
             if (path==='/ai') {
                 assert.equal(await page.locator('#dayPlan').count(),0);
+                await page.mouse.move(1,1);
+                await page.locator('#promptMotion').waitFor();
+                const rail=page.locator('#quickPrompts');
+                assert.equal(await rail.locator('.promptSet:last-child button').count(),16);
+                await page.waitForFunction(()=>document.querySelector('#quickPrompts').scrollLeft>100);
+                const start=await rail.evaluate(el=>el.scrollLeft);
+                await page.waitForFunction(x=>document.querySelector('#quickPrompts').scrollLeft<x-3,start);
+                await page.click('#promptMotion');
+                const stopped=await rail.evaluate(el=>el.scrollLeft);
+                await page.waitForTimeout(140);
+                assert.equal(await rail.evaluate(el=>el.scrollLeft),stopped);
+                await rail.locator('.promptSet:last-child button').first().click();
+                assert.equal(await page.inputValue('#ask input'),'Тюмень → Екатеринбург');
+                console.log('Bounds chat',width,JSON.stringify(await Promise.all(['#messages','#ask','.aiSettings'].map(sel=>page.locator(sel).boundingBox()))));
                 assert.equal(await page.locator('.primaryNav a').first().innerText().then(s=>s.trim()),width===390?'Карта':'Планировщик');
             }
             if (width===390) {

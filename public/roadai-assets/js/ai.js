@@ -1,3 +1,4 @@
+import { bindPrompts } from './quick-prompts.js';
 import { locationReady } from "./location.js?v=3";
 import { $, root, post } from "./app.js";
 const field = $("#ask input"),
@@ -79,13 +80,7 @@ function showAlternatives(root, alternatives) {
     }
     root.append(group);
 }
-document.querySelectorAll(".hints button").forEach(
-    (btn) =>
-        (btn.onclick = () => {
-            field.value = btn.textContent;
-            field.focus();
-        }),
-);
+bindPrompts($('#quickPrompts'), $('#promptMotion'), field);
 messages.scrollTop = messages.scrollHeight;
 $("#ask").onsubmit = async (e) => {
     e.preventDefault();
@@ -124,7 +119,7 @@ $("#ask").onsubmit = async (e) => {
             const label = document.createElement("p");
             label.textContent = route.map((p) => p.name || "Выберите место назначения").join(" → ");
             const btn = document.createElement("button");
-            btn.textContent = draft ? "+ Добавить маршрут (уточнить точку)" : "+ Добавить маршрут";
+            btn.textContent = draft ? "Открыть в планировщике → (уточнить точку)" : "Открыть в планировщике →";
             btn.type = "button";
             btn.onclick = () => addRoute(route, data.settings);
             wait.append(label, btn);

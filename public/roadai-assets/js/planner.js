@@ -1,7 +1,8 @@
+import './planner-sheet.js';
 import { directory } from "./directory.js?v=gis3";
 import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
 import {renderPoints} from './planner-points.js';
-import {budgetPreview} from './planner-quote.js';
+import {budgetPreview} from './planner-quote.js?v=2';
 import {bindSubmit} from './planner-submit.js';
 import {initialRoute} from './planner-import.js?v=3';
 import {bindSuggestions} from './planner-suggestions.js';
@@ -13,7 +14,7 @@ let variants = [],
     active = 0;
 import { $, post } from "./app.js";
 import { scanSections, prioritize } from './planner-places.js';
-import { mapCenter, initMap, draw, pins } from "./map.js?v=ui7";
+import { mapCenter, initMap, draw, pins } from "./map.js?v=ui8";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;

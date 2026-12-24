@@ -15,17 +15,21 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="planner" data-place="{{ json_encode($savedPlace??null) }}"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
+<button type="button" id="sheetToggle" aria-controls="budget" aria-expanded="true" aria-label="Свернуть планировщик"><span>Маршрут и расходы</span></button>
 <form id="budget" class="stack">
 <nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}">{{ $index+1 }}. {{ $text }}</button>@endforeach</nav>
 <div data-stage="0" class="stack">
 <section class="card stack">
-<div class="row spread"><h2>Маршрут</h2><button class="link swapRoute" id="swapRoute" type="button">⇄ Поменять</button></div>
+
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
-<div id="points" class="stack"></div>
-<small>Выберите город из списка, найдите место или укажите точку на карте.</small>
+<div class="routeInputs"><div id="points" class="stack"></div>
+<button class="link swapRoute" id="swapRoute" type="button" aria-label="Поменять местами начало и конец маршрута" title="Поменять местами">⇅</button></div>
+<small class="pointHint">Выберите город, найдите место или укажите точку на карте.</small>
+<div class="two"><label>Дата выезда<input type="date" name="departure" required></label>
+<label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
 <label class="tick"><input id="avoid" type="checkbox" @checked((config('navigation.tomtom') || \App\RoadAI\Services\TwoGisRouting::configured()) && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())> Избегать платных дорог</label>
 @if(!config('navigation.tomtom') && !\App\RoadAI\Services\TwoGisRouting::configured())<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
-<div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
+<div class="row flow routeActions"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить путь</button></div>
 <details id="alongRoute" hidden><summary>Посадка попутчиков по пути</summary>
 <label>От центра города до линии маршрута<select id="cityRadius"><option value="3">До 3 км</option><option value="8" selected>До 8 км</option><option value="15">До 15 км</option></select></label>
 <small>Выберите города, где готовы остановиться. Расстояние указано по прямой. Нажмите «Добавить остановки», чтобы пересчитать реальный путь до центра города. Точку встречи можно уточнить на карте.</small>
@@ -34,8 +38,6 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
-<div class="two"><label>Дата выезда<input type="date" name="departure" required></label>
-<label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
 <details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
@@ -85,8 +87,8 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></form>
 <section class="card hero">
 <div class="row spread flow">
-<div class="row totals"><div class="tile"><small id="totalLabel">ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
-<div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
+<div class="row totals"><div class="tile"><small id="totalLabel">ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><span id="routeKm"></span><small id="limit"></small></div>
+<div class="tile blue"><small>На человека</small><strong id="share"></strong><small id="crew"></small></div></div>
 </div>
 <button type="button" class="budgetBreakdown budgetOpen" id="budgetOpen" aria-haspopup="dialog">Расходы по категориям ↗</button>
 </section>
@@ -138,5 +140,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui15') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui16') }}"></script>@endpush
 

@@ -66,7 +66,8 @@ export function budgetPreview({fields,n,text,config,same,current}) {
                 .filter(Boolean)
                 .join(" · "),
         );
+        text("routeKm", n("km") ? " · " + n("km").toLocaleString("ru-RU") + " км" : "");
         text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
-        text("totalLabel", tollKnown(fields.toll.value) ? "ВЕСЬ БЮДЖЕТ" : "ПРОЕЗД ПО ПЛАТНЫМ УЧАСТКАМ НЕ УЧТЁН");
+        text("totalLabel", tollKnown(fields.toll.value) ? "Весь бюджет" : "Без платных участков");
     }
 }

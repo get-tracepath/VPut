@@ -1,5 +1,5 @@
 import { $ } from "./app.js";
-import { createMapGL } from "./mapgl.js?v=5";
+import { createMapGL } from "./mapgl.js?v=6";
 import { bindRoadEvents } from "./road-events.js?v=2";
 import { bindMapSearch } from "./map-catalog.js?v=ui4";
 let gis;
@@ -309,7 +309,7 @@ function render(fit) {
     if (fit && coords.length > 1)
         map.setBounds(map.geoObjects.getBounds(), {
             checkZoomRange: true,
-            zoomMargin: 35,
+            zoomMargin: box.clientWidth > 860 ? [95, 65, 50, 440] : 35,
         });
     const cluster = new ymaps.Clusterer({
         gridSize: 64,

@@ -1,0 +1,175 @@
+/* The header and mobile navigation share the same viewport as the work area. */
+body.club:is([data-page="ra.plan"],[data-page="ra.ai"]) {
+    --jade:#059669; --deep:#047857; --ink:#0f172a; --muted:#64748b; --rim:#e2e8f0;
+    --glass:rgba(255,255,255,.9); --shadow:0 6px 20px #0f172a12,0 1px 3px #0f172a08;
+    background:#f8faf9; color:var(--ink); margin:0; height:100dvh; min-height:0;
+    display:flex; flex-direction:column; overflow:hidden; padding:0; box-sizing:border-box;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+body.club:is([data-page="ra.plan"],[data-page="ra.ai"])>.siteHeader {
+    flex:none; background:#ffffffec; border-bottom:1px solid #e2e8f0aa; z-index:30;
+}
+body.club:is([data-page="ra.plan"],[data-page="ra.ai"])>main.wrap {
+    display:flex; flex-direction:column; flex:1 1 0; min-height:0; overflow:hidden; padding:0; margin:0 auto; gap:0;
+}
+@media(min-width:931px){
+    .club .siteHeader .bar .primaryNav {background:transparent; border:0; gap:5px}
+    .club .bar .primaryNav a.active {color:var(--deep); background:#ecfdf5; border-radius:999px; box-shadow:none}
+    .club .siteHeader {backdrop-filter:saturate(180%) blur(22px)}
+}
+@media(max-width:930px){
+    body.club:is([data-page="ra.plan"],[data-page="ra.ai"]):has(.primaryNav) {padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+    .club .siteHeader .bar .primaryNav {bottom:max(5px,env(safe-area-inset-bottom));background:#fffffff5}
+}
+/* Assistant */
+body.club[data-page="ra.ai"]>main.wrap {max-width:808px;width:100%;padding-inline:clamp(12px,3vw,24px)}
+.club .aiHeader.card,.club .aiConversation.card {background:transparent;border:0;box-shadow:none;border-radius:0;margin:0}
+.club .aiHeader.card {padding:22px 0 12px;flex:none;flex-wrap:nowrap;gap:8px}
+.club .aiHeader>.row:first-child,.club .aiHeader>.row>div {min-width:0}
+.club .aiHeader .logo {display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#10b981,#047857);width:40px;height:40px;color:white;font-size:23px;border-radius:15px}
+.club .aiHeader h1 {letter-spacing:-.03em;font-size:clamp(16px,3vw,20px)}
+.club .aiHeader p {font-size:12px;line-height:1.4;color:var(--muted);margin:3px 0 0;overflow-wrap:anywhere}
+.club .aiHeader #clearChat,.club .aiConversation #quickPrompts button,.club #promptMotion {
+    border:1px solid var(--rim);background:white;box-shadow:0 1px 3px #0f172a08;
+    padding:7px 14px;min-height:32px;border-radius:999px;font-weight:550;color:#475569;font-size:12px;white-space:nowrap
+}
+.club .chat.aiConversation {display:flex;flex-direction:column;gap:0;flex:1 1 0;min-height:0;height:auto;padding:0;overflow:hidden}
+.club .aiConversation #messages {flex:1 1 0;min-height:0;height:auto;padding:16px 3px 24px;display:flex;flex-direction:column;gap:22px;overscroll-behavior:contain;scrollbar-width:thin}
+.club .aiConversation #messages .bubble {
+    flex:none;align-self:flex-start;max-width:calc(100% - 46px);margin:0 0 0 43px;padding:20px 22px;
+    background:white;border:none;box-shadow:0 2px 16px #0f172a0b;color:#1e293b;font-size:15px;line-height:1.62;
+    border-radius:6px 24px 24px;overflow-wrap:anywhere;white-space:pre-wrap
+}
+.club .aiConversation #messages .bubble:not(.me)::before {content:"✦";border-radius:50%;background:#0f172a;color:#34d399;width:32px;height:32px;top:2px;left:-42px;font-size:18px}
+.club .aiConversation #messages .bubble.me {align-self:flex-end;margin:0;max-width:78%;background:var(--jade);color:white;border-radius:22px 22px 6px 22px;padding:11px 19px}
+.club .aiConversation .bubble :is(button,.btn) {border:0;border-radius:15px;background:#ecfdf5;color:var(--deep);font-size:14px;white-space:normal;margin:5px 5px 0 0}
+.club .aiConversation .composer {flex:none;max-height:62%;overflow:auto;scrollbar-width:thin;padding:6px 3px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.promptBar,.promptSet {display:flex;gap:8px;align-items:center}
+.club .aiConversation #quickPrompts {display:flex;gap:0;flex-wrap:nowrap;min-width:0;flex:1;overflow-x:auto;padding:2px 0;scrollbar-width:none;scroll-behavior:auto;overscroll-behavior-x:contain}
+.promptSet {flex:none;padding-right:8px}
+.club .aiConversation #quickPrompts button {font-weight:500;max-width:none;flex:none}
+.club #promptMotion {flex:none;width:33px;padding:0}
+.club .aiConversation #quickPrompts button:is(:hover,:focus-visible),.club #promptMotion:hover {background:#ecfdf5;color:var(--deep);border-color:#a7f3d0}
+.club .aiConversation .composer #ask {display:flex;align-items:center;position:static;background:#ffffffec;border:1px solid var(--rim);padding:6px 6px 6px 18px;gap:8px;box-shadow:var(--shadow);border-radius:28px;margin:0}
+.club .aiConversation #ask:focus-within {border-color:#05966988;box-shadow:0 0 0 3px #05966914}
+.club .aiConversation .composer #ask input {flex:1;min-width:0;font-size:16px;padding:6px 0;background:none;box-shadow:none;border:0;outline:none}
+.club .aiConversation #ask button {display:grid;place-items:center;background:var(--jade);color:white;width:40px;height:40px;min-height:40px;flex:none;padding:0;font-size:22px;border-radius:50%}
+.club .aiConversation .aiSettings {padding:0 6px;border:0}
+.club .aiConversation .aiSettings>summary {font-size:12px;color:var(--muted);cursor:pointer}
+.club .aiConversation .aiSettings small {line-height:1.5}
+@media(max-width:600px){
+    .club .aiHeader.card {padding:12px 0 6px}
+    .club .aiHeader>.row:first-child {gap:7px}
+    .club .aiHeader .logo {width:33px;height:33px;border-radius:12px}
+    .club .aiHeader p {font-size:11px}
+    .club .aiHeader #clearChat {padding:6px 10px}
+    .club .aiConversation #messages .bubble {padding:14px;line-height:1.5;font-size:14px}
+    .club .aiConversation .composer {padding-bottom:7px;gap:6px}
+}
+/* Planner */
+body.club[data-page="ra.plan"]>main.wrap {max-width:none;width:100%}
+#planner,#planner>.columns {width:100%;height:100%;min-height:0;flex:1 1 0;position:relative;display:block;padding:0;margin:0}
+#planner .columns>aside.plannerMap {position:absolute;inset:0;z-index:0;height:auto;max-height:none;min-height:0;display:block;margin:0}
+#planner .columns>aside.plannerMap>.mapcard:last-child,#planner .plannerMap .mapcard #map {
+    height:100%;width:100%;min-height:0;max-height:none;margin:0;border:0;border-radius:0;padding:0
+}
+#planner #map[data-mode=schematic] {background-color:#eaf3ef;background-image:radial-gradient(ellipse at 83% 30%,#c9e6f4a8,transparent 46%),radial-gradient(ellipse at 30% 72%,#c3ead1b3,transparent 42%),linear-gradient(#64748b0a 1px,transparent 1px),linear-gradient(90deg,#64748b0a 1px,transparent 1px);background-size:auto,auto,48px 48px,48px 48px}
+#planner .columns>.plannerPanel {
+    display:flex;flex-direction:column;position:absolute;inset:16px auto 18px 16px;z-index:4;
+    width:390px;height:fit-content;max-height:calc(100% - 34px);min-height:0;overflow:hidden;
+    border:1px solid #ffffffdd;border-radius:24px;background:var(--glass);backdrop-filter:saturate(170%) blur(26px);
+    box-shadow:0 20px 55px #0f172a1a,0 1px 3px #0f172a0d;gap:0
+}
+#planner .plannerPanel #budget {min-height:0;flex:1 1 auto;padding:0;gap:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-top:72px}
+#planner #budget .stepNav {display:grid;grid-template-columns:1fr 1.32fr .95fr;position:sticky;top:0;padding:4px;gap:3px;background:#eaeef0;border:0;border-radius:16px;margin:16px 16px 0;z-index:5;box-shadow:0 -16px 0 4px #f7faf9}
+#planner #budget .stepNav button {min-width:0;min-height:32px;padding:6px 2px;color:var(--muted);font-size:12px;font-weight:550;white-space:nowrap;border-radius:12px}
+#planner #budget .stepNav button[aria-current=step] {background:white;color:var(--ink);box-shadow:0 1px 5px #0f172a19;font-weight:700}
+#planner #budget>[data-stage] {padding:14px 18px 17px;gap:12px}
+#planner #budget>[data-stage]>.card {background:transparent;gap:11px}
+#planner #budget h2 {font-size:16px;letter-spacing:-.025em}
+#planner #budget label {font-size:12px;color:#475569;font-weight:600;min-width:0}
+#planner #budget small {color:var(--muted);font-size:11.5px;line-height:1.4}
+#planner #budget :is(input:not([type=checkbox],[type=radio]),select,textarea) {width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid var(--rim);border-radius:13px;font-size:14px;color:var(--ink);background:white;min-height:40px}
+#planner #budget :is(input,textarea,select):focus {border-color:var(--jade);box-shadow:0 0 0 3px #05966914}
+#planner #budget .two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#planner #budget .tick {display:flex;align-items:center;gap:8px;font-size:13px;color:#334155}
+#planner #avoid {accent-color:var(--jade);width:17px;height:17px;flex:none}
+#planner #budget .routeInputs {position:relative;padding-right:37px}
+#planner #budget #points {gap:8px}
+#planner #budget .way {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:4px 6px 4px 12px;border:1px solid var(--rim);background:white;border-radius:16px;min-height:44px}
+#planner #budget .way:focus-within {border-color:var(--jade);box-shadow:0 0 0 3px #05966914}
+#planner #points .way>label {display:flex;align-items:center;gap:9px;font-size:0;margin:0}
+#planner #points .way>label:before {content:"";flex:none;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--jade);border-radius:50%}
+#planner #points .way:last-child>label:before {background:var(--jade)}
+#planner #budget #points input {padding:5px 0;border:0;background:transparent;min-height:32px;height:32px;box-shadow:none;outline:none}
+#planner #budget #points .row {display:flex;gap:2px;flex-wrap:wrap;margin:0}
+#planner #budget #points button {padding:5px;font-size:12px;min-height:30px;border-radius:10px;background:#f1f5f9;color:#334155}
+#planner #budget #points button[title] {width:30px;font-size:17px}
+#planner #budget #swapRoute {position:absolute;top:50%;right:0;transform:translateY(-50%);border-radius:50%;width:32px;height:32px;min-height:32px;box-shadow:var(--shadow);padding:0;background:white;color:#475569;border:1px solid var(--rim);font-size:17px}
+#planner #budget .routeActions {display:grid;grid-template-columns:auto 1fr;gap:8px}
+#planner #budget :is(#build,#publishTrip,[data-next]) {background:var(--jade);color:white;font-weight:650;font-size:14px;border-radius:15px;min-height:42px}
+#planner #budget :is(#add,#save) {background:#ecfdf5;color:var(--deep);border-radius:15px;font-size:13px}
+#planner #budget summary {color:var(--deep);font-size:13px;font-weight:600}
+#planner #budget .routeChoice {border-radius:15px;border:1px solid var(--rim);background:white;color:#334155;white-space:normal}
+#planner #budget .routeChoice[aria-pressed=true] {border-color:var(--jade);background:#ecfdf5;color:var(--deep)}
+#planner .plannerPanel .card.hero {background:#fff;color:var(--ink);border:0;border-top:1px solid #e2e8f0bd;padding:12px 18px;gap:5px;box-shadow:none;max-height:32dvh;flex:none;margin:0}
+#planner .hero .totals {display:grid;grid-template-columns:1.2fr 1fr;gap:6px;width:100%;margin:0}
+#planner .hero .totals .tile {padding:0;display:block}
+#planner .hero .totals .tile small {display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:normal;line-height:1.4}
+#planner .hero .totals strong,#planner #routeKm {font-size:15px;font-weight:750;color:var(--ink);line-height:1.55}
+#planner .hero .totals #share {font-size:16px;color:var(--jade)}
+#planner .hero #budgetOpen {display:block;background:transparent;color:var(--deep);font-size:12px;min-height:24px;border:0;margin:0 0 0 auto;padding:2px 0;width:auto}
+#budgetDetails {border:1px solid #fff;box-shadow:0 20px 55px #0f172a24;border-radius:24px}
+#budgetDetails .metrics .tile {background:#f4f8f6;border-radius:17px;border:1px solid #e2ece7}
+#budgetDetails::backdrop {background:#0f172a55;backdrop-filter:blur(4px)}
+#planner .plannerMap .mapcard .mapToolbar {inset:16px 68px auto 424px}
+#planner .plannerMap .mapToolbar .mapFilters {padding:0;background:transparent}
+#planner .mapcard .mapNotices {left:424px;max-width:calc(100% - 500px);bottom:54px}
+#planner .mapcard #borderAlert:not([hidden]) {top:16px;right:14px}
+#planner .mapcard :is(.gisSearchField,#poiCategory,#gisTools button) {background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(18px);border:1px solid #ffffffde}
+#planner .mapcard .mapAttribution {left:auto;right:12px}
+#planner #sheetToggle {display:none}
+@media(min-width:861px){
+    #planner #map[data-mode=schematic] canvas {margin-left:410px;width:calc(100% - 410px)}
+}
+@media(max-width:860px){
+    #planner .columns {--sheet:54%;--visible:calc(100% - var(--sheet))}
+    #planner .columns:has(.folded) {--sheet:46px}
+    #planner .columns>.plannerPanel {inset:auto 0 0;width:100%;height:var(--sheet);max-height:none;border-radius:26px 26px 0 0}
+    #planner .columns>aside.plannerMap {height:calc(var(--visible) + 18px)}
+    #planner .plannerMap .mapcard .mapToolbar {inset:8px 54px auto 8px}
+    #planner .mapcard #borderAlert:not([hidden]) {top:8px;right:8px}
+    #planner .mapcard .mapNotices {left:8px;bottom:62px;max-width:calc(100% - 75px);max-height:calc(100% - 124px);pointer-events:auto}
+    #planner .mapcard #mobileToolsDock {bottom:28px;right:8px}
+    #planner .mapcard .mapAttribution {bottom:22px;left:6px;right:auto}
+    #planner .mapcard .poiOptions,#planner .mapcard #gisResults {max-height:calc((100dvh - 150px)*.46 - 65px);overflow-y:auto}
+    #planner .plannerMap .mapToolbar .mapFilters {gap:5px}
+    #planner .mapcard #poiCategory {width:auto;padding:7px 9px;min-height:36px;font-size:12px}
+    #planner .plannerMap .mapcard .mapToolbar .gisSearch:not([hidden]) {flex:1 1 115px}
+    #planner #sheetToggle {display:grid;place-items:center;flex:none;height:23px;min-height:23px;width:100%;padding:0;background:none;color:var(--deep);font-size:13px;touch-action:manipulation}
+    #planner #sheetToggle::before {content:"";display:block;width:40px;height:4px;background:#cbd5e1;border-radius:6px}
+    #planner #sheetToggle span {display:none}
+    #planner .folded #sheetToggle {height:44px;padding:4px;gap:3px}
+    #planner .folded #sheetToggle span {display:block}
+    #planner .folded :is(#budget,.hero) {display:none}
+    #planner .plannerPanel #budget {scroll-padding-top:50px}
+    #planner #budget .stepNav {margin:0 12px;box-shadow:none}
+    #planner #budget>[data-stage] {padding:10px 14px 14px}
+    #planner .plannerPanel .card.hero {padding:6px 14px;max-height:14dvh}
+    #planner .hero .totals .tile small {font-size:10px}
+    #planner .hero .totals .tile :is(#crew,#limit) {display:none}
+    #planner .hero #budgetOpen {margin-top:0}
+}
+@media(max-width:370px){
+    #planner #budget .stepNav button {font-size:11px}
+    #planner #budget .routeActions button {padding-inline:6px}
+}
+.club .aiConversation #messages {background:transparent}
+#planner #budget #points .row button {height:32px}
+#planner #budget #points .row button[hidden] {display:none}
+#planner #budget .way .routePlaceResults {grid-column:1/-1}
+#planner #budget .way .routePlaceResults button {height:auto}
+#planner #budget .way label input {margin:0}
+#planner #budget .way label {line-height:1}
+#planner #budget .way .row {justify-content:flex-end}
+#planner .mapcard .gisSearchField input {min-width:0}

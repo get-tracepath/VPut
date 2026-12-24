@@ -87,7 +87,11 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
         const bounds = line.length ? line.concat(...others) : coords;
         if (fit && bounds.length > 1) {
             const b = bounds.reduce((b,[lat,lon])=>({southWest:[Math.min(b.southWest[0],lon),Math.min(b.southWest[1],lat)],northEast:[Math.max(b.northEast[0],lon),Math.max(b.northEast[1],lat)]}),{southWest:[Infinity,Infinity],northEast:[-Infinity,-Infinity]});
-            map.fitBounds(b, {padding:{top:130,bottom:70,left:50,right:50}});
+            const panel = box.closest?.('#planner')?.querySelector('.plannerPanel');
+            const left = panel && panel.getBoundingClientRect().right < box.clientWidth - 200
+                ? Math.ceil(panel.getBoundingClientRect().right + 36) : 36;
+            map.fitBounds(b, {padding:{top:Math.min(110, box.clientHeight * .3),
+                bottom:Math.min(70, box.clientHeight * .24), left, right:58}});
         } else if (fit && bounds.length === 1) center({lat:bounds[0][0],lon:bounds[0][1]});
     }
     const toolbar = box.parentElement.querySelector(".mapToolbar");
@@ -125,3 +129,4 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
         click([p.lat,p.lon], map.getZoom(), {item:p,id:p.id});
     }};
 }
+

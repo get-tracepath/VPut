@@ -36,6 +36,9 @@
 <script type="module" src="{{ asset('roadai-assets/js/location.js?v=3') }}"></script>
 @endif
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=4') }}">
+@if(request()->routeIs('ra.ai','ra.plan'))
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/journey.css?v=1') }}">
+@endif
 <script type="module" src="{{ asset('roadai-assets/js/nav-labels.js') }}"></script>
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
@@ -92,7 +95,7 @@
 @if(auth()->check() && !request()->routeIs('ra.shared','ra.consent','ra.privacy'))
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=2') }}"></script>
 @endif
-@if(!request()->routeIs('ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif
+@if(!request()->routeIs('ra.ai','ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif
 @stack('scripts')
 <script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
 </body></html>
