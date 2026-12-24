@@ -5,6 +5,7 @@
 @push('scripts')<script type="module" src="{{ asset('roadai-assets/js/cabinet.js?v=2') }}"></script>@endpush
 <div class="desk cabinet">
 <aside class="deskLeft">
+<a href="{{ route('ra.saved') }}" class="btn soft">Статистика и избранное</a>
 <div class="row who">
 @include('roadai.parts.avatar-button')
 <div><strong>{{ auth()->user()->name }}</strong><small>{{ $identity->verified_at?'Телефон подтверждён':'Подтвердите телефон' }}</small></div></div>
@@ -32,3 +33,4 @@
 <section class="card stack" id="reviews"><h2>Отзывы обо мне</h2>@forelse($reviews as $item)<article class="tile"><b>★ {{ $item->rating }} · {{ $item->created_at->format('d.m.Y') }}</b>@if($item->tags)<div class="row flow">@foreach($item->tags as $tag)<span class="chip">{{ $tag }}</span>@endforeach</div>@endif @if($item->comment)<p>{{ $item->comment }}</p>@endif</article>@empty<p class="vacant">Здесь появятся отзывы участников поездок.</p>@endforelse</section>
 </div></div>
 @endsection
+

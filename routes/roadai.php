@@ -22,6 +22,13 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
     }
     Route::middleware(Access::class)->group(function () {
         require __DIR__.'/roadai-inbox.php';
+        Route::get('trips/{trip}/group', [\App\RoadAI\Http\GroupController::class,'index'])->name('group');
+        Route::post('trips/{trip}/group', [\App\RoadAI\Http\GroupController::class,'store'])->middleware('throttle:10,1,group')->name('group.add');
+        Route::post('trips/{trip}/group/{id}', [\App\RoadAI\Http\GroupController::class,'decide'])->whereNumber('id')->middleware('throttle:30,1,vote')->name('group.decide');
+        Route::get('saved', [\App\RoadAI\Http\TravelController::class,'index'])->name('saved');
+        Route::post('saved', [\App\RoadAI\Http\TravelController::class,'save'])->middleware('throttle:30,1,saved')->name('saved.add');
+        Route::delete('saved/{item}', [\App\RoadAI\Http\TravelController::class,'remove'])->whereNumber('item')->name('saved.remove');
+        Route::post('subscriptions', [RidesController::class,'drivers'])->middleware('throttle:10,1,subscribe')->name('subscribe');
         Route::get('vehicles', VehicleController::class)->middleware('throttle:60,1,ra-catalog')->name('vehicles');
         Route::get('/', [TripController::class, 'index'])->name('plan');
         Route::get('account', [AccountController::class, 'account'])->name('account');

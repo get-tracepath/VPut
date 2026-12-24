@@ -4,8 +4,12 @@
 <div class="duo">
 <section class="card stack"><h1>Профиль</h1>
 @include('roadai.parts.person',['traveller'=>$person])
+<div class="tile stack"><small>На VPut с {{ $person->created_at?->format('m.Y') }}</small>
+<strong>За рулём · завершено {{ $finished }} · отменено {{ $cancelled }}</strong>
+@foreach($scores as $score)<span>{{ $score->driving?'Водитель':'Пассажир' }} · ★ {{ number_format($score->score,1,',',' ') }} · отзывов {{ $score->votes }}</span>@endforeach</div>
 <small>Имя и сведения указывает пользователь. Проверки отмечены отдельно. Завершённые поездки подтверждены водителем.</small>
 @if($person->id!==auth()->id())
+<form method="post" action="{{ route('ra.saved.add') }}">@csrf<input type="hidden" name="kind" value="person"><button class="soft" name="target" value="{{ $person->id }}">☆ В избранное</button></form>
 <details id="safety" open><summary>Пожаловаться или заблокировать</summary>
 <form method="post" class="stack" action="{{ route('ra.safety',$person) }}">@csrf
 <label>Причина жалобы<textarea name="reason" maxlength="700" required></textarea></label>
@@ -19,3 +23,4 @@
 @include('roadai.parts.pages',['list'=>$reviews])
 </section></div>
 @endsection
+

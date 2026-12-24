@@ -40,6 +40,7 @@ class CommunityController
         abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
             ->update($d + ['status' => 'open']), 409);
 
+        \App\RoadAI\Services\Saved::published($trip);
         return to_route('ra.people');
     }
 

@@ -34,6 +34,10 @@ class RidesController
             'max_price' => 'nullable|integer|between:1,1000000', 'depart' => 'sometimes|array|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
             'amenities' => 'sometimes|array|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
+        if ($r->isMethod('post')) {
+            \App\RoadAI\Services\Saved::add('search',array_filter($filters,fn ($v)=>$v!==null));
+            return to_route('ra.saved')->with('ok','Новые совпадения появятся в уведомлениях.');
+        }
         $query = \App\RoadAI\Services\RideSearch::query($filters,auth()->id())->with(['owner','points','estimate','members']);
         $price = \App\RoadAI\Services\Budget::prospectiveShareSql();
         if (($filters['sort'] ?? null) === 'rating') {

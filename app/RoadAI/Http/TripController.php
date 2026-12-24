@@ -20,7 +20,13 @@ class TripController
     {
         $copy = $r->filled('copy') ? Trip::where('user_id', auth()->id())->findOrFail((int) $r->query('copy')) : null;
 
-        return view('roadai.plan', ['cars' => Car::where('user_id', auth()->id())->get(), 'copy' => $copy]);
+        $place=null;
+        if ($r->filled('place')) {
+            $payload=DB::table('ra_saved')->where('kind','place')->where('user_id',auth()->id())->where('id',$r->integer('place'))->value('payload');
+            abort_unless($payload,404);
+            $place=decrypt($payload);
+        }
+        return view('roadai.plan', ['savedPlace'=>$place,'cars' => Car::where('user_id', auth()->id())->get(), 'copy' => $copy]);
     }
 
     public function quote(Request $r)
@@ -78,6 +84,7 @@ class TripController
             }
             $trip->estimate()->create(\App\RoadAI\Services\Budget::estimateFromInput($d));
 
+            if ($trip->status === 'open') \App\RoadAI\Services\Saved::published($trip);
             return $trip;
         });
 

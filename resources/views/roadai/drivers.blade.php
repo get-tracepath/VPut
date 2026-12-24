@@ -1,7 +1,7 @@
 @extends('roadai.layouts.app')
 @section('title','Найти поездку')
 @section('content')
-<section class="card searchHeading row spread flow"><div><h1>Поиск попутчиков</h1><p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
+<section class="card searchHeading row spread flow"><div><h1>Найти поездку</h1><p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
 <nav class="row sortRides flow" aria-label="Сортировка">
 @foreach(['price'=>'По цене','time'=>'По времени','rating'=>'По рейтингу'] as $mode=>$text)
 <a class="btn {{ ($filters['sort']??'time')===$mode?'':'soft' }}" @if(($filters['sort']??'time')===$mode) aria-current="true" @endif href="{{ route('ra.drivers',array_merge($filters,['sort'=>$mode])) }}">{{ $text }}</a>
@@ -35,6 +35,8 @@
 <label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="1" value="{{ old('seats',$filters['seats']??'') }}"></label>
 </div></details>
 <button>Найти</button>
+<button type="submit" class="soft" formmethod="post" formaction="{{ route('ra.subscribe') }}" name="_token" value="{{ csrf_token() }}">Уведомить о новых поездках</button>
+<a href="{{ route('ra.saved') }}">Избранное и подписки</a>
 </form>
 </aside>
 <div class="rideResults stack">
@@ -47,3 +49,4 @@
 </div>
 </div>
 @endsection
+

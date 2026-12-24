@@ -22,6 +22,9 @@ final class CabinetController
             if ((clone $active)->where('user_id', $id)->exists() || (clone $active)->whereHas('members', fn ($q) => $q->where('user_id', $id)->where('status', 'accepted'))->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['confirm_delete' => 'Сначала завершите свои поездки или откажитесь от принятых заявок.']);
             }
+            DB::table('ra_votes')->where('user_id',$id)->delete();
+            DB::table('ra_proposals')->where('user_id',$id)->update(['body'=>encrypt('Удалено автором')]);
+            DB::table('ra_saved')->where('user_id',$id)->delete();
             $identity = Identity::find($id);
             $paths = \App\Models\Car::where('user_id', $id)->pluck('image_path')->push($identity?->photo);
             \App\Models\Trip::where('user_id', $id)->where('status', 'private')->delete();
@@ -87,3 +90,4 @@ final class CabinetController
         return to_route('ra.account')->with('ok', 'Пароль изменён.');
     }
 }
+

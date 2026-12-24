@@ -147,6 +147,7 @@ Artisan::command('vput:sanitize-car-photos {--apply : Перекодироват
 Artisan::command('vput:finalize-trips', function () {
     $lifecycle = app(\App\RoadAI\Services\TripLifecycle::class);
     $lifecycle->monitor();
+    \App\RoadAI\Services\Saved::dispatchMatches();
     $lifecycle->remindPending();
     $count = $lifecycle->finalizeExpired();
     \Illuminate\Support\Facades\Cache::put('vput:scheduler',now()->toIso8601String(),900);

@@ -5,6 +5,7 @@
 @endpush
 @section('content')
 <a href="{{ route('ra.drivers') }}">← Назад к списку поездок</a>
+<form method="post" action="{{ route('ra.saved.add') }}">@csrf<input type="hidden" name="kind" value="trip"><button class="soft" name="target" value="{{ $trip->id }}">☆ В избранное</button></form>
 <div class="itinerary tripDetail"><div class="stack">
 @include('roadai.parts.trip-overview')
 @if(!$own)
@@ -22,6 +23,9 @@
 @if(!$own && !$trip->cancelled_at)
 <div class="tripPrice"><div><small>Цена за место @if(!$trip->tollKnown()) · платные участки не учтены@endif</small><strong>{{ number_format($trip->seatQuote($me?->status==='accepted'?0:1)/100,2,',',' ') }} ₽</strong></div>
 @if($trip->status==='open')<span class="chip green">{{ $trip->freeSeats() }} своб. мест</span>@endif</div>
+@endif
+@if(($own || $me?->status==='accepted') && $trip->status!=='private')
+<a class="btn soft" href="{{ route('ra.group',$trip) }}">Общий план и расходы →</a>
 @endif
 @include('roadai.parts.lifecycle')
 @include('roadai.parts.sos')

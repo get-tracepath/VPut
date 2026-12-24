@@ -616,4 +616,31 @@ class RoadAiTest extends TestCase
         $this->assertSame(1,\App\RoadAI\Models\InboxItem::where('kind','depart_due')->count());
     }
 
+    public function test_saved_search_private_places_and_group_decisions(): void
+    {
+        [$driver,$passenger,$other]=User::factory()->count(3)->afterCreating(fn ($u)=>PhoneCode::bind($u->id,'+79990000'.str_pad($u->id,3,'0',STR_PAD_LEFT)))->create();
+        $this->actingAs($passenger)->post('/roadai/subscriptions',['from'=>'Тюмень','seats'=>2])->assertRedirect();
+        $this->postJson('/roadai/saved',['kind'=>'place','name'=>'Привал','lat'=>57,'lon'=>65])->assertOk();
+        $place=\DB::table('ra_saved')->where('kind','place')->value('id');
+        $this->get('/roadai/saved')->assertOk()->assertSee('Привал');
+        $this->get('/roadai?place='.$place)->assertOk();
+        $this->actingAs($other)->delete('/roadai/saved/'.$place)->assertNotFound();
+        $this->get('/roadai?place='.$place)->assertNotFound();
+        $this->actingAs($driver)->postJson('/roadai/trips',$this->data()+['publish_seats'=>2])->assertCreated();
+        $url='/roadai/trips/'.Trip::firstOrFail()->id;
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->artisan('vput:finalize-trips')->assertExitCode(0);
+        $this->assertSame(1,\DB::table('ra_inbox')->where(['user_id'=>$passenger->id,'kind'=>'match'])->count());
+        $this->actingAs($passenger)->get('/roadai/traveller/'.$driver->id)->assertOk();
+        $this->post($url.'/join')->assertRedirect();
+        $this->get($url.'/group')->assertForbidden();
+        $this->actingAs($driver)->post($url.'/decide',['member'=>Member::firstOrFail()->id,'status'=>'accepted'])->assertRedirect();
+        $this->actingAs($passenger)->post($url.'/group',['kind'=>'expense','body'=>'Парковка','amount'=>200])->assertRedirect();
+        $decision=$url.'/group/'.\DB::table('ra_proposals')->value('id');
+        $this->post($decision,['action'=>'vote'])->assertRedirect();
+        $this->post($decision,['action'=>'approved'])->assertForbidden();
+        $this->actingAs($other)->get($url.'/group')->assertForbidden();
+        $this->actingAs($driver)->post($decision,['action'=>'approved'])->assertRedirect();
+        $this->get($url.'/group')->assertOk()->assertSee('Парковка')->assertSee('200 ₽');
+    }
 }

@@ -736,6 +736,14 @@ function showStop(p, custom = false, meta = null) {
         saved = basket.has(id),
         existing = points.some((v) => identity(v) === id);
     const blocked = existing || (!saved && points.length + basket.size >= 12);
+    const savePlace = $("#savePlace");
+    savePlace.textContent="☆ В избранное";
+    savePlace.onclick = async () => {
+        try {
+            await post('saved',{kind:'place',name:p.name,lat:p.lat,lon:p.lon});
+            if ($("#stopTitle").textContent===p.name) savePlace.textContent='✓ В избранном';
+        } catch { savePlace.textContent='Не удалось сохранить. Повторить'; }
+    };
     text("stopKind", p.kind);
     text("stopTitle", p.name);
     clearNearby();
@@ -910,6 +918,10 @@ form.addEventListener(
     },
     true,
 );
+if(config.place && !copy) {
+    const place=JSON.parse(config.place);
+    if(place) points[1]={name:place.name,lat:+place.lat,lon:+place.lon};
+}
 rows();
 draw(points);
 initMap(fromMap);

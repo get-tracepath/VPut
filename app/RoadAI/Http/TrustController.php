@@ -203,7 +203,13 @@ class TrustController
     {
         Gate::authorize('view', $person);
 
-        return view('roadai.person', ['person' => $person, 'reviews' => Review::where('target_id', $person->id)->latest()->paginate(15)]);
+        $history = Trip::where('user_id',$person->id)->where('status','!=','private');
+        $cancelled=(clone $history)->whereNotNull('cancelled_at')->count();
+        $finished=(clone $history)->whereNotNull('completed_at')->whereNull('cancelled_at')->count();
+        $scores=Review::where('target_id',$person->id)->join('ra_trips','ra_trips.id','=','ra_reviews.trip_id')
+            ->selectRaw('ra_trips.user_id=ra_reviews.target_id as driving, avg(rating) as score, count(*) as votes')
+            ->groupBy('driving')->get();
+        return view('roadai.person', compact('cancelled','finished','scores') + ['person' => $person, 'reviews' => Review::where('target_id', $person->id)->latest()->paginate(15)]);
     }
 
     public function safety(Request $r, User $person)
@@ -278,3 +284,4 @@ class TrustController
         return to_route('ra.account')->with('ok', 'Поездка отменена.');
     }
 }
+
