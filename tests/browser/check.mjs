@@ -89,7 +89,9 @@ try {
     await page.locator('.starOptions label').last().click();
     await page.fill('#reviews-trip textarea','Спасибо за поездку!');
     await page.click('.tripReview button');
-    await page.getByText('Отзыв сохранён.').waitFor();
+    await page.getByText('Отзыв сохранён').waitFor();
+    await driver.goto('/roadai/account');
+    await driver.getByText('Спасибо за поездку!').first().waitFor({state:'attached'});
     await page.goto('/roadai/saved');
     await page.locator('[data-travel-map] circle').last().click();
     assert.match(await page.locator('[data-travel-map] output').innerText(),/Екатеринбург/);

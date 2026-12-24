@@ -117,20 +117,35 @@ class AdminController
         $requests = Member::selectRaw('status,count(*) as n')->groupBy('status')->pluck('n', 'status');
         $reports = DB::table('ra_reports')
             ->when(($filters['report_state'] ?? 'open') === 'open', fn ($q) => $q->whereNull('resolved_at'), fn ($q) => $q->whereNotNull('resolved_at'))
-            ->latest('id')->paginate(15, ['*'], 'reports')->withQueryString();
+            ->orderByDesc('urgent')->latest('id')->paginate(15, ['*'], 'reports')->withQueryString();
         $reviews = Review::latest('id')->paginate(15, ['*'], 'reviews');
+        $metrics=DB::table('ra_metrics')->where('day',today()->toDateString())->orderBy('operation')->get();
         $usage = DB::table('ra_api_usage')->orderByDesc('day')->orderBy('service')->limit(90)->get();
         $audit = DB::table('ra_staff_audit')->latest('id')->paginate(20, ['*'], 'audit')->withQueryString();
 
         $arrivalDisputes = Member::with(['user', 'trip.points', 'trip.owner'])->whereNotNull('arrival_disputed_at')->whereNull('arrival_resolved_at')
             ->whereHas('trip', fn ($q) => $q->whereNull('cancelled_at')->whereNull('completed_at'))->oldest('arrival_disputed_at')->paginate(15, ['*'], 'disputes')->withQueryString();
 
-        return view('roadai.admin', compact('arrivalDisputes', 'requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
+        return view('roadai.admin', compact('metrics','arrivalDisputes', 'requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
+    }
+
+    public function assign(Request $request,int $id)
+    {
+        $data=$request->validate(['urgent'=>'required|boolean']);
+        DB::transaction(function () use ($id,$data) {
+            $q=DB::table('ra_reports')->where('id',$id)->whereNull('resolved_at');
+            $report=$q->lockForUpdate()->first();
+            abort_unless($report,409);
+            abort_if(in_array(auth()->id(),[$report->target_id,$report->user_id]),403);
+            $q->update(['assigned_to'=>auth()->id(),'urgent'=>$data['urgent']]);
+            StaffAudit::record('report_assigned','report',$id,['urgent'=>(bool)$data['urgent']]);
+        });
+        return back()->with('ok','Жалоба закреплена за вами.');
     }
 
     public function block(Request $r, User $user)
     {
-        $r->validate(['blocked' => 'required|boolean']);
+        $r->validate(['blocked' => 'required|boolean','reason'=>'nullable|in:spam,abuse,impersonation,review,other']);
         abort_if($user->id == auth()->id(), 403);
         DB::transaction(function () use ($user, $r) {
             User::lockForUpdate()->findOrFail($user->id);
@@ -138,7 +153,7 @@ class AdminController
             $p = Profile::lockForUpdate()->findOrFail($user->id);
             abort_if($p->role === 'admin', 403);
             $p->forceFill(['suspended_at' => $r->boolean('blocked') ? now() : null])->save();
-            StaffAudit::record('access_changed', 'user', $user->id, ['blocked' => $r->boolean('blocked')]);
+            StaffAudit::record('access_changed', 'user', $user->id, ['blocked' => $r->boolean('blocked'),'reason'=>$r->input('reason','other')]);
         });
 
         logger()->notice('VPut staff access changed', ['actor' => auth()->id(), 'target' => $user->id, 'blocked' => $r->boolean('blocked')]);

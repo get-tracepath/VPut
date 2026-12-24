@@ -267,4 +267,16 @@ class RoadWorkspaceTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden()->assertSee('Доступ ограничен');
         $this->view('errors.500')->assertSee('Сервис временно недоступен');
     }
+    public function test_report_assignment_and_resolution_are_audited(): void
+    {
+        $staff=$this->admin();
+        [$author,$target]=User::factory()->count(2)->create();
+        $this->actingAs($author)->post(route('ra.safety',$target),['action'=>'report','reason'=>'Рекламная рассылка'])->assertRedirect();
+        $id=DB::table('ra_reports')->value('id');
+        $this->actingAs($staff)->withSession($this->staffSession($staff))->post(route('staff.assign',$id),['urgent'=>1])->assertRedirect();
+        $this->get(route('staff.home'))->assertOk()->assertSee('Рекламная рассылка')->assertSee('Срочно');
+        $this->post(route('ra.moderate'),['id'=>$id,'kind'=>'report','decision'=>'resolved','outcome'=>'confirmed'])->assertRedirect();
+        $this->assertDatabaseHas('ra_reports',['id'=>$id,'assigned_to'=>$staff->id,'urgent'=>1,'outcome'=>'confirmed']);
+        $this->assertDatabaseHas('ra_staff_audit',['action'=>'report_assigned','target_id'=>$id]);
+    }
 }

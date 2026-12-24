@@ -20,7 +20,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
     if (config('roadai.auth')) {
         require __DIR__.'/roadai-auth.php';
     }
-    Route::middleware(Access::class)->group(function () {
+    Route::middleware([Access::class,\App\RoadAI\Http\OperationMetrics::class])->group(function () {
         require __DIR__.'/roadai-inbox.php';
         Route::get('trips/{trip}/group', [\App\RoadAI\Http\GroupController::class,'index'])->name('group');
         Route::post('trips/{trip}/group', [\App\RoadAI\Http\GroupController::class,'store'])->middleware('throttle:10,1,group')->name('group.add');
@@ -76,6 +76,7 @@ Route::middleware(Privacy::class)->prefix('admin')->controller(AdminController::
         Route::post('trips/{trip}/hide', 'hide')->name('staff.hide');
         Route::post('trips/{trip}/arrival-resolution', 'resolveArrival')->middleware('throttle:20,1')->name('staff.arrival');
         Route::delete('trips/{trip}', 'destroy')->name('staff.destroy');
+        Route::post('reports/{id}/assign','assign')->whereNumber('id')->middleware('throttle:30,1,assign')->name('staff.assign');
         Route::post('alerts/{id}', 'resolve')->name('staff.resolve');
         Route::post('logout', 'logout')->name('staff.logout');
     });

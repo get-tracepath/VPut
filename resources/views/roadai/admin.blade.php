@@ -42,7 +42,7 @@
 <div class="tableWrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Поездки</th><th>Доступ</th><th>Права</th></tr></thead><tbody>
 @forelse($users as $user)
 <tr><td><strong>{{ $user->name }}</strong><br>{{ $user->email }}</td><td><span class="chip {{ $user->suspended_at?'gold':'green' }}">{{ $user->suspended_at?'Заблокирован':($user->role==='admin'?'Администратор':'Активен') }}</span></td><td>{{ $user->trip_count }}<br><small>{{ $user->created_at }}</small></td><td>
-@if($user->role!=='admin')<form method="post" action="{{ route('staff.block',$user->user_id) }}" data-confirm="{{ $user->suspended_at?'Разблокировать пользователя?':'Заблокировать пользователя?' }}">@csrf<button class="soft" name="blocked" value="{{ $user->suspended_at?0:1 }}">{{ $user->suspended_at?'Разблокировать':'Заблокировать' }}</button></form>@endif</td><td>
+@if($user->role!=='admin')<form method="post" action="{{ route('staff.block',$user->user_id) }}" data-confirm="{{ $user->suspended_at?'Разблокировать пользователя?':'Заблокировать пользователя?' }}">@csrf<select name="reason" aria-label="Причина изменения доступа" required><option value="">Причина</option><option value="spam">Спам</option><option value="abuse">Нарушение правил</option><option value="impersonation">Чужой профиль</option><option value="review">Пересмотр решения</option><option value="other">Другое</option></select><button class="soft" name="blocked"  value="{{ $user->suspended_at?0:1 }}">{{ $user->suspended_at?'Разблокировать':'Заблокировать' }}</button></form>@endif</td><td>
 @if($user->role && !$user->suspended_at && $user->user_id!=auth()->id())
 <details><summary>Изменить роль</summary><form method="post" action="{{ route('ra.role',$user->user_id) }}">@csrf<input type="password" name="current_password" required placeholder="Пароль администратора" autocomplete="current-password"><button name="role" value="{{ $user->role==='admin'?'user':'admin' }}">{{ $user->role==='admin'?'Снять права':'Назначить администратором' }}</button></form></details>@endif
 </td></tr>
@@ -87,6 +87,11 @@
 @empty<p>Отзывов пока нет</p>@endforelse
 @include('roadai.parts.pages',['list'=>$reviews->fragment('reviews')])</section></div></div></div>
 <section class="card stack" id="api-usage"><h2>Расход API</h2>
+<details><summary>Отклик сервиса за сегодня</summary>
+<p>Время обработки в VPut с учётом кеша. Ошибки включают отклонённые запросы и сбои.</p>
+@forelse($metrics as $metric)
+<div class="tile"><b>{{ $metric->operation }}</b> · запросов {{ $metric->calls }} · ошибок {{ $metric->errors }} · в среднем {{ round($metric->elapsed_ms/max(1,$metric->calls)) }} мс</div>
+@empty<p>Запросов пока нет.</p>@endforelse</details>
 <p>Планировщик · {{ Cache::get('vput:scheduler') ?: 'нет отметки за последние 15 минут' }}</p>
 <div class="two">
 @foreach(['ai'=>'roadai.ai_global_daily_limit','2gis'=>'roadplaces.daily','2gis_routing'=>'navigation.gis_daily_limit','tomtom'=>'navigation.tomtom_daily_limit','sms'=>'roadclub.sms_limit'] as $service=>$key)
