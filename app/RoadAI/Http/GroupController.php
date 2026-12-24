@@ -18,6 +18,23 @@ final class GroupController
         abort_unless($t->user_id==auth()->id() || $t->accepted()->contains('user_id',auth()->id()),403);
     }
 
+    public function invite(Request $request, Trip $trip)
+    {
+        $target=(int)$request->validate(['person'=>'required|integer|exists:users,id'])['person'];
+        DB::transaction(function () use ($trip,$target) {
+            $t=Trip::lockForUpdate()->findOrFail($trip->id);
+            Gate::authorize('manage',$t);
+            \App\RoadAI\Models\Identity::requirePhone();
+            abort_if($target===auth()->id() || Trust::blocked($target),403);
+            abort_unless($t->status==='open' && $t->isUpcoming() && $t->freeSeats()>0,409);
+            abort_if($t->members()->where('user_id',$target)->exists(),409);
+            if (!DB::table('ra_inbox')->where(['user_id'=>$target,'trip_id'=>$t->id,'kind'=>'invitation'])->exists()) {
+                TripEvents::emit($t,'invitation',$target);
+            }
+        });
+        return back()->with('ok','Приглашение обработано. Для участия нужна заявка пассажира.');
+    }
+
     public function index(Trip $trip)
     {
         $this->check($trip);

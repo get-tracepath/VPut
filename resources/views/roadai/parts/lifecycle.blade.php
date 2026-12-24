@@ -20,7 +20,7 @@
 <form method="post" action="{{ route('ra.complete',$trip) }}">@csrf<button class="lifecycleAction">Мы приехали</button><small>Пассажиры получат запрос на подтверждение прибытия.</small></form>
 @elseif($trip->arrival_requested_at)
 @php($confirmed=$trip->accepted()->whereNotNull('arrival_confirmed_at')->count())
-<p>{{ $confirmed }} из {{ $trip->accepted()->count() }} пассажиров подтвердили прибытие.</p>
+<p>{{ $confirmed }} из {{ $trip->accepted()->count() }} заявок подтверждено после прибытия.</p>
 <small>Срок ответа: {{ $trip->confirmation_deadline_at?->format('d.m.Y H:i') }}. Без ответа поездка завершится только после истечения срока и при отсутствии открытых споров или SOS.</small>
 @if($trip->phase()==='disputed')<div class="notice" role="status">Есть обращение к модератору. Автоматическое завершение приостановлено.</div>@endif
 @if(!$own && $me->arrivalPending())

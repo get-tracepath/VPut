@@ -17,6 +17,7 @@ $price=$trip->by_distance?$trip->legFare($pickup,$dropoff):$trip->seatQuote($me?
 </div><div class="rideCost"><strong class="price">{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong><small>{{ $trip->freeSeats($pickup,$dropoff) }} своб. мест</small><small class="rideDate">{{ \Carbon\Carbon::parse($trip->departure)->format('d.m.Y') }}@if(!$trip->tollKnown()) · платные участки не учтены@endif</small></div></div>
 @if($pickup || $dropoff!==$trip->points->count()-1)<p>Ваш участок · {{ $trip->points[$pickup]->name }} → {{ $trip->points[$dropoff]->name }}. Время указано для полного пути.</p>@endif
 <small>{{ $trip->seat_price!==null?($trip->by_distance?'Цена участка':'Фиксированная цена'):'Оценка при добавлении одного места' }} · {{ $trip->departure_timezone ?: config('app.timezone') }} → {{ $trip->arrival_timezone ?: $trip->departure_timezone ?: config('app.timezone') }}</small>
+@if($start && $start->isFuture() && $start->lte(now()->addMinutes(15)))<strong class="chip">Выезд в ближайшие 15 минут</strong>@endif
 @if($trip->crosses)@include('roadai.parts.border')@endif
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">

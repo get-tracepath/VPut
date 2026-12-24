@@ -38,7 +38,7 @@ class InboxController
         }
         $trip = $row->trip;
         if ($row->kind === 'proposal') return to_route('ra.group',$trip);
-        if ($row->kind === 'match') {
+        if (in_array($row->kind,['match','invitation'],true)) {
             return $trip && $trip->status === 'open' && $trip->isUpcoming() && !\App\RoadAI\Services\Trust::blocked($trip->user_id)
                 ? to_route('ra.show',$trip) : to_route('ra.drivers');
         }

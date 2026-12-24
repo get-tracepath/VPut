@@ -51,6 +51,13 @@
 <section class="card stack" id="journeys"><h2>Поездки и модерация</h2><form class="row flow" action="{{ route('staff.home') }}#journeys"><label>Маршрут или водитель<input name="trip_q" maxlength="100" type="search" value="{{ $filters['trip_q']??'' }}"></label><label>Статус<select name="trip_state"><option value="">Все</option>@foreach(['overdue'=>'Требуют проверки','open'=>'Открыт набор','closed'=>'Набор закрыт','in_progress'=>'В пути','awaiting'=>'Ожидают подтверждения','disputed'=>'Открыт спор','done'=>'Завершены','cancelled'=>'Отменены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['trip_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Найти</button></form><div class="tableWrap"><table><thead><tr><th>Маршрут</th><th>Водитель</th><th>Дата</th><th>Статус · заявки</th><th>Действие</th></tr></thead><tbody>
 @forelse($trips as $trip)
 <tr><td><a href="{{ route('ra.show',$trip) }}">№ {{ $trip->id }} · {{ $trip->title() }}</a></td><td>{{ $trip->owner->name }}</td><td>{{ $trip->departure }}</td><td>{{ $trip->phaseLabel() }} · {{ $trip->members_count }}</td><td>
+@if(($filters['trip_state']??'')==='overdue' && $trip->state()==='active' && !$trip->departureTime()->addMinutes((int)$trip->minutes)->addHours(48)->isFuture())
+<details><summary>Отменить после проверки</summary>
+<form method="post" class="stack" action="{{ route('staff.cancel-overdue',$trip) }}" data-confirm="Подтверждаете отмену после проверки? Участники получат уведомление.">@csrf
+<small>Только для поездок без открытого SOS и запроса подтверждения. Сначала свяжитесь с участниками.</small>
+<select name="reason" required><option value="">Причина</option><option value="no_departure">Поездка не началась</option><option value="abandoned">Участники прекратили поездку</option></select>
+<input type="password" name="current_password" required placeholder="Пароль администратора" autocomplete="current-password"><button>Подтвердить отмену</button>
+</form></details>@endif
 @if($trip->status==='open')<form method="post" action="{{ route('staff.hide',$trip) }}">@csrf<button class="soft">Снять с публикации</button></form>
 @elseif(!$trip->started_at || $trip->completed_at || $trip->cancelled_at)<details><summary>Удалить поездку</summary><form method="post" action="{{ route('staff.destroy',$trip) }}" data-confirm="Удалить поездку и связанные данные навсегда?">@csrf @method('DELETE')
 <p>Будут удалены заявки, переписка и отзывы поездки.</p><input type="password" name="current_password" required placeholder="Ваш пароль" autocomplete="current-password"><button class="danger">Удалить навсегда</button></form></details>@endif</td></tr>

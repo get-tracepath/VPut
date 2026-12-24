@@ -279,4 +279,23 @@ class RoadWorkspaceTest extends TestCase
         $this->assertDatabaseHas('ra_reports',['id'=>$id,'assigned_to'=>$staff->id,'urgent'=>1,'outcome'=>'confirmed']);
         $this->assertDatabaseHas('ra_staff_audit',['action'=>'report_assigned','target_id'=>$id]);
     }
+    public function test_overdue_cancellation_needs_staff_password_and_no_open_sos(): void
+    {
+        $staff=$this->admin();
+        $session=$this->staffSession($staff);
+        $owner=User::factory()->create();
+        $trip=$this->ride($owner);
+        $path=route('staff.cancel-overdue',$trip);
+        $data=['current_password'=>'sample-password','reason'=>'no_departure'];
+        $this->actingAs($staff)->withSession($session)->postJson($path,$data)->assertStatus(409);
+        $trip->update(['departure'=>today()->subDays(5)->toDateString()]);
+        $this->actingAs($owner)->post(route('ra.signal',$trip))->assertRedirect();
+        $this->postJson($path,$data)->assertForbidden();
+        $this->actingAs($staff)->withSession($session)->postJson($path,$data)->assertStatus(409);
+        $this->post('/admin/alerts/'.DB::table('ra_distress')->value('id'))->assertRedirect();
+        $this->postJson($path,['current_password'=>'wrong']+$data)->assertUnprocessable();
+        $this->post($path,$data)->assertRedirect();
+        $this->assertNotNull($trip->fresh()->cancelled_at);
+        $this->assertDatabaseHas('ra_staff_audit',['action'=>'cancel_overdue','target_id'=>$trip->id]);
+    }
 }

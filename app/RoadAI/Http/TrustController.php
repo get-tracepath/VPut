@@ -209,7 +209,11 @@ class TrustController
         $scores=Review::where('target_id',$person->id)->join('ra_trips','ra_trips.id','=','ra_reviews.trip_id')
             ->selectRaw('ra_trips.user_id=ra_reviews.target_id as driving, avg(rating) as score, count(*) as votes')
             ->groupBy('driving')->get();
-        return view('roadai.person', compact('cancelled','finished','scores') + ['person' => $person, 'reviews' => Review::where('target_id', $person->id)->latest()->paginate(15)]);
+        $invitations=Trip::with(['points','members'])->where('user_id',auth()->id())->upcoming()->where('status','open')
+            ->whereDoesntHave('members',fn ($q)=>$q->where('user_id',$person->id))
+            ->whereNotIn('id',DB::table('ra_inbox')->where(['user_id'=>$person->id,'kind'=>'invitation'])->select('trip_id'))
+            ->orderBy('departure')->limit(20)->get()->filter(fn ($t)=>$t->freeSeats()>0);
+        return view('roadai.person', compact('invitations','cancelled','finished','scores') + ['person' => $person, 'reviews' => Review::where('target_id', $person->id)->latest()->paginate(15)]);
     }
 
     public function safety(Request $r, User $person)

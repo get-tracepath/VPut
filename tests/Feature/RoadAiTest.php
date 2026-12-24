@@ -631,6 +631,11 @@ class RoadAiTest extends TestCase
         $this->artisan('vput:finalize-trips')->assertExitCode(0);
         $this->artisan('vput:finalize-trips')->assertExitCode(0);
         $this->assertSame(1,\DB::table('ra_inbox')->where(['user_id'=>$passenger->id,'kind'=>'match'])->count());
+        $this->actingAs($driver)->get('/roadai/traveller/'.$passenger->id)->assertOk()->assertSee('Пригласить в поездку');
+        $this->post($url.'/invite',['person'=>$passenger->id])->assertRedirect();
+        $this->post($url.'/invite',['person'=>$passenger->id])->assertRedirect();
+        $this->assertSame(1,\DB::table('ra_inbox')->where('kind','invitation')->count());
+        $this->assertDatabaseCount('ra_members',0);
         $this->actingAs($passenger)->get('/roadai/traveller/'.$driver->id)->assertOk();
         $this->post($url.'/join')->assertRedirect();
         $this->get($url.'/group')->assertForbidden();

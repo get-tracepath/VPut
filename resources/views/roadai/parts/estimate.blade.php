@@ -21,6 +21,8 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 <div class="row spread"><span>{{ $k }}</span><strong>{{ $k==="Платные трассы" && !$tollKnown ? "Не учтены" : $rub($v) }}</strong></div>
 @endforeach
 <small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} л/100 км, коэффициент {{ $e->factor }}, литр — {{ $rub($e->price) }}.</small>
+@if($trip->seat_price!==null)<p>Смета показывает расходы поездки. Для заявок действует отдельная цена водителя.</p>@endif
 <details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
 <button type="button" class="soft" data-print>Печать / Сохранить PDF</button>
 </section>
+

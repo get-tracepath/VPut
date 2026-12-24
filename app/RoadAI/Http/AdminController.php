@@ -129,6 +129,28 @@ class AdminController
         return view('roadai.admin', compact('metrics','arrivalDisputes', 'requests', 'stats', 'series', 'tripSeries', 'alerts', 'q', 'users', 'trips', 'reviews', 'filters', 'bookings', 'reports', 'audit', 'usage'));
     }
 
+    public function cancelOverdue(Request $request,Trip $trip)
+    {
+        $request->validate(['current_password'=>'required|current_password:web','reason'=>'required|in:abandoned,no_departure']);
+        DB::transaction(function () use ($trip,$request) {
+            $t=Trip::lockForUpdate()->findOrFail($trip->id);
+            abort_if($t->user_id==auth()->id() || $t->accepted()->contains('user_id',auth()->id()),403);
+            abort_if($t->state()!=='active' || $t->arrival_requested_at ||
+                $t->departureTime()->addMinutes((int)$t->minutes)->addHours(48)->isFuture() ||
+                $t->started_at?->gt(now()->subHours(48)) ||
+                DB::table('ra_distress')->where('trip_id',$t->id)->whereNull('resolved_at')->exists(),409);
+            $t->update(['status'=>'closed','cancelled_at'=>now(),'share'=>null]);
+            $t->members()->where('status','pending')->update(['status'=>'declined']);
+            \App\RoadAI\Services\TripLifecycle::record($t,'staff_cancelled');
+            StaffAudit::record('cancel_overdue','trip',$t->id,['reason'=>$request->input('reason')]);
+            \App\RoadAI\Services\TripEvents::emit($t,'cancelled',$t->user_id);
+            foreach ($t->members->whereIn('status',['pending','accepted']) as $m) {
+                \App\RoadAI\Services\TripEvents::emit($t,'cancelled',$m->user_id,$m);
+            }
+        });
+        return back()->with('ok','Поездка отменена. Данные и обращения сохранены.');
+    }
+
     public function assign(Request $request,int $id)
     {
         $data=$request->validate(['urgent'=>'required|boolean']);
