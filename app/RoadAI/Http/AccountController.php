@@ -81,6 +81,18 @@ class AccountController
         return $this->persistCar($r, new Car($data + ['user_id' => auth()->id()]));
     }
 
+    public function limits(Request $request, Car $car)
+    {
+        Gate::authorize('manage',$car);
+        $data=$request->validate([
+            'tank_capacity'=>'required|numeric|decimal:0,2|between:1,500',
+            'fuel_reserve'=>'required|numeric|decimal:0,2|min:0|lt:tank_capacity',
+            'passenger_capacity'=>'present|nullable|integer|between:1,12',
+        ]);
+        $car->forceFill($data)->save();
+        return response()->json(['ok'=>true]);
+    }
+
     public function style(Request $r, Car $car)
     {
         Gate::authorize('manage', $car);
@@ -132,3 +144,4 @@ class AccountController
         return redirect(route('ra.account').'#garage');
     }
 }
+

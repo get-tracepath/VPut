@@ -51,7 +51,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id','depa
 <button type="button" data-next>Далее · Авто и бюджет →</button></div>
 <div data-stage="1" class="stack"><section class="card stack"><h2>Авто и бюджет</h2>
 <label>Мои машины<select name="car_id" id="cars"><option value="">Ручной ввод</option>
-@foreach($cars as $car)<option value="{{ $car->id }}" data-fuel="{{ $car->fuel }}" data-rate="{{ $car->consumption }}">{{ $car->model }}</option>@endforeach
+@foreach($cars as $car)<option value="{{ $car->id }}" data-tank="{{ $car->tank_capacity }}" data-reserve="{{ $car->fuel_reserve }}" data-capacity="{{ $car->passenger_capacity }}" data-fuel="{{ $car->fuel }}" data-rate="{{ $car->consumption }}">{{ $car->model }}</option>@endforeach
 </select></label>
 @include('roadai.parts.catalog')
 <label>Марка и модель<input name="vehicle" maxlength="100" placeholder="Марка и модель" required></label>
@@ -68,6 +68,10 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id','depa
 <label>Резерв, л<input id="tankReserve" type="number" step="any" value="8"></label>
 <label>Часов за рулём в день<input id="driveHours" type="number" step="any" value="8"></label>
 </div>
+<div class="stack" id="carParameters" hidden>
+<label>Пассажирских мест без водителя<input type="number" id="passengerLimit" min="1" max="12" placeholder="Не задано"></label>
+<button type="button" class="soft" id="storeLimits">Сохранить бак, резерв и места для этой машины</button>
+<small role="status" id="limitsState"></small></div>
 <small>Ориентировочный план по средней скорости и расходу. После остановки предполагается полный бак. Проверьте подъезд, часы работы и наличие топлива. Открывайте места, чтобы добавить их в маршрут.</small>
 <button type="button" class="soft" id="suggestStops">Подобрать по маршруту</button>
 <div id="stopPlan" class="stack" aria-live="polite"></div></details>
@@ -140,5 +144,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id','depa
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui12') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui13') }}"></script>@endpush
 

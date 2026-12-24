@@ -59,7 +59,10 @@ class TripController
                 abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
             }
             if (! empty($d['car_id'])) {
-                Car::where('user_id', auth()->id())->findOrFail($d['car_id']);
+                $car=Car::where('user_id', auth()->id())->lockForUpdate()->findOrFail($d['car_id']);
+                if ($car->passenger_capacity!==null && $d['crew']-1+($d['publish_seats']??0)>$car->passenger_capacity) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['crew'=>'Экипаж и свободные места превышают вместимость автомобиля.']);
+                }
             }
             $navigation = $path ? Arr::only($path, ['segments', 'asof', 'delay', 'avoid', 'provider']) : null;
             if (array_key_exists('toll_known', $d)) {

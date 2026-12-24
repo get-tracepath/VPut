@@ -5,9 +5,13 @@ const browser=await chromium.launch();
 try {
     const page=await browser.newPage({baseURL:base,serviceWorkers:'block'});
     page.setDefaultTimeout(9000);
-    const errors=[];
+    const errors=[], simulated=[];
     page.on('pageerror',err=>errors.push(err.message));
     page.on('response',response=>{
+        if(response.headers()['x-vput-test']==='partial-retry') {
+            simulated.push([response.status(),response.url()]);
+            return;
+        }
         if(response.status()>=500 && response.url().startsWith(base)) errors.push(response.url());
     });
     await page.route('**/*',route=>route.request().url().startsWith(base+'/') ? route.continue() : route.abort());
@@ -56,7 +60,7 @@ try {
     await page.route('**/roadai/places',route=>{
         const {section}=route.request().postDataJSON();
         requested.push(section);
-        if(section===3 && requested.filter(i=>i===3).length===1) return route.fulfill({status:503,json:{message:'test'}});
+        if(section===3 && requested.filter(i=>i===3).length===1) return route.fulfill({status:503,headers:{'x-vput-test':'partial-retry'},json:{message:'test'}});
         return route.fulfill({json:{items:[],offline:false}});
     });
     await page.goto('/roadai');
@@ -70,6 +74,7 @@ try {
     await page.locator('#filters summary').click();
     await page.locator('#retryPlaces').click();
     await page.waitForFunction(()=>document.querySelector('#scan').textContent.includes('1 из 1'));
+    assert.deepEqual(simulated,[[503,base+'/roadai/places']]);
     assert.deepEqual(requested.sort(),[0,3,3,6]);
     console.log('Checked city projection and partial retry with stubbed map responses');
     const driver=await browser.newPage({baseURL:base,serviceWorkers:'block'});

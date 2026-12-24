@@ -39,10 +39,14 @@ class CommunityController
         $d['by_distance']=!empty($d['by_distance']) && isset($d['fixed_rubles']);
         abort_if($d['by_distance'] && $trip->points->contains(fn ($p)=>$p->route_ppm===null),422);
         unset($d['fixed_rubles']);
-        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
-            ->update($d + ['status' => 'open']), 409);
-
-        \App\RoadAI\Services\Saved::published($trip);
+        DB::transaction(function () use ($trip,$d) {
+            $capacity=$trip->car_id ? \App\Models\Car::whereKey($trip->car_id)->lockForUpdate()->value('passenger_capacity') : null;
+            if ($capacity!==null && $trip->crew-1+$d['seats']>$capacity) {
+                throw ValidationException::withMessages(['seats'=>'Число пассажиров превышает вместимость автомобиля.']);
+            }
+            abort_unless(Trip::whereKey($trip->id)->where('status','private')->upcoming()->update($d+['status'=>'open']),409);
+            \App\RoadAI\Services\Saved::published($trip);
+        });
         return to_route('ra.people');
     }
 

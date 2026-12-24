@@ -392,7 +392,30 @@ $("#add").onclick = () => insert({ name: "", lat: "", lon: "" });
 $("#build").onclick = build;
 form.oninput = (e) =>
     ["minutes", "km"].includes(e.target.name) ? invalidate(false) : calculate();
+function loadLimits() {
+    const opt=$("#cars").selectedOptions[0];
+    $('#carParameters').hidden=!opt?.value;
+    $('#tankSize').value=opt?.dataset.tank||'';
+    $('#tankLeft').value='';
+    $('#tankReserve').value=opt?.dataset.reserve||'8';
+    $('#passengerLimit').value=opt?.dataset.capacity||'';
+    $('#limitsState').textContent='';
+    $('#stopPlan').replaceChildren();
+}
+$('#storeLimits').onclick=async () => {
+    const opt=$("#cars").selectedOptions[0];
+    if (!opt?.value) return;
+    const values={tank_capacity:$('#tankSize').value,fuel_reserve:$('#tankReserve').value,passenger_capacity:$('#passengerLimit').value||null};
+    try {
+        await post('cars/'+opt.value+'/limits',values);
+        Object.assign(opt.dataset,{tank:values.tank_capacity,reserve:values.fuel_reserve,capacity:values.passenger_capacity||''});
+        if(opt.selected) text('limitsState','Параметры машины сохранены.');
+    } catch {
+        if(opt.selected) text('limitsState','Проверьте объём бака, резерв и число мест.');
+    }
+};
 $("#cars").onchange = () => {
+    loadLimits();
     const opt = $("#cars").selectedOptions[0];
     if (opt.dataset.rate) {
         fields.vehicle.value = opt.textContent;
@@ -403,6 +426,7 @@ $("#cars").onchange = () => {
 };
 bindSubmit({form,fields,defaults,n,text,basket,validPoints,current});
 ({points,aiImported}=initialRoute({points,copy,cities,city,fields,text}));
+loadLimits();
 const {planStops,renderTowns}=bindSuggestions({fields,n,text,cities,filters,current,reserve,showStop,changeCategories,calculate});
 const card = $("#stopCard");
 function mode(index = -1) {

@@ -43,6 +43,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::post('incidents', [MapController::class, 'incidents'])->middleware('throttle:12,1,ra-incidents')->name('incidents');
         Route::post('nearby', [MapController::class, 'nearby'])->middleware('throttle:20,1,ra-nearby')->name('nearby');
         Route::get('cars/{car}/image', [AccountController::class, 'image'])->name('carimage');
+        Route::post('cars/{car}/limits',[AccountController::class,'limits'])->middleware('throttle:10,1,car-limits')->name('car.limits');
         Route::post('cars/{car}/style', [AccountController::class, 'style'])->name('carstyle');
         Route::post('path', [MapController::class, 'path'])->middleware('throttle:10,1,ra-path')->name('path');
         Route::post('places', [MapController::class, 'places'])->middleware('throttle:30,1,ra-places')->name('places');

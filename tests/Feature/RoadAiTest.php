@@ -667,4 +667,21 @@ class RoadAiTest extends TestCase
         $this->post('/roadai/trips/'.$trip->id.'/join',['pickup'=>1,'seats_count'=>2])->assertRedirect();
         $this->assertDatabaseHas('ra_members',['user_id'=>$passenger->id,'agreed_price'=>50000]);
     }
+    public function test_car_limits_apply_to_publishing_only_owned_car(): void
+    {
+        [$driver,$other]=User::factory()->count(2)->create();
+        PhoneCode::bind($driver->id,'+79991112244');
+        $car=Car::create(['user_id'=>$driver->id,'model'=>'Rio','fuel'=>'АИ-95','consumption'=>7]);
+        $path=route('ra.car.limits',$car);
+        $limits=['tank_capacity'=>45,'fuel_reserve'=>8,'passenger_capacity'=>4];
+        $this->actingAs($other)->postJson($path,$limits)->assertForbidden();
+        $this->actingAs($driver)->postJson($path,['fuel_reserve'=>45]+$limits)->assertUnprocessable();
+        $this->postJson($path,$limits)->assertOk();
+        $this->get(route('ra.plan',['vehicle'=>$car->id]))->assertOk()->assertSee('data-capacity="4"',false);
+        $data=$this->data()+['car_id'=>$car->id];
+        $this->postJson('/roadai/trips',$data+['publish_seats'=>4])->assertUnprocessable();
+        $this->postJson('/roadai/trips',$data)->assertCreated();
+        $this->postJson(route('ra.publish',Trip::firstOrFail()),['seats'=>4])->assertUnprocessable();
+        $this->post(route('ra.publish',Trip::firstOrFail()),['seats'=>3])->assertRedirect();
+    }
 }

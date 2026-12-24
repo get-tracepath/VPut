@@ -1,7 +1,7 @@
 <h2>Условия и публикация</h2>
-<label>Фиксированная цена за место, ₽<input type="number" min="1" max="1000000" name="fixed_rubles" placeholder="Делить расходы" value="{{ $trip->seat_price ?? null ? $trip->seat_price / 100 : '' }}"></label>
+<label>Фиксированная цена за место, ₽<input type="number" min="1" max="1000000" name="fixed_rubles" placeholder="Делить расходы" value="{{ $copy?->seat_price ? $copy->seat_price / 100 : '' }}"></label>
 <small>Оставьте поле пустым для разделения расходов. По умолчанию цена одинакова на всех участках.</small>
-<label class="tick"><input type="checkbox" name="by_distance" value="1" @checked(!empty($trip->by_distance))> Снизить фиксированную цену пропорционально длине участка</label>
+<label class="tick"><input type="checkbox" name="by_distance" value="1" @checked(!empty($copy->by_distance))> Снизить фиксированную цену пропорционально длине участка</label>
 <label>Свободных мест для публикации<input type="number" name="publish_seats" min="1" max="12" placeholder="От 1 до 12"></label>
 <div class="termGroups">
 @foreach(['ac'=>'❄','smoke'=>'🚭','pets'=>'🐾','luggage'=>'🧳','seat'=>'🧸','talk'=>'💬','music'=>'♫','company'=>'◎'] as $key=>$icon)
