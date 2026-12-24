@@ -35,6 +35,7 @@
 @if($askLocation)
 <script type="module" src="{{ asset('roadai-assets/js/location.js') }}"></script>
 @endif
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css') }}">
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
@@ -42,9 +43,12 @@
 @if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
 <nav class="row primaryNav" aria-label="Основное меню">
 @foreach(['plan'=>['Планировщик','M4 19h11a4 4 0 1 0 0-8H9a3 3 0 1 1 0-6h10M16 2l3 3-3 3'],'drivers'=>['Найти поездку','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6'],'people'=>['Чаты и заявки','M3 5h18v13H9l-6 4z'],'ai'=>['ИИ-помощник','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z']] as $key=>[$label,$path])
-<a @class(['active'=>request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))]) @if(request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))) aria-current="page" @endif href="{{ route($key==='people'?'ra.chats':'ra.'.$key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg><span>{{ $label }}</span></a>
+<a @class(['active'=>request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))]) @if(request()->routeIs('ra.'.$key) || ($key==='people' && request()->routeIs('ra.chat','ra.chats','ra.notifications')) || ($key==='drivers' && request()->routeIs('ra.show'))) aria-current="page" @endif href="{{ route($key==='people'?'ra.chats':'ra.'.$key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg><span class="longLabel">{{ $label }}</span><span class="shortLabel">{{ ['plan'=>'Карта','drivers'=>'Поездки','people'=>'Чаты','ai'=>'ИИ'][$key] }}</span></a>
 @endforeach
-<a class="howNav" href="{{ route('ra.home') }}#how-it-works">Как это работает</a>
+@auth
+<a @class(['mobileProfile','active'=>request()->routeIs('ra.account','ra.saved')]) href="{{ route('ra.account') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></a>
+@endauth
+<a class="howNav"  href="{{ route('ra.home') }}#how-it-works">Как это работает</a>
 </nav>
 @endif
 @if(auth()->check() && !request()->routeIs('ra.shared'))
@@ -80,3 +84,4 @@
 @stack('scripts')
 <script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=2"></script>
 </body></html>
+

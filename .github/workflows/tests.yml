@@ -48,3 +48,29 @@ jobs:
       - name: JavaScript syntax checks
         run: find public/roadai-assets/js -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$0"'
       - run: node --test tests/js/*.test.mjs
+
+      - name: Check desktop and mobile journeys in Chromium
+        env:
+          APP_ENV: testing
+          APP_URL: http://127.0.0.1:8000
+          DB_CONNECTION: mysql
+          DB_DATABASE: vput_test
+          DB_USERNAME: vput_test
+          DB_PASSWORD: vput-test-only
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+          ROADAI_AUTH: 'true'
+          ROADAI_SMS_DRIVER: disabled
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+        run: |
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          export BROWSER_PASSWORD="$(openssl rand -hex 18)"
+          php artisan migrate --force
+          php artisan tinker --execute='App\Models\User::factory()->create(["email"=>"browser@example.test","password"=>getenv("BROWSER_PASSWORD")]);'
+          npm install --prefix tests/browser --no-save --ignore-scripts playwright@1.56.1
+          tests/browser/node_modules/.bin/playwright install chromium --only-shell
+          php artisan serve --host=127.0.0.1 --port=8000 >/tmp/vput-browser.log 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail -s -o /dev/null http://127.0.0.1:8000/roadai/login
+          node tests/browser/check.mjs

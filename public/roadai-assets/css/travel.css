@@ -1,0 +1,16 @@
+.club .bar .primaryNav .mobileProfile, .primaryNav .shortLabel {display:none}
+.club [data-booking] output {display:block; font-weight:700; color:#087666}
+.club [data-booking] select, #planner select[name$="_timezone"] {width:100%; min-width:0; max-width:100%}
+.club:is([data-page="ra.group"],[data-page="ra.saved"]) main {max-width:980px; overflow-wrap:anywhere}
+.club:is([data-page="ra.group"],[data-page="ra.saved"]) .tile > div {min-width:0}
+.club #stopPlan button {white-space:normal; text-align:left}
+@media (max-width:930px) {
+    .club .bar .primaryNav a.mobileProfile { display:flex }
+    .club .bar .primaryNav a .longLabel, .club .bar .primaryNav a.howNav { display:none }
+    .club .bar .primaryNav a .shortLabel { display:block }
+    .club .bar .primaryNav a {padding:5px 1px; gap:4px; font-size:clamp(10px,2.8vw,12px); align-items:center; justify-content:center}
+    .club .bar .primaryNav {gap:0; display:flex; flex-wrap:nowrap}
+    .club .bar .primaryNav a svg {height:20px; width:20px}
+    .club #dayPlan .two, .club #stopOptions .two {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .club #dayPlan input,.club #stopOptions input {min-width:0;width:100%}
+}
