@@ -43,6 +43,38 @@ class RoadNavigationTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), 'alternatives=true'));
     }
 
+    public function test_full_precision_and_reuse_are_scoped_to_user_and_direction(): void
+    {
+        config(['navigation.tomtom'=>null,'navigation.gis_enabled'=>false]);
+        Http::fake(['*'=>Http::response(['routes'=>[[
+            'distance'=>325000, 'duration'=>14400, 'geometry'=>'_c_vkB_ch~zB~bpF`c`|@~~nt@|ncsF',
+        ]]])]);
+        $this->actingAs(User::factory()->create());
+        $path = fn ($points) => $this->postJson('/roadai/path',compact('points'))->assertOk();
+        $first = $path($this->points)->assertHeader('Server-Timing')
+            ->assertJsonPath('line.1',[56.876544,63.999999])->json();
+        $path($this->points)->assertJsonPath('key',$first['key']);
+        Http::assertSentCount(1);
+        Http::assertSent(fn($request)=>str_contains($request->url(),'geometries=polyline6'));
+        $path(array_reverse($this->points));
+        Http::assertSentCount(2);
+        $this->actingAs(User::factory()->create());
+        $this->assertNotSame($first['key'],$path($this->points)->json('key'));
+        Http::assertSentCount(3);
+    }
+
+    public function test_large_route_compression_respects_browser_preferences(): void
+    {
+        $route=['points'=>$this->points,'line'=>array_fill(0,4000,[56.123456,60.123456]),'meters'=>325000];
+        $this->mock(RoadNetwork::class)->shouldReceive('options')->once()->andReturn([$route]);
+        $this->actingAs(User::factory()->create());
+        $send=fn($encoding)=>$this->postJson('/roadai/path',['points'=>$this->points],['Accept-Encoding'=>$encoding])->assertOk();
+        $raw=$send('gzip;q=0')->assertHeaderMissing('Content-Encoding')->getContent();
+        $body=$send('gzip')->assertHeader('Content-Encoding','gzip')->getContent();
+        $this->assertLessThan(strlen($raw),strlen($body));
+        $this->assertEquals($route['line'],json_decode(gzdecode($body),true)['line']);
+    }
+
     public function test_traffic_sections_and_avoid()
     {
         config(['navigation.tomtom' => 'example']);
@@ -122,3 +154,4 @@ class RoadNavigationTest extends TestCase
     }
 
 }
+

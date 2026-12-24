@@ -4,7 +4,6 @@ namespace App\RoadAI\Services;
 
 use App\Models\Car;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 
 final class AssistantActions
 {
@@ -198,8 +197,7 @@ final class AssistantActions
         $rub=$price['prices'][$grade]??null;
         if (!$rub || !$car->consumption) return 'Нет свежей цены или расхода для расчёта. Уточните данные в планировщике.';
         try {
-            $key='ra:ai-distance:'.auth()->id().':'.hash('sha256',serialize([$points,$settings['avoid']]));
-            $meters=Cache::remember($key,300,fn()=>app(RoadNetwork::class)->options($points,$settings['avoid'])[0]['meters']);
+            $meters = RoutePlans::get(app(RoadNetwork::class), $points, $settings['avoid'])[0]['meters'];
         } catch (\Throwable) {
             return 'Не удалось подтвердить дорожный маршрут. Проверьте его на карте.';
         }

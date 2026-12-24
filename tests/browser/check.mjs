@@ -33,6 +33,16 @@ try {
             const response=await page.goto('/roadai'+path);
             assert.equal(response.status(),200,path);
             await page.locator('main').waitFor();
+            if (!path || path==='/ai') {
+                const controls=path ? ['#ask','#ask button','#clearChat','#quickPrompts button'] :
+                    ['#build','#add','#swapRoute','.stepNav button','input[name=departure]'];
+                for (const selector of controls) {
+                    const radius=await page.locator(selector).first().evaluate(el=>getComputedStyle(el).borderTopLeftRadius);
+                    assert.equal(radius,'12px',selector);
+                }
+                const surface=path ? '.aiConversation .bubble' : '.plannerPanel';
+                assert.equal(await page.locator(surface).first().evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'22px',surface);
+            }
             if (!path) {
                 await page.locator('#points .way').first().waitFor();
                 const box=async selector=>page.locator(selector).first().boundingBox();
@@ -96,6 +106,8 @@ try {
     await page.waitForURL('**/roadai/saved');
     await page.getByText('Отписаться').click();
     await page.getByText('Запись удалена.').waitFor();
+    let pathRequests=0;
+    page.on('request',req=>{ if (req.url()===base+'/roadai/path') pathRequests++; });
     await page.route('**/roadai/path',route=>route.fulfill({json:{
         key:'00000000-0000-4000-8000-000000000001',minutes:240,meters:325000,
         line:[[57.153,65.534],[56.85,62.71],[56.838,60.605]],
@@ -112,7 +124,11 @@ try {
     await page.fill('input[data-route-index="0"]','Тюмень');
     await page.fill('input[data-route-index="1"]','Екатеринбург');
     await page.click('#build');
+    await page.locator('#alongRoute summary').waitFor();
+    await page.click('#build');
     await page.locator('#alongRoute summary').click();
+    assert.equal(pathRequests,1);
+    console.log('Checked repeat route without a second network request');
     await page.locator('#townOptions button').filter({hasText:'Камышлов'}).first().waitFor();
     await page.locator('#filters summary').click();
     await page.locator('input[name=poiFilter][value="АЗС"]').check();

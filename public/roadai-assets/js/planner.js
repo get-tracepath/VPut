@@ -61,6 +61,7 @@ function invalidate(reset = true) {
     }
     $("#pickMode").hidden = true;
     routeController?.abort();
+    busy(false);
     revision++;
     search++;
     if (reset || key) fields.toll.value = "";
@@ -76,7 +77,7 @@ function invalidate(reset = true) {
         "routeState",
         reset ? "Точки изменены. Постройте путь заново." : "Ручной расчёт",
     );
-    resetPlaces();
+    resetPlaces(false);
     text("poiState", "Для поиска нужен построенный путь.");
     draw(points, [], false);
     calculate();
@@ -137,7 +138,7 @@ $("#avoid").onchange = () => {
     build();
 };
 async function build() {
-    if (!validPoints() || applying) return;
+    if (applying || $("#build").disabled || !validPoints()) return;
     if (
         basket.size &&
         !confirm("При перестроении сбросится выбор остановок. Продолжить?")
@@ -151,6 +152,7 @@ async function build() {
         return;
     invalidate();
     const version = revision;
+    busy(true);
     text("routeState", "Рассчитываем маршрут…");
     try {
         const data = await requestPath({ points, avoid: $("#avoid").checked });
@@ -161,7 +163,15 @@ async function build() {
             text("routeState", err.message);
             if (err.fields) window.roadErrors(form, err.fields);
         }
+    } finally {
+        if (version === revision) busy(false);
     }
+}
+function busy(value) {
+    const button = $("#build");
+    button.disabled = value;
+    button.setAttribute('aria-busy', String(value));
+    button.textContent = value ? 'Строим путь…' : 'Построить путь';
 }
 function setRoute(data, keep = false, index = null) {
     if (index === null) {
@@ -217,7 +227,7 @@ function setRoute(data, keep = false, index = null) {
         data.segments || [],
         variants.filter((r) => r.key !== key).map((r) => r.line),
     );
-    resetScan();
+    resetScan(false);
     if (category()) scan();
 }
 const nearest = (p) => nearestPointIndex(line, p);
@@ -227,10 +237,24 @@ const category = () => filters.some(input => input.checked);
 const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
 let filterTimer, routeController, poiController, remaining=[], retryAt=0;
 const sections=new Map();
-function requestPath(payload) {
+// In-memory only. Stop using a live estimate before the server's refresh window.
+const recentPaths = new Map();
+async function requestPath(payload) {
     routeController?.abort();
     routeController=new AbortController();
-    return post('path',payload,routeController.signal);
+    const signature = JSON.stringify([payload.avoid, payload.points.map(p=>[p.name,+p.lat,+p.lon])]);
+    const entry = recentPaths.get(signature);
+    if (entry && performance.now() < entry.expires) return entry.data;
+    const signal = routeController.signal;
+    const data = await post('path',payload,signal);
+    if (!signal.aborted && data.key && data.line?.length) {
+        const age = Math.max(0,Number(data.cacheAgeMs) || 0);
+        const ttl = Math.max(0, 90000-age);
+        recentPaths.delete(signature);
+        if (recentPaths.size >= 4) recentPaths.delete(recentPaths.keys().next().value);
+        recentPaths.set(signature,{data,expires:performance.now()+ttl});
+    }
+    return data;
 }
 const basket = new Map();
 const identity = (p) => p.lat + ":" + p.lon;
@@ -283,7 +307,7 @@ filters.forEach(input => {input.checked=false; input.onchange=changeCategories;}
 $("#poiClear").onclick = () => {filters.forEach(input=>input.checked=false);changeCategories();};
 document.addEventListener("pointerdown", e=>{if(!$("#filters").contains(e.target))$("#filters").open=false;});
 $("#filters").addEventListener("keydown", e=>{if(e.key==="Escape"){$("#filters").open=false;$("#poiCategory").focus();}});
-function resetScan() {
+function resetScan(clearPins = true) {
     poiController?.abort();
     remaining=[];
     retryAt=0;
@@ -296,7 +320,7 @@ function resetScan() {
     text("scan", "");
     text("snapshot", "");
     text("poiState", category() ? "Постройте маршрут для поиска мест." : "");
-    pins([], null);
+    if (clearPins) pins([], null);
 }
 async function scan(retry=false) {
     if (!key || !category() || scanning) return;
@@ -379,10 +403,10 @@ $("#applyStops").onclick = async () => {
         reflect();
     }
 };
-function resetPlaces() {
+function resetPlaces(clearPins = true) {
     basket.clear();
     reflect();
-    resetScan();
+    resetScan(clearPins);
 }
 $("#swapRoute").onclick = () => {
     if (applying || (basket.size && !confirm("Изменить направление и сбросить выбранные остановки?"))) return;

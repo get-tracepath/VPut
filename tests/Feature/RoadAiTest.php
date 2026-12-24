@@ -329,6 +329,8 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/ai',['prompt'=>'Посчитай бензин из Тюмени в Екатеринбург на троих'])
             ->assertOk()->assertJsonPath('settings.vehicle',$car->id)->assertJsonPath('settings.crew',3)
             ->assertJsonPath('answer',fn($s)=>str_contains($s,'480,00 ₽') && !str_contains($s,'PrivateCar'));
+        // Opening the same route from the chat must not consume another provider request.
+        $this->postJson('/roadai/path',['points'=>$this->data()['points']])->assertOk()->assertJsonPath('meters',300000);
         $this->postJson('/roadai/ai',['prompt'=>'А если нас четверо?'])->assertOk()
             ->assertJsonPath('answer',fn($s)=>str_contains($s,'360,00 ₽'));
         $this->postJson('/roadai/ai',['prompt'=>'Давай через Тобольск без платных дорог'])->assertOk()

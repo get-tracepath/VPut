@@ -5,6 +5,7 @@ namespace App\RoadAI\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 
 class RoadNetwork
 {
@@ -30,13 +31,18 @@ class RoadNetwork
             }
         }
         $live = filled(config('navigation.tomtom'));
-        if ($live) {
+        $cooldown = 'ra:traffic:cooldown:'.hash('sha256', (string)config('navigation.tomtom'));
+        if ($live && !Cache::has($cooldown)) {
             try {
                 $routes = $this->traffic($points, $avoid);
                 if ($routes) {
                     return $gisAttempt ? array_map(fn ($r) => array_replace($r, ['fallback' => true]), $routes) : $routes;
                 }
             } catch (\Throwable $e) {
+                if ($e instanceof ConnectionException || ($e instanceof RequestException
+                    && in_array($e->response->status(), [401,403,429,502,503,504],true))) {
+                    Cache::put($cooldown, true, 30);
+                }
                 logger()->warning('RoadAI routing', ['provider' => 'TomTom', 'error' => $e::class]);
             }
         }
@@ -46,10 +52,12 @@ class RoadNetwork
         $coords = implode(';', array_map(fn ($p) => round($p['lon'], 6).','.round($p['lat'], 6), $points));
         $url = rtrim(config('roadai.osrm'), '/').'/route/v1/driving/'.$coords;
         $data = Http::timeout(4)->connectTimeout(2)->retry(2, 150, fn ($e) =>
-            $e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true))->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'true'])->throw()->json('routes');
+            $e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true))->get($url, ['overview' => 'full', 'geometries' => 'polyline6', 'alternatives' => 'true'])->throw()->json('routes');
         $list = [];
         foreach (array_slice($data ?? [], 0, 4) as $r) {
-            $line = array_map(fn ($p) => [$p[1], $p[0]], $r['geometry']['coordinates'] ?? []);
+            $geometry = $r['geometry'] ?? [];
+            $line = is_string($geometry) ? self::decodeLine($geometry)
+                : array_map(fn ($p) => [$p[1], $p[0]], $geometry['coordinates'] ?? []);
             $list[] = $this->pack($points, $line, $r['distance'] ?? 0, $r['duration'] ?? 0, 'OSRM', null, [], false, $live || $gisAttempt);
         }
         $list = $this->ordered($list);
@@ -60,9 +68,37 @@ class RoadNetwork
         return $list;
     }
 
+    // OSRM polyline6 preserves the full path at microdegree precision.
+    private static function decodeLine(string $encoded): array
+    {
+        $line = [];
+        $coord = [0, 0];
+        $end = strlen($encoded);
+        for ($i=0; $i<$end;) {
+            foreach ([0, 1] as $axis) {
+                $delta = $shift = 0;
+                do {
+                    if ($i >= $end || $shift > 30) return [];
+                    $chunk = ord($encoded[$i++])-63;
+                    if ($chunk < 0 || $chunk > 63) return [];
+                    $delta |= ($chunk & 31) << $shift;
+                    $shift += 5;
+                } while ($chunk >= 32);
+                $coord[$axis] += ($delta & 1) ? ~($delta >> 1) : ($delta >> 1);
+            }
+            $line[] = [$coord[0]/1000000, $coord[1]/1000000];
+        }
+        return $line;
+    }
+
     private function ordered($list)
     {
-        return collect($list)->filter()->unique(fn ($v) => hash('sha256', serialize($v['line'])))->sortBy('minutes')->take(3)->values()->all();
+        $routes = collect($list)->filter()->unique(fn ($v) => hash('sha256', serialize($v['line'])))
+            ->sortBy('minutes')->take(3)->values()->all();
+        foreach ($routes as $i=>$route) {
+            $routes[$i]['borders'] = Frontiers::check($route['line']);
+        }
+        return $routes;
     }
 
     private function pack($points, $line, $meters, $seconds, $provider, $delay, $segments, $avoid, $fallback = false)
@@ -75,7 +111,7 @@ class RoadNetwork
                 return null;
             }
         }
-        $borders = Frontiers::check($line);
+        $borders = null;
 
         return compact('points', 'line', 'provider', 'delay', 'segments', 'avoid', 'fallback', 'borders') + ['meters' => (int) round($meters), 'minutes' => (int) ceil($seconds / 60), 'asof' => now()->toIso8601String()];
     }

@@ -7,7 +7,8 @@ use App\RoadAI\Services\RoadNetwork;
 use App\RoadAI\Services\TrafficEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
+use App\RoadAI\Services\RoutePlans;
+use Symfony\Component\HttpFoundation\AcceptHeader;
 use Illuminate\Validation\Rule;
 
 class MapController
@@ -21,26 +22,30 @@ class MapController
     {
         $points = $r->validate(TripRequest::points() + ['avoid' => 'sometimes|boolean'])['points'];
         $avoid = $r->boolean('avoid');
-        $gis = \App\RoadAI\Services\TwoGisRouting::eligible($points);
-        $tomtom = filled(config('navigation.tomtom'));
-        $live = $gis || $tomtom;
-        $hash = hash('sha256', serialize([$points, $avoid, $gis, $tomtom]));
+        $start = hrtime(true);
         try {
-            $options = Cache::remember('ra:nav:'.auth()->id().':'.$hash, $live ? 120 : 600, fn () => $network->options($points, $avoid));
+            $options = RoutePlans::get($network, $points, $avoid);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable) {
             return response()->json(['message' => 'Маршрут недоступен. Проверьте точки и повторите построение.'], 503);
         }
-        foreach ($options as &$route) {
-            $key = (string) Str::uuid();
-            Cache::put('ra:'.auth()->id().':'.$key, $route, 3600);
-            $route['key'] = $key;
-        }
-        unset($route);
         $first = array_shift($options);
-
-        return $first + ['alternatives' => $options];
+        $age = max(0, time() - strtotime($first['asof'] ?? 'now'));
+        $response = response()->json($first + ['alternatives' => $options, 'cacheAgeMs' => $age * 1000]);
+        $response->headers->set('Server-Timing', 'route;dur='.round((hrtime(true)-$start)/1e6, 1));
+        $response->setVary('Accept-Encoding', false);
+        $body = $response->getContent();
+        $gzip = AcceptHeader::fromString($r->header('Accept-Encoding', ''))->get('gzip');
+        if (strlen($body) > 32768 && $gzip && $gzip->getQuality() > 0
+            && function_exists('gzencode') && !ini_get('zlib.output_compression')) {
+            $compressed = gzencode($body, 1);
+            if ($compressed !== false && strlen($compressed) < strlen($body)) {
+                $response->headers->set('Content-Encoding', 'gzip');
+                $response->setContent($compressed);
+            }
+        }
+        return $response;
     }
 
     public function incidents(Request $r, TrafficEvents $events)
@@ -127,3 +132,4 @@ class MapController
         return compact('items', 'accessible', 'offline');
     }
 }
+

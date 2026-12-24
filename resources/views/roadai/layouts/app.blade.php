@@ -37,7 +37,7 @@
 @endif
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=4') }}">
 @if(request()->routeIs('ra.ai','ra.plan'))
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/journey.css?v=1') }}">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/journey.css?v=2') }}">
 @endif
 <script type="module" src="{{ asset('roadai-assets/js/nav-labels.js') }}"></script>
 </head>
