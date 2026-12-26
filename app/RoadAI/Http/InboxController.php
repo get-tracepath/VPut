@@ -2,7 +2,6 @@
 
 namespace App\RoadAI\Http;
 
-use App\RoadAI\Models\Conversation;
 use App\RoadAI\Models\InboxItem;
 use Illuminate\Http\Request;
 
@@ -58,10 +57,8 @@ class InboxController
 
     public function list(Request $r)
     {
-        $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
+        $view = $r->header('X-VPut-Sidebar') === '1' ? 'roadai.parts.threads' : 'roadai.people';
 
-        $dialogQuery = trim($r->validate(['q' => 'nullable|string|max:100'])['q'] ?? '');
-
-        return view('roadai.people', ['side' => $side, 'dialogQuery' => $dialogQuery, 'threads' => Conversation::sidebar($dialogQuery)->withQueryString()]);
+        return view($view, ChatSidebar::data($r));
     }
 }

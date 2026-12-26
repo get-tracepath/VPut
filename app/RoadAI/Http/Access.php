@@ -48,7 +48,7 @@ class Access
         $request->attributes->set('raExcluded', $excluded);
         View::share('excluded', $excluded);
         View::share('inbox', InboxItem::totals());
-        View::share('pending', Member::where('status', 'pending')->whereIn('trip_id',
+        View::share('pending', Member::where('status', 'pending')->whereNotIn('user_id', $excluded)->whereIn('trip_id',
             Trip::select('id')->where('user_id', auth()->id())->where('status', 'open')->upcoming())->count());
 
         return $next($request);

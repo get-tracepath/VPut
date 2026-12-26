@@ -29,9 +29,7 @@ class ChatController
     {
         $chat = $this->conversation($thread);
 
-        $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? ($chat->user_id == auth()->id() ? 'out' : 'in');
-
-        return view('roadai.inbox.chat', ['side' => $side, 'chat' => $chat, 'threads' => Conversation::sidebar()->withQueryString()]);
+        return view('roadai.people', ['chat' => $chat] + ChatSidebar::data($r, $chat));
     }
 
     public function feed(Request $r, int $thread)
@@ -53,7 +51,8 @@ class ChatController
         }
 
         return ['messages' => $items->values()->map(fn ($m) => $this->packet($m)),
-            'more' => $rows->count() > 50, 'write' => $chat->writable()];
+            'more' => $rows->count() > 50, 'write' => $chat->writable(),
+            'readThrough' => $chat->messages()->where('sender_id', auth()->id())->whereNotNull('read_at')->max('id')];
     }
 
     public function seen(Request $r, int $thread)

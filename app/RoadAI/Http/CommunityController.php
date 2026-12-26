@@ -82,7 +82,7 @@ class CommunityController
     {
         $d = $r->validate(['member' => 'required|integer', 'status' => 'required|in:accepted,declined']);
 
-        return $this->change($trip, function ($t) use ($d) {
+        $result = $this->change($trip, function ($t) use ($d) {
             Gate::authorize('manage', $t);
             $member = $t->members()->where('status', 'pending')->findOrFail($d['member']);
             if ($d['status'] === 'accepted') {
@@ -95,6 +95,13 @@ class CommunityController
             $member->update(['status' => $d['status']]);
             TripEvents::emit($t, $d['status'], $member->user_id, $member);
         });
+
+        if ($r->input('return_to') === 'requests') {
+            $query = $r->boolean('waiting') ? ['waiting' => 1] : [];
+            return to_route('ra.people', $query)->with('ok', $d['status'] === 'accepted' ? 'Заявка принята.' : 'Заявка отклонена.');
+        }
+
+        return $result;
     }
 
     public function start(Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)

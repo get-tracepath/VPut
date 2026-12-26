@@ -44,10 +44,18 @@ class Conversation extends Member
         return $this->user_id == auth()->id() ? $this->trip->owner : $this->user;
     }
 
-    public static function sidebar(string $search = '')
+    public static function sidebar(string $search = '', string $filter = 'all')
     {
         return static::visible()->with(['trip.points', 'trip.owner:id,name', 'user:id,name', 'latestMessage'])
             ->where(fn ($q) => $q->whereIn('status', ['pending', 'accepted'])->orWhereHas('messages'))
+            ->when($filter === 'unread', fn ($q) => $q->whereHas('messages', fn ($m) => $m->mine()->whereNull('read_at')))
+            // Exclude writable conversations before pagination, including trips already in progress.
+            ->when($filter === 'archive', fn ($q) => $q->whereNot(fn ($live) => $live
+                ->whereIn('status', ['pending', 'accepted'])
+                ->whereHas('trip', fn ($t) => $t->whereNull('cancelled_at')->whereNull('completed_at')
+                    ->where(fn ($dates) => $dates->whereNotNull('started_at')->orWhere('departure', '>=', today()->toDateString()))
+                    ->where(fn ($state) => $state->where('ra_trips.status', 'open')
+                        ->orWhere(fn ($closed) => $closed->where('ra_trips.status', 'closed')->where('ra_members.status', 'accepted'))))))
             ->when($search !== '', function ($q) use ($search) {
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
                 $q->where(fn ($w) => $w->where(fn ($driver) => $driver->where('user_id', '!=', auth()->id())

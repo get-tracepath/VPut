@@ -17,9 +17,7 @@ class RidesController
     {
         $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
 
-        return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side) + [
-            'threads' => \App\RoadAI\Models\Conversation::sidebar()->withQueryString(),
-        ]);
+        return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side, $r->boolean('waiting')));
     }
 
     public function drivers(Request $r)
@@ -100,6 +98,10 @@ class RidesController
             $member->update(['status' => 'declined', 'withdrawn_at' => now()]);
             TripEvents::emit($t, 'withdrawn', $t->user_id, $member);
         });
+
+        if (request()->input('return_to') === 'requests') {
+            return to_route('ra.people', ['side' => 'out'])->with('ok', 'Заявка отозвана.');
+        }
 
         return to_route('ra.drivers')->with('ok', 'Заявка отозвана.');
     }

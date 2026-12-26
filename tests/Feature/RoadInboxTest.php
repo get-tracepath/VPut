@@ -46,6 +46,46 @@ class RoadInboxTest extends TestCase
         $this->actingAs($passenger)->get($url)->assertOk()->assertSee('Ориентировочное прибытие')->assertSee('Цена за место')->assertSee('Написать водителю');
     }
 
+    public function test_unread_archive_and_read_receipts_follow_the_trip(): void
+    {
+        [$driver, $passenger, $other, $url, $id] = $this->ride();
+        $chat = '/roadai/chats/'.$id;
+        $this->postJson($chat.'/messages', ['body' => 'Увидимся завтра'])->assertCreated();
+        $sent = InboxItem::where('kind', 'message')->firstOrFail();
+        $this->getJson($chat.'/feed')->assertJsonPath('readThrough', null);
+        $this->get('/roadai/chats?filter=unread')->assertOk()->assertDontSee('Увидимся завтра');
+        $this->actingAs($other)->get('/roadai/chats?filter=unread')->assertOk()->assertDontSee('Увидимся завтра');
+        $this->actingAs($driver)->get('/roadai/chats?filter=unread')->assertOk()->assertSee('Увидимся завтра');
+        $this->withHeader('X-VPut-Sidebar', '1')->get('/roadai/chats?filter=unread')
+            ->assertViewIs('roadai.parts.threads')->assertSee('Увидимся завтра')->assertDontSee('siteHeader');
+        $this->flushHeaders();
+        $this->get($chat.'?q='.urlencode('Тюмень').'&filter=unread')->assertOk()
+            ->assertViewHas('dialogQuery', 'Тюмень')->assertViewHas('filter', 'unread');
+        $this->postJson($chat.'/seen', ['through' => $sent->id])->assertNoContent();
+        $this->get('/roadai/chats?filter=unread')->assertSee('Всё прочитано');
+        $this->get('/roadai/chats?filter=archive')->assertOk()->assertDontSee('Увидимся завтра');
+        $this->actingAs($passenger)->getJson($chat.'/feed?after='.$sent->id)
+            ->assertJsonPath('readThrough', $sent->id)->assertJsonCount(0, 'messages');
+        $this->post($url.'/withdraw', ['return_to' => 'requests'])->assertRedirect(route('ra.people', ['side' => 'out']));
+        $this->get('/roadai/chats?filter=archive')->assertOk()->assertSee('Увидимся завтра');
+        $this->actingAs($other)->get('/roadai/chats?filter=archive')->assertDontSee('Увидимся завтра');
+        $this->getJson('/roadai/chats?filter=invalid')->assertUnprocessable();
+    }
+
+    public function test_waiting_requests_and_decision_return_to_the_same_workspace(): void
+    {
+        [$driver, $passenger, $other, $url, $id] = $this->ride();
+        $this->actingAs($other)->post($url.'/join', ['passenger_note' => 'Нужен багажник'])->assertRedirect();
+        $this->actingAs($driver)->get('/roadai/people?waiting=1')
+            ->assertSee($passenger->name)->assertSee('Нужен багажник');
+        $this->post($url.'/decide', ['member' => $id, 'status' => 'accepted', 'return_to' => 'requests', 'waiting' => 1])
+            ->assertRedirect(route('ra.people', ['waiting' => 1]));
+        $this->get('/roadai/people?waiting=1')->assertDontSee($passenger->name)->assertSee('Нужен багажник');
+        $this->get('/roadai/people')->assertSee($passenger->name);
+        $this->actingAs($passenger)->get('/roadai/people?side=out&waiting=1')->assertSee('Нет заявок без ответа');
+        $this->get('/roadai/people?side=out')->assertSee('Вы в поездке')->assertDontSee('Нужен багажник');
+    }
+
     public function test_guest_can_choose_a_direction_without_exposing_private_fares(): void
     {
         $this->get('/')->assertOk()->assertSee('Популярные направления')
