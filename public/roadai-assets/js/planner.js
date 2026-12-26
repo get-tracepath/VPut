@@ -669,6 +669,12 @@ if (copy) {
                 return {name:p.name, lat:valid?+p.lat:"", lon:valid?+p.lon:""};
             });
             aiImported = true;
+            const options = new URLSearchParams(location.search);
+            if (options.has("avoid")) $("#avoid").checked = options.get("avoid") === "1";
+            if (options.get("stops") === "1") {
+                filters.forEach(input => input.checked = ["АЗС", "Еда"].includes(input.value));
+                changeCategories();
+            }
         }
     } catch { /* Invalid draft: leave the normal planner available. */ }
     finally { sessionStorage.removeItem("roadAI.points"); }

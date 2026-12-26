@@ -21,16 +21,34 @@ class AssistantController
         return 'roadchat.'.auth()->id();
     }
 
+    private function conversations(Request $r): array
+    {
+        $chats = $r->session()->get($this->key().'.threads', []);
+        $legacy = $r->session()->get($this->key(), []);
+        if (isset($legacy[0]['question'])) {
+            $chats['main'] = $legacy;
+        }
+
+        return $chats;
+    }
+
+    private function thread(Request $r): string
+    {
+        return $r->validate(['thread' => ['sometimes', 'string', 'regex:/^(main|t[a-f0-9]{24})$/D']])['thread'] ?? 'main';
+    }
+
     public function index(Request $r, AssistantProvider $ai)
     {
-        return view('roadai.ai', ['history' => $r->session()->get($this->key(), []), 'aiProvider' => $ai->name(), 'aiConfigured' => $ai->configured()]);
+        return view('roadai.ai', ['chats' => $this->conversations($r), 'aiProvider' => $ai->name(), 'aiConfigured' => $ai->configured()]);
     }
 
     public function clear(Request $r)
     {
-        $r->session()->forget($this->key());
+        $chats = $this->conversations($r);
+        unset($chats[$this->thread($r)]);
+        $r->session()->put($this->key(), ['threads' => $chats]);
 
-        return to_route('ra.ai');
+        return $r->expectsJson() ? response()->noContent() : to_route('ra.ai');
     }
 
     public function ask(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination)
@@ -51,7 +69,12 @@ class AssistantController
     {
         $profile = $r->attributes->get('raProfile')->only(['city', 'interests', 'pace', 'budget', 'lodging', 'accessible', 'preferences_saved']);
         $profile['preferences_saved'] = (bool) ($profile['preferences_saved'] ?? false);
-        $history = $r->session()->get($this->key(), []);
+        $chats = $this->conversations($r);
+        $thread = $this->thread($r);
+        $history = $chats[$thread] ?? [];
+        if (! $history && count($chats) >= 12) {
+            return ['answer' => 'Сохранено 12 диалогов. Удалите ненужный чат, чтобы начать новый.', 'points' => [], 'failure' => 'threads'];
+        }
         $d = $r->validate(['lat' => 'nullable|required_with:lon|numeric|between:-85,85', 'lon' => 'nullable|required_with:lat|numeric|between:-180,180']);
         $ctx = compact('prompt', 'profile', 'history');
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
@@ -70,10 +93,13 @@ class AssistantController
             }
         }
         $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'] : $prompt;
-        $includeWeather = ! $local || ! empty($local['points']);
+        $forecast = $r->boolean('includeForecast', true);
+        $includeWeather = $forecast && (! $local || ! empty($local['points']));
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
         $ctx['timezone'] = config('roadclub.zone');
-        $ctx['weather_enabled'] = true;
+        $ctx['weather_enabled'] = $forecast;
+        $ctx['prefer_free_roads'] = $r->boolean('avoid');
+        $ctx['suggest_stops'] = $r->boolean('stops');
         $ctx['cars'] = ($local || $confirmed) ? [] : \App\Models\Car::where('user_id', $r->user()->id)->orderBy('id')->limit(5)->get(['model', 'fuel', 'consumption'])->toArray();
         if ($ctx['cars'] && ($includeWeather || CityPair::read($weatherPrompt) || preg_match('/маршрут|поезд|поех|выходн|отдых|топлив|бензин|бюджет/ui', $weatherPrompt))) {
             $ctx['fuel_quote'] = app(\App\RoadAI\Services\FuelPrices::class)->cachedForCity((string) $profile['city']);
@@ -128,8 +154,9 @@ class AssistantController
         if (isset($answer['failure'])) {
             return $answer;
         }
-        $history[] = ['question' => $prompt, 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? [], 'alternatives' => $answer['alternatives'] ?? []];
-        $r->session()->put($this->key(), array_slice($history, -8));
+        $history[] = ['question' => $prompt, 'source' => $answer['source'] ?? 'RoadAI', 'answer' => $answer['answer'], 'points' => $answer['points'], 'routeDraft' => $answer['routeDraft'] ?? [], 'alternatives' => $answer['alternatives'] ?? []];
+        $chats = [$thread => array_slice($history, -8)] + $chats;
+        $r->session()->put($this->key(), ['threads' => $chats]);
 
         return $answer;
     }
