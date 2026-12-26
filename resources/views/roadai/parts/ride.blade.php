@@ -5,14 +5,26 @@ $finish=$start?->copy()->addMinutes($trip->minutes);
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
 $price=$trip->cost($me?->status==='accepted'?0:1)['shares'][0];
+$availableSeats=max(0,$trip->seats-$trip->accepted()->count());
+$departureDate=\Carbon\Carbon::parse($trip->departure)->locale('ru');
 @endphp
-<article class="ride card stack">
-<div class="rideMain" aria-label="{{ $trip->title() }}"><div class="rideTimeline">
-
-<div><strong>{{ $start?->format('H:i')??'—' }}</strong> <b>{{ $from }}</b></div>
-<small>{{ intdiv($trip->minutes,60) }}ч {{ $trip->minutes%60 }}м</small>
-<div><strong>{{ $finish?->format('H:i')??'—' }}</strong> <b>{{ $to }}</b>@if($finish&&$finish->toDateString()!==$start->toDateString()) <small>{{ $finish->format('d.m') }}</small>@endif</div>
-</div><div class="rideCost"><strong class="price">{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong><small>{{ $trip->seats-$trip->accepted()->count() }} своб. мест</small><small class="rideDate">{{ \Carbon\Carbon::parse($trip->departure)->format('d.m.Y') }}@if(!$trip->tollKnown()) · плата за дороги не учтена@endif</small></div></div>
+<article class="ride card stack ticket">
+<div class="ticketHead">
+    <span>{{ $departureDate->isToday()?'Сегодня':($departureDate->isTomorrow()?'Завтра':$departureDate->isoFormat('dd')) }}, {{ $departureDate->isoFormat('D MMMM') }}</span>
+    <span>{{ $availableSeats }} {{ $availableSeats===1?'место':($availableSeats>=2 && $availableSeats<=4?'места':'мест') }}</span>
+</div>
+<div class="ticketMain">
+    <div class="ticketRoute">
+        <div><time>{{ $start?->format('H:i')??'—' }}</time><i></i><b>{{ $from }}</b></div>
+        <small>{{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин</small>
+        <div><time>{{ $finish?->format('H:i')??'—' }}</time><i></i><b>{{ $to }}@if($finish&&$finish->toDateString()!==$start->toDateString()) <small>{{ $finish->format('d.m') }}</small>@endif</b></div>
+    </div>
+    <div class="ticketPrice">
+        <strong>{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong>
+        <small>за место</small>
+    </div>
+</div>
+@if(!$trip->tollKnown())<small class="ticketNote">Плата за дороги не учтена</small>@endif
 @if($trip->crosses)@include('roadai.parts.border')@endif
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">
@@ -22,6 +34,6 @@ $price=$trip->cost($me?->status==='accepted'?0:1)['shares'][0];
 @elseif($me)
 @include('roadai.parts.status')
 @if(in_array($me->status,['pending','accepted']))<a class="chatLink" href="{{ route('ra.chat',$me->id) }}">Написать водителю</a>@endif
-@if(in_array($me->status,['pending','accepted'])&&!$trip->cancelled_at&&!$trip->completed_at&&$trip->departure>=today()->toDateString())<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">{{ $me->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
+@if(in_array($me->status,['pending','accepted'])&&!$trip->cancelled_at&&!$trip->completed_at&&!$trip->started_at)<form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf<button class="soft">{{ $me->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
 @endif
 </article>

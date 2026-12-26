@@ -215,3 +215,56 @@ function preview() {
 for (const input of [a, b]) input.addEventListener("input", preview);
 $("#reverse").addEventListener("click", preview);
 preview();
+
+const carousel = $(".journeys");
+if (carousel) {
+  const track = carousel.querySelector(".journeyTrack");
+  const controls = carousel.querySelector(".journeyNav");
+  const play = controls.querySelector("[data-play]");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let timer;
+  let playing = !motion.matches;
+  let visible = false;
+
+  function advance(direction) {
+    const distance = track.children[1].offsetLeft - track.children[0].offsetLeft;
+    const max = track.scrollWidth - track.clientWidth;
+    const next = track.scrollLeft + distance * direction;
+    const wrap = direction < 0 ? track.scrollLeft < 2 : track.scrollLeft >= max - 2;
+    track.scrollTo({
+      left: wrap ? (direction < 0 ? max : 0) : next,
+      behavior: motion.matches || wrap ? "instant" : "smooth",
+    });
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    play.querySelector("path").setAttribute("d", playing ? "M3 2h3v12H3zm7 0h3v12h-3z" : "M3 1l11 7-11 7Z");
+    play.setAttribute("aria-label", playing ? "Остановить прокрутку" : "Включить прокрутку");
+    if (playing && visible && !document.hidden && !track.matches(":hover"))
+      timer = setInterval(() => advance(-1), 5500);
+  }
+
+  function pause() {
+    playing = false;
+    schedule();
+  }
+
+  controls.hidden = false;
+  play.onclick = () => { playing = !playing; schedule(); };
+  for (const button of controls.querySelectorAll("[data-step]")) {
+    button.onclick = () => { pause(); advance(Number(button.dataset.step)); };
+  }
+  for (const event of ["focusin", "pointerdown", "wheel"])
+    track.addEventListener(event, pause, {passive:true});
+  track.addEventListener("mouseenter", schedule);
+  track.addEventListener("mouseleave", schedule);
+  motion.addEventListener("change", pause);
+  document.addEventListener("visibilitychange", schedule);
+  if (playing) track.scrollLeft = track.scrollWidth;
+  schedule();
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }, {threshold:0.3}).observe(track);
+}

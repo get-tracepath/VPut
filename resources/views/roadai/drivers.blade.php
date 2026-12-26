@@ -10,7 +10,8 @@
 </nav></section>
 <div class="rideSearchLayout">
 <aside class="card rideFilters stack">
-<button class="filterToggle soft" type="button" aria-expanded="false" aria-controls="filterOptions" hidden>Фильтры и маршрут · {{ count(array_filter(\Illuminate\Support\Arr::except($filters,['sort']))) }}</button>
+@php($filterCount=count(array_filter(\Illuminate\Support\Arr::except($filters,['sort']))))
+<button class="filterToggle soft" type="button" aria-expanded="false" aria-controls="filterOptions" hidden>Фильтры и маршрут @if($filterCount)· {{ $filterCount }}@endif</button>
 <div id="filterOptions" class="stack">
 <div class="row spread"><h2>Фильтры</h2><a href="{{ route('ra.drivers') }}">Сбросить</a></div>
 <form method="get" class="stack" id="rideFilters">
@@ -27,7 +28,7 @@
 </fieldset>
 <hr>
 <fieldset><legend>Условия и доверие</legend>
-@foreach(['smoke'=>'🚭 Без курения','pets'=>'🐾 С животными','ac'=>'❄ Кондиционер','luggage'=>'🧳 Большой багаж','seat'=>'Детское кресло'] as $key=>$label)
+@foreach(['smoke'=>'Без курения','pets'=>'С животными','ac'=>'Кондиционер','luggage'=>'Большой багаж','seat'=>'Детское кресло'] as $key=>$label)
 <label class="tick"><input type="checkbox" name="amenities[]" value="{{ $key }}" @checked(in_array($key,$filters['amenities']??[]))> {{ $label }}</label>
 @endforeach
 <label class="tick"><input type="checkbox" name="verified" value="1" @checked(!empty($filters['verified']))> Права проверены</label>

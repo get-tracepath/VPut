@@ -46,8 +46,17 @@ class RoadInboxTest extends TestCase
         $this->actingAs($passenger)->get($url)->assertOk()->assertSee('Ориентировочное прибытие')->assertSee('Цена за место')->assertSee('Написать водителю');
     }
 
+    public function test_guest_can_choose_a_direction_without_exposing_private_fares(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Популярные направления')
+            ->assertSee(route('ra.drivers', ['from'=>'Краснодар', 'to'=>'Сочи']))
+            ->assertSee('Следующие направления')->assertDontSee('Сегодня:')
+            ->assertDontSee('<<<<<<< HEAD', false)->assertDontSee('>>>>>>> origin/main', false);
+    }
+
     public function test_popular_directions_show_available_trips(): void
     {
+        $this->travelTo(today()->setTime(8, 0));
         [$driver, $passenger] = $this->ride();
         Trip::firstOrFail()->update(['departure' => today()->toDateString()]);
         $this->actingAs($passenger)->get('/')->assertOk()->assertSeeInOrder(['Популярные направления', 'Опубликованные поездки'])
