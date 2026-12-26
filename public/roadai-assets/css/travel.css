@@ -1,0 +1,99 @@
+/* Shared landscape and navigation */
+body.club {
+    background: radial-gradient(ellipse at 92% 0, #ffedce80, transparent 40%),
+        linear-gradient(160deg,#e1f3eb,#f5f8f6 640px) fixed;
+    --forest:#074c44;
+}
+.club .card {border-color:#dbe8e2; box-shadow:0 6px 22px #13453b08}
+.club .siteHeader {box-shadow:0 3px 18px #12383108}
+.club .bar .primaryNav .navShort {display:none}
+.club .entryShell {
+    display:grid; grid-template-columns:45% minmax(0,1fr);
+    width:min(1060px,100%); margin:clamp(10px,4vh,44px) auto;
+    box-shadow:0 22px 65px #10372e1a;
+}
+.club .entryArt {
+    display:flex; background:linear-gradient(transparent 62%,#022d32ed),url(../alpine.svg) center/cover;
+    color:white; padding:32px; min-height:556px;
+}
+.club .entryArt strong {font-size:clamp(28px,2.7vw,40px);line-height:1.04}
+.club .entryArt p {color:white;line-height:1.55;margin:10px 0 0;max-width:340px}
+.club .entryTitle {text-align:left}
+.club .entryTitle .logo {display:none}
+.club .entryShell .entryPane {padding:clamp(28px,4vw,60px)}
+.club .entryPane h1 {color:var(--forest);font-size:clamp(28px,2.5vw,36px)}
+.club .entryForm button[type=submit] {min-height:50px;box-shadow:0 6px 14px #00745020}
+.club .front .landingHero {
+    background:linear-gradient(90deg,#043f3e 12%,#054944 36%,transparent 73%),
+       url(../alpine.svg) right 64% / 65% auto no-repeat #074c44;
+    padding:clamp(48px,5vw,88px) 7% 106px; text-align:left;
+}
+.club .front .landingHero>div {width:min(54%,760px);margin:0;text-align:left}
+.club .front .landingHero h1 {font-size:clamp(34px,3.55vw,66px);margin:20px 0 16px;line-height:1.06}
+.club .front .landingHero p {font-size:clamp(16px,1.3vw,21px);margin:0;text-wrap:pretty;max-width:510px}
+.club .front .landingSearch {padding:16px;width:min(1280px,86%);margin-top:-76px}
+.club .front>.landingShortcuts {margin-top:-10px;width:min(1280px,86%)}
+.club .landingSearch .seatLabel {position:absolute;inset:50% auto auto 10px;transform:translateY(-50%);font-size:13px;color:#465b58}
+.club .landingSearch #heroSeats {padding:0 4px 0 48px;min-width:0}
+.club .landingSearch form {grid-template-columns:1fr 40px 1fr minmax(158px,.7fr) 100px auto}
+.club .rideTimeline>small {color:#576878}
+.club .ride .rideCost .price {color:#05664f}
+.club .ride.card {border-left:4px solid #399e7d}
+.club .rideFilters #filterOptions[hidden] {display:none}
+.club :is(.searchHeading,.aiHeader,.deskLeft .who,.requestGroupHead) {
+    background:linear-gradient(112deg,#e1f5ea,#fff8eb);
+    border:1px solid #cfe7db; border-radius:20px;padding:20px;
+}
+.club :is(.searchHeading,.aiHeader,.deskLeft) h1 {color:var(--forest)}
+.club .rideFilters form>small {font-size:13px}
+.club .termGroup .fieldIssue {display:block;margin-top:8px}
+.club :is(button,.btn,a):focus-visible {outline:3px solid #b86a19;outline-offset:3px}
+@media(max-width:1100px){
+    .club .front .landingSearch {width:94%}
+    .club .landingSearch form {grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr) 160px 90px auto}
+}
+@media(max-width:980px){
+    .club .bar .primaryNav a .navLong {display:none}
+    .club .bar .primaryNav a .navShort {display:block;font-size:12px;line-height:1.2;white-space:nowrap}
+    .club .bar .primaryNav a:not(.howNav) {padding:5px 1px;min-width:0;gap:4px}
+    .club .landingSearch form {grid-template-columns:1fr 94px 1fr}
+    .club .landingSearch #reverse {justify-self:center}
+    .club .landingSearch form>label:nth-of-type(3) {grid-column:1}
+    .club .landingSearch form>label:nth-of-type(4) {width:94px;justify-self:center}
+    .club .landingSearch form>button[type=submit] {width:100%}
+    .club .front .landingHero {background-size:auto,auto 120%;background-position:center,right -125px center}
+}
+@media(max-width:760px){
+    .club .entryShell {grid-template-columns:1fr;margin-top:0}
+    .club .entryShell .entryArt,.club .entryShell:has(.otp) .entryArt {
+        min-height:0;height:146px;padding:14px;background: url(../alpine.svg) center 73%/cover;
+    }
+    .club .entryArt>div {display:none}
+    .club .entryShell .entryPane {padding:22px}
+    .club .entryForm input {font-size:16px}
+    .club .front .landingHero {
+        background:linear-gradient(90deg,#043f3eef,#053e3d99 66%,#043e3e22),url(../alpine.svg) 55% 60%/cover;
+        padding:35px 6% 75px;
+    }
+    .club .front .landingHero>div {width:100%}
+    .club .front .landingHero h1 {font-size:clamp(28px,6.6vw,36px);max-width:480px;text-wrap:pretty}
+    .club .front .landingHero p {font-size:15px;line-height:1.45}
+    .club .front .landingSearch {margin-top:-64px;padding:12px}
+    .club .front>.landingShortcuts {width:94%;gap:8px}
+    .club .landingSearch form {grid-template-columns:minmax(0,1fr) 44px 44px}
+    .club .landingSearch form>label:nth-of-type(1) {grid-area:1/1/2/3}
+    .club .landingSearch form #reverse {grid-area:1/3;align-self:center}
+    .club .aiConversation .hints button {max-width:100%;white-space:normal}
+    .club .landingSearch form>label:nth-of-type(2) {grid-column:1/-1}
+    .club .landingSearch form>label:nth-of-type(4) {grid-column:2/4;width:100%}
+    .club .landingSearch form>button[type=submit] {grid-column:1/-1;width:100%}
+    .club .landingSearch form input {font-size:16px;min-width:0}
+    .club .sortRides {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;border-radius:14px}
+    .club .sortRides .btn {padding:8px 2px;font-size:12px;min-width:0;white-space:nowrap}
+    .club .rideFilters {padding:10px;gap:0}
+    .club .rideFilters #filterOptions {padding:12px 6px}
+    .club .rideFilters .filterToggle {width:100%;color:#095843;background:#e6f4ed}
+    .club .deskLeft .who {padding:12px}
+    #budget [data-stage] {scroll-margin-bottom:100px}
+    .club main.wrap {padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+}

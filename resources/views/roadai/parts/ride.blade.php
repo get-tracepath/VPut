@@ -12,7 +12,7 @@ $price=$trip->cost($me?->status==='accepted'?0:1)['shares'][0];
 <div><strong>{{ $start?->format('H:i')??'—' }}</strong> <b>{{ $from }}</b></div>
 <small>{{ intdiv($trip->minutes,60) }}ч {{ $trip->minutes%60 }}м</small>
 <div><strong>{{ $finish?->format('H:i')??'—' }}</strong> <b>{{ $to }}</b>@if($finish&&$finish->toDateString()!==$start->toDateString()) <small>{{ $finish->format('d.m') }}</small>@endif</div>
-</div><div class="rideCost"><strong class="price">{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong><small>{{ $trip->seats-$trip->accepted()->count() }} своб. мест</small><small class="rideDate">{{ \Carbon\Carbon::parse($trip->departure)->format('d.m.Y') }}@if(!$trip->tollKnown()) · без платных дорог@endif</small></div></div>
+</div><div class="rideCost"><strong class="price">{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong><small>{{ $trip->seats-$trip->accepted()->count() }} своб. мест</small><small class="rideDate">{{ \Carbon\Carbon::parse($trip->departure)->format('d.m.Y') }}@if(!$trip->tollKnown()) · плата за дороги не учтена@endif</small></div></div>
 @if($trip->crosses)@include('roadai.parts.border')@endif
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">

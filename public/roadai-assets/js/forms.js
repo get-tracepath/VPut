@@ -2,7 +2,7 @@ let serial = 0;
 const selector = "input:not([type=hidden]),textarea,select";
 const normalize = (s) =>
     s.toLowerCase().replaceAll("ё", "е").replace(/\s/g, "");
-const tag = (f) => f.closest("[data-drop],.entryField,label") || f;
+const tag = (f) => f.closest(".termGroup") || f.closest("[data-drop],.entryField,label") || f;
 const messages = new WeakMap();
 function clear(f) {
     messages.get(f)?.remove();
@@ -144,7 +144,9 @@ document.addEventListener(
         const f = e.target;
         if (!f.matches(selector)) return;
         e.preventDefault();
-        error(f, description(f));
+        const group = f.closest(".termGroup");
+        if (group && f !== group.querySelector("input")) return;
+        error(f, group ? "Выберите один вариант." : description(f));
         if (!focusing) {
             focusing = true;
             reveal(f);
@@ -159,6 +161,7 @@ document.addEventListener(
         const f = e.target;
         if (!f.matches(selector)) return;
         clear(f);
+        f.closest(".termGroup")?.querySelectorAll("input").forEach(clear);
         if (f.matches("#points input"))
             document.querySelectorAll("#points input").forEach(clear);
         if (f.name === "from" && f.form?.elements.to) clear(f.form.elements.to);
@@ -173,7 +176,7 @@ document.addEventListener("focusout", (e) => {
         !f.matches(selector) ||
         !f.willValidate ||
         !f.value ||
-        f.type === "file"
+        f.type === "file" || f.closest(".termGroup")
     )
         return;
     const issue = f.validity.valid ? extra(f) : description(f);

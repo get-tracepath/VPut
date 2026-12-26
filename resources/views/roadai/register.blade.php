@@ -14,6 +14,7 @@
         @include('roadai.parts.entry-field', ['bag'=>'register','field'=>'password_confirmation','title'=>'Повторите пароль'])
     </div>
     @include('roadai.parts.otp')
+    <small>Как мы используем ваши данные · <a href="{{ route('ra.privacy') }}" target="_blank" rel="noopener">Конфиденциальность</a></small>
     <button type="submit">Зарегистрироваться</button>
 </form>
 @endsection

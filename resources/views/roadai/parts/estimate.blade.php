@@ -16,7 +16,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @if($trip->points->count()>2)<p>Остановки · {{ $trip->points->slice(1,-1)->pluck('name')->implode(' → ') }}</p>@endif
 <p>{{ $trip->departure }} {{ $trip->leave_time }} · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p></div>
 <div class="two"><div class="tile"><small>{{ $tollKnown ? "Бюджет поездки" : "Бюджет без платных дорог" }}</small><h2>{{ $rub($c['total']) }}</h2></div>
-<div class="tile blue"><small>На человека · {{ $c['people'] }} чел.</small><h2>{{ $rub(min($c['shares'])) }}@if(max($c['shares'])!==min($c['shares'])) – {{ $rub(max($c['shares'])) }}@endif</h2></div></div>
+<div class="tile blue"><small>На человека сейчас · {{ $c['people'] }} чел.</small><h2>{{ $rub(min($c['shares'])) }}@if(max($c['shares'])!==min($c['shares'])) – {{ $rub(max($c['shares'])) }}@endif</h2></div></div>
 @foreach(['Топливо ('.round($c['litres'],2).' л)'=>$c['fuel'],'Проживание'=>$c['hotel'],'Питание'=>$c['meals'],'Платные трассы'=>$e->toll,'Прочее'=>$e->extra] as $k=>$v)
 <div class="row spread"><span>{{ $k }}</span><strong>{{ $k==="Платные трассы" && !$tollKnown ? "Не учтены" : $rub($v) }}</strong></div>
 @endforeach

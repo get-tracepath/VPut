@@ -53,3 +53,20 @@ if (ridePriceRange && ridePriceInput) {
         ridePriceRange.value = ridePriceInput.value || ridePriceRange.max;
     });
 }
+
+const filters = document.querySelector(".filterToggle");
+if (filters) {
+    const options = document.getElementById("filterOptions");
+    const compact = matchMedia("(max-width: 740px)");
+    const expand = (open) => {
+        filters.setAttribute("aria-expanded", String(open));
+        options.hidden = !open;
+    };
+    const sync = () => {
+        filters.hidden = !compact.matches;
+        expand(!compact.matches || !!document.querySelector("#fieldErrors"));
+    };
+    filters.onclick = () => expand(options.hidden);
+    compact.addEventListener("change", sync);
+    sync();
+}

@@ -14,6 +14,20 @@ class Trip extends Model
 
     protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime', 'started_at' => 'datetime', 'arrival_requested_at' => 'datetime', 'confirmation_deadline_at' => 'datetime'];
 
+    // Times use the application timezone. Legacy rows may have no departure time.
+    public function scopeUpcoming($query)
+    {
+        $now = now();
+        return $query->where(fn ($q) => $q->where('departure', '>', $now->toDateString())
+            ->orWhere(fn ($today) => $today->where('departure', $now->toDateString())
+                ->where(fn ($time) => $time->whereNull('leave_time')->orWhere('leave_time', '>=', $now->format('H:i')))));
+    }
+
+    public function upcomingDeparture(): bool
+    {
+        return $this->departure.' '.substr($this->leave_time ?: '23:59', 0, 5) >= now()->format('Y-m-d H:i');
+    }
+
     public function state()
     {
         return $this->cancelled_at ? 'cancelled' : ($this->status === 'private' ? 'draft' : ($this->completed_at ? 'done' : 'active'));

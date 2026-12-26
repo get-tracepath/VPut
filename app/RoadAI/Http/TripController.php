@@ -48,6 +48,9 @@ class TripController
                     return $existing;
                 }
             }
+            if (! empty($d['publish_seats']) && $d['departure'].' '.$d['leave_time'] < now()->format('Y-m-d H:i')) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['leave_time' => 'Это время уже прошло. Укажите новый выезд.']);
+            }
             $path = empty($d['key']) ? null : MapController::cached($d['key']);
             if ($path) {
                 abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');

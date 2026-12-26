@@ -1,7 +1,8 @@
 @extends('roadai.layouts.app')
 @section('title','Найти поездку')
 @section('content')
-<section class="card searchHeading row spread flow"><div><h1>Поиск попутчиков</h1><p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
+<section class="card searchHeading row spread flow"><div><h1>Поиск попутчиков</h1>@if(!empty($filters['from']) || !empty($filters['to']))<strong>{{ $filters['from'] ?? 'Откуда угодно' }} → {{ $filters['to'] ?? 'Любой город' }}</strong>@endif
+<p>Найдено предложений: <strong>{{ $trips->total() }}</strong></p></div>
 <nav class="row sortRides flow" aria-label="Сортировка">
 @foreach(['price'=>'По цене','time'=>'По времени','rating'=>'По рейтингу'] as $mode=>$text)
 <a class="btn {{ ($filters['sort']??'time')===$mode?'':'soft' }}" @if(($filters['sort']??'time')===$mode) aria-current="true" @endif href="{{ route('ra.drivers',array_merge($filters,['sort'=>$mode])) }}">{{ $text }}</a>
@@ -9,6 +10,8 @@
 </nav></section>
 <div class="rideSearchLayout">
 <aside class="card rideFilters stack">
+<button class="filterToggle soft" type="button" aria-expanded="false" aria-controls="filterOptions" hidden>Фильтры и маршрут · {{ count(array_filter(\Illuminate\Support\Arr::except($filters,['sort']))) }}</button>
+<div id="filterOptions" class="stack">
 <div class="row spread"><h2>Фильтры</h2><a href="{{ route('ra.drivers') }}">Сбросить</a></div>
 <form method="get" class="stack" id="rideFilters">
 <input type="hidden" name="sort" value="{{ $filters['sort']??'time' }}">
@@ -35,7 +38,9 @@
 <label>Свободных мест от<input name="seats" type="number" min="1" max="12" placeholder="1" value="{{ old('seats',$filters['seats']??'') }}"></label>
 </div></details>
 <button>Найти</button>
+<small>Одна заявка бронирует одно место.</small>
 </form>
+</div>
 </aside>
 <div class="rideResults stack">
 @php($trust->load(collect($trips->items())->pluck('owner')))
