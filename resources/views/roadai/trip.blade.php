@@ -7,6 +7,13 @@
 <a href="{{ route('ra.drivers', session('lastRideSearch', [])) }}">← Назад к списку поездок</a>
 <div class="itinerary tripDetail"><div class="stack">
 @include('roadai.parts.trip-overview')
+<a class="bookingJump" href="#crew">
+    @if(!$own && (!$me || $me->withdrawn_at) && $trip->status==='open' && $trip->upcomingDeparture() && $trip->accepted()->count()<$trip->seats)
+        <strong>{{ number_format($trip->cost(1)['shares'][0]/100,2,',',' ') }} ₽ за место</strong><span>К заявке ↓</span>
+    @else
+        <span>{{ $own?'Управление поездкой':'Статус поездки' }}</span><span>↓</span>
+    @endif
+</a>
 @if(!$own)
 <section class="card tripDriverCard">
 @include('roadai.parts.person',['traveller'=>$trip->owner])
@@ -21,7 +28,7 @@
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && !$trip->cancelled_at)
 <div class="tripPrice"><div><small>{{ $me?->status==='accepted' ? 'Цена за место' : 'Цена за место с вами · '.($trip->crew+$trip->accepted()->count()+1).' чел.' }} @if(!$trip->tollKnown()) · плата за дороги не учтена@endif</small><strong>{{ number_format($trip->cost($me?->status==='accepted'?0:1)['shares'][0]/100,2,',',' ') }} ₽</strong></div>
-@if($trip->status==='open')<span class="chip green">{{ $trip->seats-$trip->accepted()->count() }} своб. мест</span>@endif</div>
+@if($trip->status==='open')<span class="chip green">Свободных мест · {{ $trip->seats-$trip->accepted()->count() }}</span>@endif</div>
 @endif
 @include('roadai.parts.lifecycle')
 @include('roadai.parts.sos')

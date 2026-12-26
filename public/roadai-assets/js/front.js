@@ -1,4 +1,11 @@
 import { $ } from "./app.js";
+const dateField = $("#startDate");
+function syncDateLabel() {
+  dateField.closest("label").classList.toggle("noDate", !dateField.value);
+}
+dateField.addEventListener("input", syncDateLabel);
+window.addEventListener("pageshow", syncDateLabel);
+syncDateLabel();
 const towns = [...$("#towns").options].map((o) => o.value);
 const a = $("#from"),
   b = $("#to");

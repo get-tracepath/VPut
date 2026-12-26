@@ -1,12 +1,12 @@
 <section class="card stack" id="rides">
 <div class="row spread flow"><h2>Мои поездки</h2><a href="{{ route('ra.plan') }}">＋ Создать</a></div>
 <div class="row flow"><a class="btn soft" href="{{ route('ra.people') }}">Чаты и заявки</a></div>
-<div class="row flow">
+<div class="row flow rideRoles">
 @foreach(['driver'=>'Я водитель','passenger'=>'Я пассажир'] as $role=>$label)
-<a class="btn {{ $role===$group?'':'soft' }}" href="{{ route('ra.account',['as'=>$role]) }}#rides">{{ $label }}</a>
+<a class="btn {{ $role===$group?'':'soft' }}" href="{{ route('ra.account',['as'=>$role,'state'=>$state==='draft'?'active':$state]) }}#rides">{{ $label }}</a>
 @endforeach
 </div>
-<div class="row flow">
+<div class="row flow rideStates">
 @foreach(['active'=>'Активные','done'=>'Завершённые','cancelled'=>'Отменённые','draft'=>'Черновики'] as $s=>$label)
 @if($group==='driver'||$s!=='draft')<a class="pill {{ $s===$state?'on':'' }}" href="{{ route('ra.account',['as'=>$group,'state'=>$s]) }}#rides">{{ $label }}</a>@endif
 @endforeach

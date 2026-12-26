@@ -7,16 +7,16 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endphp
 <div class="front">
 <section class="landingHero">
-<div><span class="heroTag">Автопутешествия по России</span><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
+<div><span class="heroTag">Автопутешествия по России</span><h1><span class="wideIntro">Планируйте маршруты, делите бензин и находите попутчиков</span><span class="pocketIntro">Куда поедем?</span></h1>
 <p>Выберите направление и найдите водителя или предложите место в своей машине.</p></div>
 </section>
 <section class="landingSearch card" aria-label="Куда едем?">
 
 <form id="departure" action="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}">
-<label><span class="searchLabel">Откуда</span><span class="searchIcon" aria-hidden="true">○</span><input required list="towns" id="from" name="from" placeholder="Откуда" autocomplete="off"></label>
-<button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
-<label><span class="searchLabel">Куда</span><span class="searchIcon" aria-hidden="true">⌖</span><input required list="towns" id="to" name="to" placeholder="Куда" autocomplete="off"></label>
-<label><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
+<label><span class="searchLabel">Откуда</span><span class="searchIcon startDot" aria-hidden="true"></span><input required list="towns" id="from" name="from" placeholder="Откуда" autocomplete="off"></label>
+<button type="button" id="reverse" aria-label="Поменять города местами"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg></button>
+<label><span class="searchLabel">Куда</span><span class="searchIcon endDot" aria-hidden="true"></span><input required list="towns" id="to" name="to" placeholder="Куда" autocomplete="off"></label>
+<label class="dateChoice"><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
 <label><span class="searchLabel">Мест</span><span class="seatLabel" aria-hidden="true">Мест</span><input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
 <button type="submit">Найти поездку</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
@@ -77,4 +77,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="landingFooter"><div><strong>V<em>Put</em></strong><p>Планирование автопутешествий, смета и поиск попутчиков.</p></div><div><h3>Сервис</h3><a href="{{ route('ra.plan') }}">Планировщик</a><a href="{{ route('ra.drivers') }}">Поиск поездок</a><a href="{{ route('ra.ai') }}">ИИ-помощник</a></div><div><h3>Аккаунт</h3><a href="{{ route('ra.account') }}">Личный кабинет</a><a href="{{ route('ra.people') }}">Заявки и чаты</a>@guest<a href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти / Регистрация</a>@endguest</div><div><h3>Источники</h3><a href="https://www.geonames.org/">GeoNames</a><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><small>© {{ now()->year }} VPut</small></div></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=2') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=3') }}"></script>@endpush

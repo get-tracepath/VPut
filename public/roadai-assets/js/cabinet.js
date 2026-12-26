@@ -23,7 +23,8 @@ function openPanel() {
 openPanel();
 window.addEventListener("hashchange", () => {
     openPanel();
-    window.scrollTo(0, 0);
+    nav.scrollIntoView({ block: "nearest" });
+    if (location.hash === "#requests") document.getElementById("requests")?.scrollIntoView();
 });
 document.querySelector("#newVehicle")?.addEventListener("click", () => {
     const el = document.querySelector("#newCar");

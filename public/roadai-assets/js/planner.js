@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, focusPlace } from "./map.js?v=ui4";
+import { initMap, draw, pins, focusPlace } from "./map.js?v=ui5";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -170,12 +170,13 @@ function rows() {
         target.className = "soft";
         target.textContent = selected === i ? "●" : "◎";
         target.title = "Задать на карте";
+        target.setAttribute("aria-label", label.textContent + " · выбрать на карте");
         target.onclick = () => {
             mode(selected === i ? -1 : i);
             if (selected >= 0)
                 $("#pickMode").scrollIntoView({
-                    block: "center",
-                    behavior: "smooth",
+                    block: "start",
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
                 });
         };
         pair.append(target);
@@ -185,6 +186,7 @@ function rows() {
             del.className = "soft";
             del.textContent = "×";
             del.title = "Удалить остановку";
+            del.setAttribute("aria-label", "Удалить остановку " + i);
             del.onclick = () => {
                 points.splice(i, 1);
                 selected = -1;

@@ -1,0 +1,339 @@
+/* Shared controls */
+.club .bar .primaryNav :is(.mobileHome,.mobileUnread),.compactTab,.pocketIntro,.mapJump,.bookingJump {display:none}
+.club {--pine:#00664f;--mist:#e3f5ef;--quiet:#506571;--paper:#f4f7f8}
+.club :where(a,button,summary,input,textarea,select) {touch-action:manipulation}
+.club :is(input,textarea)::placeholder {color:#60727c;opacity:1}
+.club .landingSearch .searchIcon:is(.startDot,.endDot) {
+    box-sizing:border-box;width:12px;height:12px;border:3px solid #08795c;border-radius:50%;left:15px;
+}
+.club .landingSearch .searchIcon.endDot {background:#08795c}
+.club .landingSearch #reverse {display:grid;place-items:center}
+.club .landingSearch #reverse svg {flex:none}
+.club :is(.sortRides .btn,.filterToggle,.dialogSearch button,.communicationTabs a,.journeyNav button) {min-height:44px}
+.club .journeyNav button {min-width:44px}
+.club .ticket .ticketHead span:first-child:first-letter {text-transform:uppercase}
+.club .ticket .rideActions .btn {min-height:44px;display:inline-flex;align-items:center}
+.club .ticket .rideIdentity {min-width:0}
+.club .tripDetail .tripDriverCard .byline {width:100%;margin:0;border:0;padding:0}
+.club .tripDetail .tripOverview {background:linear-gradient(145deg,#fff 52%,#effaf5)}
+.club .tripDetail .tripPoints {border-color:#9acdbc}
+.club .tripDetail .tripBooking {scroll-margin-top:80px}
+.club .rideFilters .routeSearch {grid-column:1/-1}
+.club .rideFilters .tick {min-height:32px}
+#planner #budget .tick[hidden] {display:none}
+.club .rideFilters .routeSearch summary {padding-block:12px}
+.club .rideFilters .routeSearch[open] .stack {min-width:0}
+.club .rideFilters .filterToggle:after {content:"＋";margin-left:10px}
+.club .rideFilters .filterToggle[aria-expanded=true]:after {content:"−"}
+.club .rideFilters .filterToggle[hidden] {display:none}
+
+/* Assistant and inbox */
+.club .aiDesk {
+    margin:0 auto;width:min(900px,100%);background:white;min-width:0;
+    border-radius:24px;border:1px solid #dfe9e6;box-shadow:0 12px 40px #1132260a;
+}
+.aiTop {display:flex;align-items:center;gap:12px;padding:20px 24px 12px}
+.aiStar {display:grid;place-items:center;background:var(--pine);color:white;width:44px;height:44px;border-radius:15px;flex:none;font-size:23px}
+.club .aiTop h1 {margin:0;font-size:clamp(18px,2.1vw,25px);letter-spacing:-.03em;color:#103e3a}
+.aiTop form {margin-left:auto}
+.club .aiTop #clearChat {width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--quiet)}
+.club .originPicker {margin:0 24px;color:var(--pine);padding:0;border:0;background:transparent}
+.club .originPicker summary {cursor:pointer;padding:12px 0;overflow-wrap:anywhere;font-size:15px}
+.originPicker>.stack {padding:10px 0 16px}
+.originPicker :is(.tick,small) {color:var(--quiet)}
+.club .aiDesk .aiConversation {border:0;box-shadow:none;padding:0 24px 14px;width:100%;background:white}
+.club .aiDesk #messages {
+    padding:18px;border-radius:18px;min-height:165px;height:clamp(210px,calc(100dvh - 438px),600px);
+    background:linear-gradient(155deg,#e9f5ef,#f4f8fa 60%,#fff5e4);scrollbar-width:thin;
+}
+.club .aiDesk .bubble {padding:14px 16px;font-size:16px;line-height:1.55;border:0;overflow-wrap:anywhere;margin-bottom:12px}
+.club .aiDesk .bubble:not(.me) {margin-left:0;background:white;max-width:min(90%,560px);border-radius:5px 19px 19px}
+.club .aiDesk .bubble:not(.me):before {display:none}
+.club .aiDesk .bubble.me {background:var(--pine);color:white;border-radius:19px 5px 19px 19px}
+.club .aiDesk .hints {display:flex;flex-wrap:nowrap;overflow-x:auto;border:0;padding:12px 0;gap:8px;scrollbar-width:none;max-width:100%}
+.club .aiDesk .hints button {flex:none;white-space:nowrap;min-height:42px;background:#edf6f1;color:var(--pine)}
+.club .aiDesk #ask {display:flex;gap:8px;padding:5px;border:1px solid #d4dfdc;background:#f6f9fa;border-radius:26px}
+.club .aiDesk #ask:focus-within {border-color:var(--pine)}
+.club .aiDesk #ask input {border:none;background:none;min-width:0;flex:1;padding:10px 12px;font-size:16px}
+.club .aiDesk #ask button {display:grid;place-items:center;height:46px;width:46px;border-radius:50%;padding:0}
+.club .aiDesk .aiSettings {font-size:14px;color:var(--quiet);border:0;padding:8px 0 0}
+.club .aiDesk .aiSettings summary {cursor:pointer;padding:10px 0}
+.club .communicationShell .dialogSearch button {padding:10px 16px;font-size:14px}
+.club .communicationShell .communicationTabs a {justify-content:center;min-height:42px}
+.club .communicationShell .communicationSafety {font-size:13px;color:#516661}
+.club .mailEmpty {border:0;border-radius:18px;background:linear-gradient(170deg,#eff9f5,#fff);padding:30px 18px;gap:12px}
+.club .mailEmpty h2 {margin:0;font-size:21px}
+.club .mailEmpty p {max-width:320px;margin:0 auto;color:var(--quiet);line-height:1.5}
+.club .mailEmpty .btn {margin-top:8px}
+.club .mailEmpty:before {background-color:var(--mist)}
+.club .chatQuickReplies button {min-height:40px}
+.club .communicationShell .chatCompose textarea {font-size:16px;padding:12px 14px;min-height:48px;height:48px;line-height:22px;border-radius:20px;resize:vertical}
+.club .communicationShell .chatCompose {align-items:end}
+.club .communicationShell .chatCompose button {width:48px;height:48px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%}
+.club .communicationShell .threadPeer h2 {font-size:17px}
+.club .communicationShell .threadPeer small {display:block;font-size:13px;margin:2px 0}
+.club .communicationShell .chatTrip {font-weight:650;font-size:14px;display:inline-flex;align-items:center;min-height:32px}
+.club .communicationShell .chatMobileBack {min-width:34px;padding:10px 4px;font-size:20px}
+.club .communicationShell .chatSafety summary {min-width:40px;text-align:center}
+
+/* The map and form share a single vertical flow on smaller screens. */
+@media(max-width:980px) {
+    #planner .mapJump {display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:white;gap:8px;border-radius:18px 18px 0 0}
+    #planner .mapJump strong {font-size:19px;letter-spacing:-.03em}
+    #planner .mapJump a {display:flex;align-items:center;gap:6px;font-size:14px;background:var(--mist);color:var(--pine);padding:10px 14px;border-radius:24px;min-height:44px}
+    #planner :is(#budget,#routeMap,#pickMode) {scroll-margin-top:72px}
+    #planner .plannerMap {gap:0}
+    #planner .plannerMap .mapcard {border-radius:0 0 18px 18px}
+    #planner #budget .stepNav {display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:4px;padding:5px;margin:0 12px;border:0;border-radius:14px;background:#edf2f2}
+    #planner #budget .stepNav button {font-size:13px;line-height:1.2;padding:4px 2px;min-height:42px;border-radius:11px}
+    #planner #budget .stepNav button[aria-current=step] {background:white;color:var(--pine);box-shadow:0 2px 6px #10382a14}
+    #planner #budget [data-stage="0"] .swapRoute {min-height:40px}
+    #planner #budget :is(input:not([type=checkbox],[type=radio]),select,textarea) {font-size:16px;min-width:0;max-width:100%}
+    #planner #budget .way input {border-radius:14px;background:var(--paper);min-height:48px}
+    #planner #budget .way button {width:44px;min-height:46px;border-radius:14px;color:var(--pine);background:var(--mist)}
+    #planner #budget .routeActions {display:grid;grid-template-columns:1fr 1.1fr;gap:8px}
+    #planner #budget .routeActions button {min-width:0;min-height:48px;padding-inline:4px}
+    #planner #budget #manual summary {min-height:42px;padding:8px 0}
+    #planner #budget .termChip span {min-height:42px;display:flex;align-items:center}
+    #planner #budget .two>* {min-width:0}
+    #planner #budget .way label {min-width:0}
+    #planner .plannerPanel .hero {border-radius:18px;background:#093f3a}
+    #planner .plannerMap #filters {overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;pointer-events:auto}
+    #planner .plannerMap #filters button {flex:none;min-height:40px}
+}
+
+/* Keep the mobile tab bar outside the scrolling content. */
+@media screen and (max-width:930px) {
+    html:has(body.club .primaryNav):not(:has(.entryShell)) {overflow:hidden;--dock:calc(64px + env(safe-area-inset-bottom))}
+    body.club:has(.primaryNav):not(:has(.entryShell)) {
+        height:calc(100dvh - var(--dock));min-height:0;overflow-y:auto;overflow-x:hidden;
+        padding:0;scroll-padding-top:64px;scroll-padding-bottom:16px;
+    }
+    body.club:has(.entryShell) {padding:0}
+    .club:has(.entryShell) .bar .primaryNav {display:none}
+    .club .siteHeader {padding:env(safe-area-inset-top) 0 0;background:#fff;box-shadow:none}
+    .club .siteHeader .bar {width:calc(100% - 32px);min-height:58px;gap:8px;padding:6px 0}
+    .club .bar .primaryNav {
+        inset:auto 0 0;transform:none;width:100%;height:var(--dock);display:flex;justify-content:center;
+        padding:4px 5px env(safe-area-inset-bottom);background:white;gap:2px;box-shadow:0 -4px 24px #102e2608;
+        border:0;border-top:1px solid #e6eceb;border-radius:0;
+    }
+    .club .bar .primaryNav a:not(.howNav) {display:flex;position:relative;max-width:140px;padding:4px 0;gap:3px;align-items:center;justify-content:center;color:#506173}
+    .club .bar .primaryNav a svg {height:23px;width:23px}
+    .club .bar .primaryNav a .navShort {font-size:clamp(10px,2.95vw,12px);font-weight:600;letter-spacing:-.02em}
+    .club .bar .primaryNav a.active {color:var(--pine);background:var(--mist);box-shadow:none;border-radius:15px}
+    .club .bar .primaryNav .mobileUnread:not([hidden]) {display:block;position:absolute;top:0;left:48%;font-size:11px;background:#be2647}
+    .club .inboxTools .mailButton[aria-label="Чаты"] {display:none}
+    .club .bar .authLinks a {min-height:42px;display:inline-flex;align-items:center}
+    .club .bar .authLinks .btn {padding:8px 13px;border-radius:25px;font-size:13px}
+    .club .bar .authLinks .loginLink {padding:6px}
+    body.club main.wrap {padding-bottom:18px;gap:14px}
+    body.club:not([data-page="ra.plan"],[data-page="ra.home"]) main.wrap {margin-top:14px}
+    .club>footer.wrap {padding:12px 0 22px;text-align:center;font-size:13px}
+    .club :is(input:not([type=checkbox],[type=radio]),select,textarea) {font-size:16px}
+    .club .aiDesk #messages {height:clamp(160px,calc(100dvh - 452px),570px)}
+    .club .tripDetail .bookingJump {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:16px;color:white;background:var(--pine);padding:16px}
+    .club .itinerary.tripDetail {grid-template-columns:minmax(0,1fr)}
+    .club .tripDetail .tripBooking {position:static;scroll-margin-top:12px}
+    .club .memberHome .deskMenu {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0;overflow:visible}
+    .club .memberHome .deskMenu a {flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:64px;white-space:normal;text-align:center;line-height:1.15;padding:6px 2px;font-size:clamp(11px,3vw,14px)}
+    .club .memberHome .deskMenu .fullTab {display:none}
+    .club .memberHome .deskMenu .compactTab {display:block}
+    .club .memberHome .deskMenu svg {width:21px;height:21px}
+    .club .memberHome #profile .profileHeading h2 {font-size:21px}
+    .club .memberHome .deskBody>section.card {border-radius:20px}
+    .club .memberHome .deskLeft {border-radius:20px}
+    .club .memberHome .memberBio h1 {font-size:23px}
+    .club .memberHome .memberBanner {border-radius:22px}
+    .club .memberHome .memberCounts {border-radius:14px}
+    .club .rideFilters .tick {min-height:42px}
+    .club .rideFilters fieldset {gap:0}
+    .club .rideFilters .routeSearch[open] .stack {gap:12px}
+    .club .rideFilters .routeSearch input {width:100%;font-size:16px}
+    .club .rideFilters .priceInput input {font-size:16px}
+    .club .journeyTrack {scroll-padding:0}
+    .club dialog[open] {max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+}
+@media screen and (max-width:760px) {
+    .club .front {gap:24px}
+    .club .front .landingHero {
+        padding:28px 5% 90px;background:linear-gradient(90deg,#063f40ef,#053e3d8c 63%,#043e3e12),url(../alpine.svg) center 72%/cover;
+    }
+    .club .front .landingHero h1 {font-size:clamp(30px,8.5vw,39px);margin:14px 0 0}
+    .club .front .landingHero :is(p,.wideIntro) {display:none}
+    .club .front .landingHero .pocketIntro {display:block}
+    .club .front .landingHero .heroTag {padding:0;border:none;background:transparent;color:#daf7e9;font-weight:600;font-size:13px}
+    .club .front .landingSearch {margin-top:-72px;border:0;border-radius:24px;padding:14px;box-shadow:0 10px 24px #123b340c}
+    .club .front .landingSearch form {gap:8px;grid-template-columns:minmax(0,1fr) 100px;position:relative}
+    .club .front .landingSearch form>label:nth-of-type(-n+2) {grid-column:1/-1}
+    .club .front .landingSearch form>label:nth-of-type(4) {grid-column:2}
+    .club .front .landingSearch form input {border:none;background:#f1f5f6;height:50px;border-radius:14px;margin:0;color:#122d33;padding-inline:12px}
+    .club .front .landingSearch form :is(#from,#to) {padding:0 57px 0 40px}
+    .club .front .landingSearch form #heroSeats {padding-left:50px}
+    .club .front .landingSearch form #reverse {
+        position:absolute;right:9px;top:32px;grid-area:auto;z-index:2;width:44px;height:44px;min-height:44px;
+        border-radius:50%;border:0;box-shadow:0 2px 9px #0e494022;color:var(--pine);background:white;
+    }
+    .club .front .landingSearch form #reverse svg {transform:rotate(90deg)}
+    .club .front .landingSearch form>button[type=submit] {min-height:50px;font-size:16px;border-radius:15px}
+    .club .front>.landingShortcuts {margin-top:-14px;gap:6px}
+    .club .front>.landingShortcuts a {padding:10px 5px;font-size:13px;min-height:44px;display:flex;align-items:center}
+    .club .front .journeys {margin-top:-8px}
+    .club .front .journeyHead {margin-bottom:12px}
+    .club .front .journeyHead h2 {font-size:clamp(18px,5.1vw,22px);max-width:13em}
+    .club .front .journeyNav {gap:2px}
+    .club .front .journey {min-height:190px}
+    .club .front .howItWorks {padding:16px}
+    .club .front .howGrid {gap:8px}
+    .club .front .howGrid>div {padding:14px}
+    .club .front :is(.featureCard,.questions) {padding:16px}
+    .club .front .featureGrid {gap:10px}
+    .club .front .featureCard h3 {font-size:15px;margin-top:8px}
+    .club .front .featureCard p {font-size:13px;line-height:1.4}
+    .club .front .howItWorks h2 {font-size:23px;margin-bottom:12px}
+    .club .front .fuelDemo {background:#093f3a}
+    .club .front .landingFooter {gap:20px;padding:20px}
+    .club .front .landingFooter a {min-height:36px;display:flex;align-items:center}
+    .club .entryShell .entryArt,.club .entryShell:has(.otp) .entryArt {height:124px}
+    .club .entryShell .entryPane {padding:20px}
+    .club .entryShell .entryTitle h1 {font-size:26px}
+    .club .entryShell .entryTitle p {font-size:15px}
+    .club .entryShell .entryForm input {font-size:16px}
+    .club .searchHeading {padding:16px;gap:12px;background:white}
+    .club .searchHeading h1 {font-size:23px}
+    .club .searchHeading .sortRides {padding:4px}
+    .club .searchHeading .sortRides .btn {display:flex;align-items:center;justify-content:center}
+    .club .rideFilters {padding:0;border:0;box-shadow:none}
+    .club .rideFilters .filterToggle {min-height:48px;border:1px solid #bce3d6;border-radius:16px}
+    .club .rideFilters #filterOptions {padding:14px}
+    .club .ride.ticket .ridePersonName {gap:4px}
+    .club .ride.ticket .ridePersonName a {overflow-wrap:anywhere}
+    .club .tripDetail>.stack {gap:12px}
+    .club .tripDetail .card {padding:16px}
+    .club .tripDetail .tripOverview {gap:14px}
+    .club .tripDetail .tripOverview h1 {font-size:22px}
+    .club .tripDetail .tripPoints {margin:0 0 0 6px}
+    .club .communicationShell .communicationTabs {width:100%}
+    .club .communicationShell .communicationTabs a {flex:1;font-size:14px}
+    .club .communicationShell .communicationHeader {gap:10px;padding:12px}
+    .club .communicationShell .communicationSafety {padding:0 4px;font-size:12px}
+    .club .communicationShell .requestDock aside {max-height:none}
+    .club .communicationShell .dialogSearch input {font-size:16px}
+    .club .communicationShell .threadTop {gap:8px}
+    .club .communicationShell .threadPeer {flex:1;min-width:0;overflow-wrap:anywhere}
+    .club .communicationShell #threadScroll {height:clamp(150px,calc(100dvh - 485px - env(safe-area-inset-bottom)),540px);padding:12px}
+    .club .communicationShell .threadTop {display:grid;grid-template-columns:30px 34px minmax(0,1fr) 34px;gap:6px;padding:10px 8px}
+    .club .threadTop .chatAvatar {width:34px;height:34px}
+    .club .threadTop .threadPeer h2 {font-size:16px}
+    .club .threadTop .chatSafety summary {min-width:32px;padding:8px 2px}
+    .club .threadTop .threadPeer small {line-height:1.35}
+    .club .communicationShell .chatMobileBack {text-align:center}
+    .club .communicationShell .chatCompose textarea {min-width:0}
+    .club .communicationShell .chatCompose textarea:focus {height:68px}
+    .club .communicationShell #writer {padding:10px}
+    .club .aiDesk {border-radius:20px;overflow:hidden}
+    .club .aiTop {padding:12px 12px 0;gap:8px}
+    .club .aiTop h1 {font-size:18px}
+    .club .aiStar {width:38px;height:38px;border-radius:13px}
+    .club .originPicker {margin:0 14px}
+    .club .originPicker summary {font-size:14px}
+    .club .aiDesk .aiConversation {padding:0 12px 6px}
+    .club .aiDesk #messages {padding:12px;height:clamp(165px,calc(100dvh - 435px - env(safe-area-inset-bottom)),560px)}
+    .club .aiDesk .bubble {font-size:15px;line-height:1.45}
+    .club .aiDesk .hints {gap:6px;padding:8px 0}
+    .club .aiDesk #ask input {padding:8px;font-size:16px}
+    .club .aiDesk .aiSettings summary {font-size:13px}
+}
+@media(max-width:365px) {
+    .club .siteHeader .bar {width:94%}
+    .club .bar .authLinks {gap:2px}
+    .club .bar .authLinks .btn {padding:8px 10px;font-size:12px}
+    .club .front .featureGrid {grid-template-columns:1fr}
+    .club .front .landingFooter {grid-template-columns:1fr}
+    .club .front .landingSearch form {grid-template-columns:minmax(0,1fr) 88px}
+    .club .front .landingSearch form #heroSeats {padding-left:43px;padding-right:2px}
+    .club .front .landingSearch form .seatLabel {left:6px}
+    .club .front .landingSearch form #startDate {padding-inline:6px}
+    .club .front>.landingShortcuts a {padding-inline:0;font-size:12px}
+    .club .front .journeyNav button {min-width:38px;width:38px}
+    .club .memberHome .deskMenu a {font-size:10px}
+    #planner #budget .stepNav button {font-size:12px}
+    #planner .stepNumber {display:none}
+}
+@media(max-width:930px) and (max-height:500px) {
+    .club .siteHeader {position:static}
+    .club .bar .primaryNav a:not(.howNav) {min-height:40px}
+    html:has(body.club .primaryNav):not(:has(.entryShell)) {--dock:calc(46px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce) {
+    .club *, .club *:before, .club *:after {scroll-behavior:auto;transition-duration:0s;animation-duration:0s}
+}
+
+.club .landingSearch .dateChoice.noDate:not(:focus-within) #startDate {color:transparent}
+.club .landingSearch .dateChoice.noDate:not(:focus-within):after {
+    content:"Дата";position:absolute;inset:50% auto auto 15px;transform:translateY(-50%);
+    pointer-events:none;color:#516970;font-size:16px;font-weight:500;
+}
+.club .requestContent {align-content:start;min-height:0;gap:12px}
+.club .requestContent .requestNav {order:0;align-self:start;grid-row:1}
+.club .requestContent .requestsBoard {grid-row:2}
+.club .requestsBoard .card h2 {margin-bottom:8px}
+.club .requestsBoard .card p+.btn {margin-top:16px}
+#planner .mapStatus {bottom:94px}
+@media(max-width:930px) {
+    .club :is(.searchHeading,.rideFilters) {background:white}
+    .club .rideFilters .routeSearch>summary {font-size:15px}
+    .club .requestContent .requestNav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:0}
+    .club .requestContent .requestNav a {font-size:14px;justify-content:center;min-height:44px}
+    .club .requestContent .requestNav a span:first-child {display:none}
+    .club .requestContent .requestNav .compactTab {display:block}
+    .club .memberHome #rides :is(.rideStates,.rideRoles) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .club .memberHome #rides :is(.rideStates,.rideRoles) a {justify-content:center;min-height:44px;padding:8px 4px;text-align:center;font-size:13px}
+    #planner #budget>[data-stage] {gap:10px;padding:14px}
+    #planner #budget [data-stage="0"]>.card {gap:10px}
+    #planner #budget [data-stage="0"] .wayHeading {min-height:36px}
+    #planner #budget [data-stage="0"] .wayHeading h2 {font-size:18px}
+    #planner #budget #points {gap:8px}
+    #planner #budget #points label {font-size:13px}
+    #planner #budget #points input {margin-top:4px}
+    #planner #budget #manual {padding-top:6px}
+    #planner #budget .two input {padding-inline:9px}
+    #planner #budget #routeState {line-height:1.35}
+    #planner .plannerMap .mapStatus {font-size:12px}
+    .club #prefs .prefsBody .two {grid-template-columns:1fr}
+    .club #prefs .prefsBody .seg {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .club #prefs .prefsBody .seg .choice span {font-size:12px;padding:8px 0}
+    .club #prefs #prefsTitle {font-size:20px;max-width:calc(100% - 28px)}
+    .club #prefs .x {height:42px;width:42px}
+    .club #prefs .prefsBody .choice span {min-height:42px}
+}
+@media (min-width:380px) and (max-width:480px) {
+    .club .entryForm>.entryPair:first-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .club .entryForm>.entryPair:first-of-type input {padding-inline:10px}
+}
+@media(max-width:930px) and (max-height:500px) {
+    .club .bar .primaryNav a .navShort {display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .club .aiDesk .hints:has(+ #ask:focus-within) {display:none}
+}
+
+@media(min-width:761px) and (max-width:980px) {
+    .club .front .landingHero {background-size:auto,76% auto;background-position:center,right 62%}
+}
+@media(min-width:761px) and (max-width:930px) and (max-height:500px) {
+    .club .front .landingHero {padding:20px 5% 88px}
+    .club .front .landingHero h1 {margin:0}
+    .club .front .landingHero :is(p,.wideIntro,.heroTag) {display:none}
+    .club .front .landingHero .pocketIntro {display:block}
+    .club .front .landingSearch {padding:10px;margin-top:-95px}
+}
+@media(min-width:981px) and (max-width:1200px) {
+    #planner>.columns {grid-template-columns:minmax(355px,35%) minmax(0,1fr)}
+    #planner #budget>[data-stage] {padding:16px}
+    #planner #budget .stepNav button {padding-inline:4px;font-size:13px}
+}
+@media(max-width:760px) and (max-height:700px) {
+    .club .communicationShell:has(.activeThread) .communicationTabs {display:none}
+    .club .communicationShell:has(.activeThread) .communicationHeader {min-height:0;padding:7px}
+    .club .communicationShell .activeThread .chatQuickReplies {display:none}
+    .club .communicationShell .activeThread #threadScroll {height:clamp(125px,calc(100dvh - 380px - env(safe-area-inset-bottom)),320px)}
+}

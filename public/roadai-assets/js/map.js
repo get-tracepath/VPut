@@ -60,7 +60,7 @@ function initYandex(click, prefix = "") {
     status.hidden = false;
     const key = box.dataset.key;
     if (!key) {
-        status.textContent = note.textContent = prefix + "Ключ карты не задан. Показана схема без подложки.";
+        status.textContent = note.textContent = prefix + "Схематичный маршрут · карта недоступна.";
         return;
     }
     const script = document.createElement("script");
@@ -69,7 +69,7 @@ function initYandex(click, prefix = "") {
         encodeURIComponent(key) +
         "&lang=ru_RU";
     script.onerror = () =>
-        (status.textContent = note.textContent = prefix + "Карта не загрузилась. Проверьте ключ и домен.");
+        (status.textContent = note.textContent = prefix + "Карта не загрузилась. Продолжите со схемой маршрута.");
     script.onload = () => {
         if (!window.ymaps) {
             script.onerror();

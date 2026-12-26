@@ -1,7 +1,7 @@
 <div class="requestContent">
 <nav class="requestNav row flow" aria-label="Направление заявок">
 @foreach(['in'=>'Входящие (я водитель)','out'=>'Исходящие (я пассажир)'] as $key=>$label)
-<a href="{{ route('ra.people',['side'=>$key]) }}" @if($side===$key) aria-current="page" @endif>{{ $label }}</a>
+<a href="{{ route('ra.people',['side'=>$key]) }}" @if($side===$key) aria-current="page" @endif><span>{{ $label }}</span><span class="compactTab">{{ $key==='in'?'Входящие':'Исходящие' }}</span></a>
 @endforeach
 </nav>
 <div class="requestsBoard requestCards">

@@ -39,7 +39,7 @@ class RoadInboxTest extends TestCase
         $chat = '/roadai/chats/'.$id;
         $this->postJson($chat.'/messages', ['body' => 'Встречаемся у входа'])->assertCreated();
         $this->get('/roadai/chats?q='.urlencode($driver->name))->assertOk()->assertSee('Встречаемся у входа')->assertSee('Поиск по диалогам');
-        $this->get('/roadai/chats?q=zzznomatch')->assertOk()->assertSee('Диалоги не найдены')->assertDontSee('Встречаемся у входа');
+        $this->get('/roadai/chats?q=zzznomatch')->assertOk()->assertSee('Диалоги не найдены')->assertSee('Все диалоги')->assertDontSee('Встречаемся у входа');
         $this->get($chat)->assertOk()->assertSee('Быстрые ответы')->assertDontSee('Входящие (я водитель)');
         $this->actingAs($other)->get('/roadai/chats?q='.urlencode($driver->name))->assertOk()->assertDontSee('Встречаемся у входа');
         $this->actingAs($driver)->get('/roadai/people')->assertOk()->assertSee('Принять')->assertSee('Отклонить')->assertDontSee('Напишите сообщение…');
@@ -62,6 +62,14 @@ class RoadInboxTest extends TestCase
         $this->actingAs($passenger)->get('/')->assertOk()->assertSeeInOrder(['Популярные направления', 'Опубликованные поездки'])
             ->assertSee('Сегодня: 1')->assertSee('325 км');
         $this->actingAs($driver)->get('/')->assertOk()->assertDontSee('Сегодня: 1');
+    }
+
+    public function test_booking_shortcut_matches_passenger_state(): void
+    {
+        [$driver, $passenger, $other, $url] = $this->ride();
+        $this->actingAs($other)->get($url)->assertOk()->assertSee('К заявке')->assertSee('Подать заявку на место');
+        $this->actingAs($passenger)->get($url)->assertOk()->assertDontSee('К заявке')->assertSee('Статус поездки');
+        $this->actingAs($driver)->get($url)->assertOk()->assertDontSee('К заявке')->assertSee('Управление поездкой');
     }
 
     public function test_bell_and_request_events(): void

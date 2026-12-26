@@ -15,23 +15,25 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div id="planner"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
+<div class="mapJump"><strong>План поездки</strong><a href="#routeMap"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>К карте</a></div>
 <form id="budget" class="stack">
-<nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}">{{ $index+1 }}. {{ $text }}</button>@endforeach</nav>
+<nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}"><span class="stepNumber">{{ $index+1 }}. </span>{{ $text }}</button>@endforeach</nav>
 <div data-stage="0" class="stack">
 <section class="card stack">
-<div class="row spread"><h2>Маршрут</h2><button class="link swapRoute" id="swapRoute" type="button">⇄ Поменять</button></div>
+<div class="row spread wayHeading"><h2>Маршрут</h2><button class="link swapRoute" id="swapRoute" type="button">⇄ Поменять</button></div>
 <datalist id="cities">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 <div id="points" class="stack"></div>
-<small>Выберите город из <a href="https://www.geonames.org/">списка</a> или нажмите ◎ и укажите место на карте.</small>
-<label class="tick"><input id="avoid" type="checkbox" @checked(config('navigation.tomtom') && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom'))> Избегать платных дорог</label>
-@if(!config('navigation.tomtom'))<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif
-<div class="row flow"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
+<small>Город из <a href="https://www.geonames.org/">списка</a> или точка на карте.</small>
+<label class="tick" @if(!config('navigation.tomtom')) hidden @endif><input id="avoid" type="checkbox" @checked(config('navigation.tomtom') && ($copy?->navigation['avoid']??false)) @disabled(!config('navigation.tomtom'))> Избегать платных дорог</label>
+
+<div class="row flow routeActions"><button type="button" class="soft" id="add">＋ Остановка</button><button type="button" id="build">Построить</button></div>
 <div id="variants" aria-label="Варианты пути"></div>
 <div id="sections" aria-live="polite"></div>
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
 <div class="two"><label>Дата выезда<input type="date" name="departure" min="{{ today()->toDateString() }}" required></label>
 <label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
-<details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
+<details id="manual"><summary>Расстояние, время и стоимость дорог</summary>
+@if(!config('navigation.tomtom'))<small>Объезд платных дорог и расчёт с пробками пока недоступны.</small>@endif<div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
 <label>Время, мин<input type="number" name="minutes" min="1" max="60000" required></label>
@@ -65,10 +67,11 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <div class="row totals"><div class="tile"><small id="totalLabel">ВЕСЬ БЮДЖЕТ</small><strong id="total"></strong><small id="limit"></small></div>
 <div class="tile blue"><small>С ЧЕЛОВЕКА</small><strong id="share"></strong><small id="crew"></small></div></div>
 </div>
-<button type="button" class="budgetBreakdown budgetOpen" id="budgetOpen" aria-haspopup="dialog">Расходы по категориям ↗</button>
+<button type="button" class="budgetBreakdown budgetOpen" id="budgetOpen" aria-haspopup="dialog">Расходы по категориям →</button>
 </section>
 </div>
-<aside class="stack plannerMap">
+<aside class="stack plannerMap" id="routeMap">
+<div class="mapJump"><strong>Карта маршрута</strong><a href="#budget">↑ К плану</a></div>
 <section class="card mapcard">
 <div class="mapToolbar"><div class="stack pad mapFilters">
 
@@ -124,5 +127,5 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui5') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui6') }}"></script>@endpush
 
