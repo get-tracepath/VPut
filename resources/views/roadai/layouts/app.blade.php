@@ -36,6 +36,9 @@
 <script type="module" src="{{ asset('roadai-assets/js/location.js') }}"></script>
 @endif
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css') }}">
+@if(request()->routeIs('ra.drivers'))
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/ride-search.css') }}?v=1">
+@endif
 @if(request()->routeIs('ra.chats','ra.chat','ra.people'))
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/messenger.css') }}?v=1">
 @endif
