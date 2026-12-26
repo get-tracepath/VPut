@@ -23,6 +23,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 </form>
 </section>
 <div class="row spread flow originActions landingShortcuts"><a href="{{ route('ra.plan') }}" data-own>Создать свой маршрут →</a><a href="{{ route('ra.ai') }}">Спросить ИИ →</a></div>
+@include('roadai.parts.destinations')
 <section class="card howItWorks" id="how-it-works"><h2>Как работает VPut</h2><div class="howGrid">
 @foreach([['Проложите маршрут','Выберите города, остановки и подходящий вариант дороги.'],['Рассчитайте расходы','Укажите автомобиль и стоимость топлива.'],['Найдите попутчиков','Опубликуйте поездку или подайте заявку водителю.']] as [$title,$detail])
 <div><h3>{{ $title }}</h3><p>{{ $detail }}</p></div>
@@ -41,20 +42,6 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endforeach
 <div><output id="part"></output><small>с человека · <span id="fuelTotal">—</span> всего</small></div>
 @include('roadai.parts.fuel-quote',['fuelField'=>'fuelGrade','priceField'=>'cost'])
-</section>
-<section class="landingDestinations stack">
-<div class="row spread flow"><div><h2>Популярные направления</h2><p>Выбирайте готовые маршруты или создавайте свои</p></div><a href="{{ route('ra.drivers') }}">Все поездки →</a></div>
-<div class="destinationGrid popularGrid">
-@foreach(['Екатеринбург'=>'Тюмень','Санкт-Петербург'=>'Москва','Уфа'=>'Казань'] as $to=>$from)
-@php($direction=$popular[$to]??null)
-@php($example=$direction['trip']??null)
-<a class="card destination popularDestination" href="{{ route('ra.drivers',compact('from','to')) }}">
-<div class="row spread flow"><strong>{{ $from }} → {{ $to }}</strong>
-@if($example)<span class="chip green">от {{ number_format($example->cost(1)['shares'][0]/100,0,',',' ') }} ₽</span>@endif</div>
-<small>@if($example){{ round($example->meters/1000) }} км · ~{{ intdiv($example->minutes,60) }} ч {{ $example->minutes%60 }} мин · Сегодня: {{ $direction['today'] }}@if(!$example->tollKnown()) · без платных дорог@endif @else Найти поездки → @endif</small>
-</a>
-@endforeach
-</div>
 </section>
 @isset($rides)
 @include('roadai.parts.rail')
@@ -90,4 +77,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="landingFooter"><div><strong>V<em>Put</em></strong><p>Планирование автопутешествий, смета и поиск попутчиков.</p></div><div><h3>Сервис</h3><a href="{{ route('ra.plan') }}">Планировщик</a><a href="{{ route('ra.drivers') }}">Поиск поездок</a><a href="{{ route('ra.ai') }}">ИИ-помощник</a></div><div><h3>Аккаунт</h3><a href="{{ route('ra.account') }}">Личный кабинет</a><a href="{{ route('ra.people') }}">Заявки и чаты</a>@guest<a href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти / Регистрация</a>@endguest</div><div><h3>Источники</h3><a href="https://www.geonames.org/">GeoNames</a><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><small>© {{ now()->year }} VPut</small></div></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=mockup1') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=2') }}"></script>@endpush
