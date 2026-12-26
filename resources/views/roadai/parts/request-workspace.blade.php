@@ -24,7 +24,7 @@
 </div>
 @if(!in_array($member->user_id,$excluded))
 <div class="requestFlatActions">
-@if($member->status==='pending' && $trip->status==='open' && $trip->departure>=today()->toDateString())
+@if($member->status==='pending' && $trip->status==='open' && $trip->upcomingDeparture())
 <form class="row flow requestActions" method="post" action="{{ route('ra.decide',$trip) }}">@csrf
 <input type="hidden" name="member" value="{{ $member->id }}">
 <button name="status" value="accepted" @disabled($trip->accepted()->count()>=$trip->seats)>Принять</button><button class="soft" name="status" value="declined">Отклонить</button>
@@ -53,7 +53,7 @@
 <div class="requestFlatActions">
 <a class="btn soft" href="{{ route('ra.chat',$entry->id) }}">Открыть чат</a>
 @if($entry->status==='accepted'||$trip->status==='open')<a href="{{ route('ra.show',$trip) }}">К поездке →</a>@endif
-@if(in_array($entry->status,['pending','accepted'])&&in_array($trip->status,['open','closed'])&&!$trip->cancelled_at&&!$trip->completed_at&&!$trip->started_at&&$trip->departure>=today()->toDateString())<form action="{{ route('ra.withdraw',$trip) }}" method="post">@csrf<button class="soft">{{ $entry->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
+@if(in_array($entry->status,['pending','accepted'])&&in_array($trip->status,['open','closed'])&&!$trip->cancelled_at&&!$trip->completed_at&&!$trip->started_at)<form action="{{ route('ra.withdraw',$trip) }}" method="post">@csrf<button class="soft">{{ $entry->status==='accepted'?'Отказаться от поездки':'Отозвать заявку' }}</button></form>@endif
 </div></article>
 @empty<section class="card"><h2>Исходящих заявок нет</h2><a href="{{ route('ra.drivers') }}">Найти поездку →</a></section>@endforelse
 @include('roadai.parts.pages',['list'=>$outgoing])

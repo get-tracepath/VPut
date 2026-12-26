@@ -7,8 +7,8 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endphp
 <div class="front">
 <section class="landingHero">
-<div><span class="heroTag">Новое поколение автопутешествий</span><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
-<p>VPut объединяет умный планировщик трасс, прозрачную смету поездки, ИИ-ассистента и сообщество водителей.</p></div>
+<div><span class="heroTag">Автопутешествия по России</span><h1>Планируйте маршруты, делите бензин и находите попутчиков</h1>
+<p>Выберите направление и найдите водителя или предложите место в своей машине.</p></div>
 </section>
 <section class="landingSearch card" aria-label="Куда едем?">
 
@@ -17,7 +17,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
 <label><span class="searchLabel">Куда</span><span class="searchIcon" aria-hidden="true">⌖</span><input required list="towns" id="to" name="to" placeholder="Куда" autocomplete="off"></label>
 <label><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
-<label><span class="searchLabel">Мест</span><span class="searchIcon" aria-hidden="true">♙</span><input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
+<label><span class="searchLabel">Мест</span><span class="seatLabel" aria-hidden="true">Мест</span><input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
 <button type="submit">Найти поездку</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>
 </form>

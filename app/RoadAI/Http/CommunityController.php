@@ -18,7 +18,7 @@ class CommunityController
     {
         DB::transaction(function () use ($trip, $action) {
             $locked = Trip::lockForUpdate()->findOrFail($trip->id);
-            if ($locked->status !== 'open' || $locked->departure < today()->toDateString()) {
+            if ($locked->status !== 'open' || ! $locked->upcomingDeparture()) {
                 throw ValidationException::withMessages(['trip' => 'Набор завершён.']);
             }
             $action($locked);
@@ -35,7 +35,7 @@ class CommunityController
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
         }
         $d = $r->validate(['seats' => 'required|integer|between:1,12']);
-        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->whereDate('departure', '>=', today())
+        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
             ->update($d + ['status' => 'open']), 409);
 
         return to_route('ra.people');

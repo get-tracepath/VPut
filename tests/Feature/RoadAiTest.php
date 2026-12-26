@@ -139,6 +139,30 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/trips', $payload)->assertStatus(409);
     }
 
+    public function test_departed_trip_is_hidden_and_unstarted_passenger_can_leave(): void
+    {
+        $this->travelTo(today()->setTime(12, 0));
+        [$owner, $guest, $other] = User::factory()->count(3)->create();
+        foreach ([$owner, $guest, $other] as $user) {
+            PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT));
+        }
+        $payload = ['publish_seats' => 3, 'departure' => today()->toDateString()] + $this->data();
+        $this->actingAs($owner)->postJson('/roadai/trips', $payload)->assertUnprocessable();
+        $payload['leave_time'] = '12:30';
+        $url = $this->postJson('/roadai/trips', $payload)->assertCreated()->json('url');
+        $this->actingAs($guest)->post($url.'/join')->assertRedirect();
+        $this->actingAs($owner)->post($url.'/decide', [
+            'member' => Member::firstOrFail()->id, 'status' => 'accepted',
+        ])->assertRedirect();
+        $this->travel(31)->minutes();
+        $this->actingAs($other)->get('/roadai/drivers')->assertOk()->assertDontSee('Lexus');
+        $this->postJson($url.'/join')->assertUnprocessable();
+        $this->travel(1)->day();
+        $this->actingAs($guest)->get($url)->assertOk()->assertSee('Отказаться от поездки');
+        $this->post($url.'/withdraw')->assertRedirect();
+        $this->assertNotNull(Member::firstOrFail()->withdrawn_at);
+    }
+
     public function test_trip_lifecycle(): void
     {
         [$owner,$guest,$third] = User::factory()->count(3)->afterCreating(fn ($user) => PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
@@ -287,6 +311,9 @@ class RoadAiTest extends TestCase
             ->get('/admin')->assertOk()->assertSee('Не состоялась');
         $this->post('/admin/trips/'.$trip->id.'/arrival-resolution', ['member' => $member->id, 'decision' => 'not_travelled'])->assertRedirect();
         $this->assertSame('moderated', $trip->fresh()->completion_method);
+        $trust = new \App\RoadAI\Services\Trust;
+        $this->assertSame(0, $trust->card($guest)['completed']);
+        $this->assertSame(1, $trust->card($other)['completed']);
         $this->assertDatabaseHas('ra_staff_audit', ['action' => 'arrival_resolved']);
         $this->assertNull($member->fresh()->arrival_confirmed_at);
         $this->actingAs($guest)->post($url.'/review', ['target_id' => $owner->id, 'rating' => 1])->assertForbidden();

@@ -44,10 +44,12 @@ class Access
         }
         View::share('profile', $profile);
         View::share('trust', new Trust);
-        View::share('excluded', Trust::excluded());
+        $excluded = Trust::excluded();
+        $request->attributes->set('raExcluded', $excluded);
+        View::share('excluded', $excluded);
         View::share('inbox', InboxItem::totals());
         View::share('pending', Member::where('status', 'pending')->whereIn('trip_id',
-            Trip::select('id')->where('user_id', auth()->id())->where('status', 'open')->whereDate('departure', '>=', today()))->count());
+            Trip::select('id')->where('user_id', auth()->id())->where('status', 'open')->upcoming())->count());
 
         return $next($request);
     }

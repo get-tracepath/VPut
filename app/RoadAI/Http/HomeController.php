@@ -4,7 +4,6 @@ namespace App\RoadAI\Http;
 
 use App\Models\Trip;
 use App\Models\Review;
-use App\RoadAI\Services\Trust;
 use Illuminate\Http\Request;
 
 class HomeController
@@ -15,8 +14,8 @@ class HomeController
             return view('roadai.home');
         }
 
-        return (new Access)->handle($r, function () {
-            $available = Trip::with(['owner', 'members', 'estimate', 'points'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())->where('status', 'open')->whereDate('departure', '>=', today())->whereRaw("seats > (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted')");
+        return (new Access)->handle($r, function () use ($r) {
+            $available = Trip::with(['owner', 'members', 'estimate', 'points'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())->where('status', 'open')->upcoming()->whereRaw("seats > (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted')");
             $rides = (clone $available)->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12);
             $popular = [];
             foreach (['Екатеринбург'=>'Тюмень', 'Санкт-Петербург'=>'Москва', 'Уфа'=>'Казань'] as $to => $from) {
@@ -26,7 +25,7 @@ class HomeController
                 $popular[$to] = ['trip' => $example, 'today' => (clone $direction)->whereDate('departure', today())->count()];
             }
 
-            $feedback = Review::whereNotIn('author_id', Trust::excluded())->whereNotIn('target_id', Trust::excluded())->whereNotNull('comment')->latest('id')->limit(3)->get(['rating', 'comment']);
+            $feedback = Review::whereNotIn('author_id', $r->attributes->get('raExcluded'))->whereNotIn('target_id', $r->attributes->get('raExcluded'))->whereNotNull('comment')->latest('id')->limit(3)->get(['rating', 'comment']);
 
             return view('roadai.home', compact('rides', 'feedback', 'popular'));
         });

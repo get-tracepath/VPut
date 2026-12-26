@@ -36,7 +36,10 @@ class Trust
         $ratings = Review::whereIn('target_id', $ids)->selectRaw('target_id,avg(rating) as score,count(*) as votes')->groupBy('target_id')->get()->keyBy('target_id');
         $done = Trip::whereNull('cancelled_at')->where('status', '!=', 'private')->whereNotNull('completed_at');
         $drivers = (clone $done)->whereIn('user_id', $ids)->selectRaw('user_id,count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
-        $riders = DB::table('ra_members')->where('status', 'accepted')->whereIn('user_id', $ids)->whereIn('trip_id', $done->select('id'))->selectRaw('user_id,count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
+        $riders = DB::table('ra_members')->where('status', 'accepted')->whereIn('user_id', $ids)->whereIn('trip_id', $done->select('id'))
+            ->where(fn ($q) => $q->whereNotNull('arrival_confirmed_at')
+                ->orWhereIn('trip_id', (clone $done)->whereNull('arrival_requested_at')->select('id')))
+            ->selectRaw('user_id,count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
         foreach ($users as $id => $person) {
             $check = $checks->get($id);
             $profile = $profiles->get($id);

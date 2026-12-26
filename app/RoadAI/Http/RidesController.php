@@ -8,7 +8,6 @@ use Illuminate\Validation\Rule;
 use App\Models\Trip;
 use App\RoadAI\Services\RouteEnds;
 use App\RoadAI\Services\TripEvents;
-use App\RoadAI\Services\Trust;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -34,8 +33,8 @@ class RidesController
             'max_price' => 'nullable|integer|between:1,1000000', 'depart' => 'sometimes|array|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
             'amenities' => 'sometimes|array|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
             ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
-        $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', Trust::excluded())->where('user_id', '!=', auth()->id())
-            ->where('status', 'open')->whereDate('departure', '>=', today())
+        $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())
+            ->where('status', 'open')->upcoming()
             ->whereRaw("seats - (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted') >= ?", [(int) ($filters['seats'] ?? 1)]);
         if (! empty($filters['date'])) {
             $query->whereDate('departure', $filters['date']);
@@ -87,6 +86,7 @@ class RidesController
         }
         $trips = $query->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12)->withQueryString();
 
+        $r->session()->put('lastRideSearch', $filters + ['page' => $trips->currentPage()]);
         return view('roadai.drivers', compact('trips', 'filters'));
     }
 
@@ -94,7 +94,7 @@ class RidesController
     {
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
-            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->started_at && ! $t->completed_at && ! $t->cancelled_at && $t->departure >= today()->toDateString(), 409);
+            abort_unless(in_array($t->status, ['open', 'closed'], true) && ! $t->started_at && ! $t->completed_at && ! $t->cancelled_at, 409);
             $member = $t->members()->where('user_id', auth()->id())->whereIn('status', ['pending', 'accepted'])->lockForUpdate()->first();
             abort_unless($member, 403);
             $member->update(['status' => 'declined', 'withdrawn_at' => now()]);

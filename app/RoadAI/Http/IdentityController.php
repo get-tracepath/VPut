@@ -113,8 +113,11 @@ final class IdentityController
         $r->session()->regenerate();
 
         $wanted = $r->session()->pull('url.intended');
+        if ($search = $this->searchRedirect($wanted)) {
+            return $search;
+        }
         foreach (['drivers', 'people', 'ai', 'plan'] as $page) {
-            if ($wanted === route('ra.'.$page) || ($page === 'drivers' && is_string($wanted) && str_starts_with($wanted, route('ra.drivers').'?'))) {
+            if ($wanted === route('ra.'.$page)) {
                 return to_route('ra.'.$page);
             }
         }
@@ -152,7 +155,20 @@ final class IdentityController
         Auth::login($user);
         $r->session()->regenerate();
 
-        return to_route('ra.account', ['setup' => 1]);
+        return $this->searchRedirect($r->session()->pull('url.intended'))
+            ?? to_route('ra.account', ['setup' => 1]);
+    }
+
+    private function searchRedirect(?string $wanted)
+    {
+        if (! $wanted || ! str_starts_with($wanted, route('ra.drivers').'?')) {
+            return null;
+        }
+        // Rebuild only the local search URL. The drivers action validates these fields.
+        parse_str(parse_url($wanted, PHP_URL_QUERY) ?? '', $query);
+        return to_route('ra.drivers', \Illuminate\Support\Arr::only($query, [
+            'from', 'to', 'seats', 'date', 'max_price', 'verified', 'depart', 'amenities', 'sort', 'page',
+        ]));
     }
 
     public function logout(Request $r)
