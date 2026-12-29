@@ -33,10 +33,10 @@
         <div id="filterOptions">
             <div class="row spread"><h2>Фильтры</h2><a href="{{ $reset }}">Сбросить</a></div>
             <fieldset class="priceFilter"><legend>Макс. цена за место</legend>
-                <input id="ridePriceRange" type="range" min="1" max="{{ max(2500,(int)($filters['max_price']??0)) }}" value="{{ $filters['max_price']??2500 }}" aria-label="Максимальная цена за место">
+                <input id="ridePriceRange" type="range" min="100" step="50" max="{{ max(2500,(int)($filters['max_price']??0)) }}" value="{{ $filters['max_price']??2500 }}" aria-label="Максимальная цена за место">
                 <div class="row spread">
-                    <small>1 ₽</small>
-                    <label class="priceInput">До <input form="rideFilters" id="ridePriceInput" name="max_price" type="number" min="1" max="1000000" placeholder="Любая" value="{{ $filters['max_price']??'' }}" aria-label="Максимальная цена, ₽"> ₽</label>
+                    <small>100 ₽</small>
+                    <label class="priceInput">До <input form="rideFilters" id="ridePriceInput" name="max_price" type="number" min="100" max="1000000" placeholder="Любая" value="{{ $filters['max_price']??'' }}" aria-label="Максимальная цена, ₽"> ₽</label>
                 </div>
             </fieldset>
             <fieldset><legend>Время выезда</legend>

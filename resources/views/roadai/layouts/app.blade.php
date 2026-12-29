@@ -42,6 +42,7 @@
 @if(request()->routeIs('ra.chats','ra.chat','ra.people'))
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/messenger.css') }}?v=1">
 @endif
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/compact.css') }}?v=1">
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
@@ -54,17 +55,8 @@
 <a class="howNav" href="{{ route('ra.home') }}#how-it-works">Как это работает</a>
 </nav>
 @endif
-@if(auth()->check() && !request()->routeIs('ra.shared'))
-<div class="row inboxTools">
-@include('roadai.inbox.tools',['inbox'=>$inbox??\App\RoadAI\Models\InboxItem::totals()])
-<a class="myAccount row" aria-label="Личный кабинет" title="Личный кабинет" href="{{ route('ra.account') }}"><span class="headerName">{{ auth()->user()->name }}</span>
-@php($headerPhoto = \App\RoadAI\Models\Identity::whereKey(auth()->id())->value('photo'))
-@if($headerPhoto && \Illuminate\Support\Facades\Storage::disk('local')->exists($headerPhoto))
-<img class="headerAvatar" alt="" src="{{ route('ra.avatar',auth()->user()) }}?v={{ substr(hash('sha256',$headerPhoto),0,16) }}">
-@else
-<b class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</b>
-@endif
-</a></div>
+@if(auth()->check())
+@include('roadai.parts.header-tools')
 @elseif(request()->routeIs('ra.login','ra.signup','staff.login'))
 <a class="entryBack" href="{{ route('ra.home') }}">← На главную</a>
 @else
@@ -80,7 +72,7 @@
 @if($errors->any())<div hidden id="fieldErrors" data-fields="{{ json_encode($errors->getBag('default')->messages()) }}" data-action="{{ session('failedAction') }}"></div>@endif
 @yield('content')
 </main>
-@if(auth()->check() && !request()->routeIs('ra.shared'))
+@if(auth()->check())
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=3') }}"></script>
 @endif
 @if(!request()->routeIs('ra.plan','staff.login','staff.home','ra.admin'))<footer class="wrap"><a href="{{ route('ra.privacy') }}">Конфиденциальность</a></footer>@endif

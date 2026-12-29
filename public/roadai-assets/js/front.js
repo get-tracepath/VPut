@@ -222,49 +222,51 @@ if (carousel) {
   const controls = carousel.querySelector(".journeyNav");
   const play = controls.querySelector("[data-play]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let timer;
-  let playing = !motion.matches;
-  let visible = false;
-
-  function advance(direction) {
-    const distance = track.children[1].offsetLeft - track.children[0].offsetLeft;
+  let playing = !motion.matches, visible = false, hovering = false;
+  let frame, last, position, velocity = 0, direction = 1;
+  function tick(now) {
+    const dt = Math.min(50, now - last);
+    last = now;
     const max = track.scrollWidth - track.clientWidth;
-    const next = track.scrollLeft + distance * direction;
-    const wrap = direction < 0 ? track.scrollLeft < 2 : track.scrollLeft >= max - 2;
-    track.scrollTo({
-      left: wrap ? (direction < 0 ? max : 0) : next,
-      behavior: motion.matches || wrap ? "instant" : "smooth",
-    });
+    velocity += ((hovering ? 0 : 32) - velocity) * (1 - Math.exp(-dt / 110));
+    position += direction * velocity * dt / 1000;
+    if (position >= max || position <= 0) direction = position >= max ? -1 : 1;
+    position = Math.max(0, Math.min(max, position));
+    track.scrollLeft = position;
+    if (!hovering || velocity > 0.5) frame = requestAnimationFrame(tick);
   }
-
   function schedule() {
-    clearInterval(timer);
+    cancelAnimationFrame(frame);
     play.querySelector("path").setAttribute("d", playing ? "M3 2h3v12H3zm7 0h3v12h-3z" : "M3 1l11 7-11 7Z");
     play.setAttribute("aria-label", playing ? "Остановить прокрутку" : "Включить прокрутку");
-    if (playing && visible && !document.hidden && !track.matches(":hover"))
-      timer = setInterval(() => advance(-1), 5500);
+    if (playing && visible && !document.hidden) {
+      position = track.scrollLeft;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    } else velocity = 0;
   }
-
-  function pause() {
-    playing = false;
-    schedule();
-  }
-
+  function pause() { playing = false; schedule(); }
   controls.hidden = false;
   play.onclick = () => { playing = !playing; schedule(); };
   for (const button of controls.querySelectorAll("[data-step]")) {
-    button.onclick = () => { pause(); advance(Number(button.dataset.step)); };
+    button.onclick = () => {
+      pause();
+      const step = Number(button.dataset.step);
+      const max = track.scrollWidth - track.clientWidth;
+      const next = track.scrollLeft + step * (track.children[1].offsetLeft - track.children[0].offsetLeft);
+      const wrap = step < 0 ? track.scrollLeft < 2 : track.scrollLeft >= max - 2;
+      track.scrollTo({left:wrap ? (step < 0 ? max : 0) : next, behavior:motion.matches ? "instant" : "smooth"});
+    };
   }
   for (const event of ["focusin", "pointerdown", "wheel"])
     track.addEventListener(event, pause, {passive:true});
-  track.addEventListener("mouseenter", schedule);
-  track.addEventListener("mouseleave", schedule);
+  track.onmouseenter = () => {hovering = true; schedule()};
+  track.onmouseleave = () => {hovering = false; schedule()};
   motion.addEventListener("change", pause);
   document.addEventListener("visibilitychange", schedule);
-  if (playing) track.scrollLeft = track.scrollWidth;
   schedule();
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     schedule();
-  }, {threshold:0.3}).observe(track);
+  }).observe(track);
 }

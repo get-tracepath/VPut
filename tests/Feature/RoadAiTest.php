@@ -52,6 +52,16 @@ class RoadAiTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/items/byid') && $request['id'] === '70030076195691401');
         $this->postJson('/roadai/map-catalog', $point + ['action' => 'search', 'q' => 'Тюмень'])
             ->assertOk()->assertJsonPath('items.0.lat', 57.15);
+        $bounds = ['west' => 65, 'east' => 66, 'south' => 57, 'north' => 58];
+        $search = $point + ['action' => 'search', 'q' => 'заправки', 'page' => 2];
+        $this->postJson('/roadai/map-catalog', $search + compact('bounds'))
+            ->assertOk()->assertJsonCount(1, 'items');
+        Http::assertSent(fn ($request) => ($request['q'] ?? null) === 'АЗС' && $request['type'] === 'branch'
+            && $request['point1'] === '65,58' && $request['point2'] === '66,57' && $request['page'] == 2);
+        $bounds['west'] = 65.6;
+        $this->postJson('/roadai/map-catalog', $search + compact('bounds'))->assertOk()->assertJsonCount(0, 'items');
+        $bounds['east'] = 60;
+        $this->postJson('/roadai/map-catalog', $search + compact('bounds'))->assertUnprocessable();
         $this->postJson('/roadai/map-catalog', $point + ['action' => 'inspect', 'id' => 'bad'])
             ->assertUnprocessable();
     }

@@ -16,6 +16,12 @@ class DirectoryController
             'lat' => 'required|numeric|between:-85,85',
             'lon' => 'required|numeric|between:-180,180',
             'id' => ['nullable', 'required_if:action,building', 'string', 'regex:/^[0-9]{1,24}$/D'],
+            'bounds' => 'sometimes|array:west,east,south,north',
+            'bounds.west' => 'required_with:bounds|numeric|between:-180,180',
+            'bounds.east' => 'required_with:bounds|numeric|between:-180,180|gt:bounds.west',
+            'bounds.south' => 'required_with:bounds|numeric|between:-85,85',
+            'bounds.north' => 'required_with:bounds|numeric|between:-85,85|gt:bounds.south',
+            'page' => 'sometimes|integer|between:1,50',
             'q' => 'nullable|required_if:action,search,suggest|string|min:2|max:140',
         ]);
 

@@ -1,7 +1,7 @@
 import { $ } from "./app.js";
-import { createMapGL } from "./mapgl.js?v=5";
+import { createMapGL } from "./mapgl.js?v=6";
 import { bindRoadEvents } from "./road-events.js?v=2";
-import { bindMapSearch } from "./map-catalog.js?v=ui4";
+import { bindMapSearch } from "./map-catalog.js?v=ui6";
 let gis;
 let clickPoint,
     others = [],
@@ -84,6 +84,7 @@ function initYandex(click, prefix = "") {
                         center: [57, 63],
                         zoom: 6,
                         controls: [
+                            "searchControl",
                             "zoomControl",
                             "fullscreenControl",
                             "geolocationControl",

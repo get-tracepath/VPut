@@ -95,6 +95,18 @@ class TwoGis
             $items = $this->request('items', $query);
         } elseif ($d['action'] === 'suggest') {
             $items = $this->request('suggests', ['q' => $d['q'], 'location' => $point, 'suggest_type' => 'object', 'fields' => 'items.point,items.full_address_name', 'page_size' => 6]);
+        } elseif ($d['action'] === 'search' && isset($d['bounds'])) {
+            $b = $d['bounds'];
+            $term = match (mb_strtolower(trim($d['q']))) {
+                'заправка', 'заправки', 'автозаправки' => 'АЗС',
+                'мойки' => 'автомойка',
+                default => $d['q'],
+            };
+            $items = $this->request('items', $query + [
+                'q' => $term, 'type' => 'branch', 'page' => $d['page'] ?? 1,
+                'point1' => round($b['west'], 6).','.round($b['north'], 6),
+                'point2' => round($b['east'], 6).','.round($b['south'], 6),
+            ]);
         } elseif ($d['action'] === 'search') {
             $items = $this->request('items', $query + ['q' => $d['q'], 'location' => $point]);
         } else {
@@ -115,6 +127,9 @@ class TwoGis
                 continue;
             }
             $id = explode('_', (string) ($item['id'] ?? ''), 2)[0];
+            if (isset($b) && ($p['lon'] < $b['west'] || $p['lon'] > $b['east'] || $p['lat'] < $b['south'] || $p['lat'] > $b['north'])) {
+                continue;
+            }
             $result[] = array_merge($this->card($item), [
                 'id' => preg_match('/^[0-9]{1,24}$/D', $id) ? $id : null,
                 'type' => $item['type'] ?? '',

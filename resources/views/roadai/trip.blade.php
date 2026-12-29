@@ -5,16 +5,21 @@
 @endpush
 @section('content')
 <a href="{{ route('ra.drivers', session('lastRideSearch', [])) }}">← Назад к списку поездок</a>
-<div class="itinerary tripDetail"><div class="stack">
+<div class="itinerary tripDetail"><div class="stack tripInfo">
 @include('roadai.parts.trip-overview')
-@if(!$own)
 <section class="card tripDriverCard">
+<div class="row spread flow"><h2>Водитель и авто</h2><strong>{{ $trip->vehicle }} · {{ $trip->fuel }}</strong></div>
+@if($own)<a href="{{ route('ra.account') }}">Вы · {{ $trip->owner->name }}</a>
+@else
 @include('roadai.parts.person',['traveller'=>$trip->owner])
 @if($me && in_array($me->status,['pending','accepted']))<a class="btn soft" href="{{ route('ra.chat',$me->id) }}">Написать водителю</a>@endif
-</section>
 @endif
-@include('roadai.parts.estimate',['tripOverview'=>true])
+@if($trip->conditions || $trip->driver_note)
+<h2>Условия поездки</h2>
 @include('roadai.parts.rules')
+@endif
+</section>
+@include('roadai.parts.estimate',['tripOverview'=>true])
 </div>
 <section class="card stack side tripBooking" id="crew">
 <div class="row spread flow"><h2>{{ $own?'Управление поездкой':$trip->phaseLabel() }}</h2>

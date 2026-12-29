@@ -1,0 +1,89 @@
+/* Shared account controls, including the standalone assistant. */
+@media screen {
+body.club[data-page]>.siteHeader {display:block;position:sticky;top:0;flex:none;background:white;border-bottom:1px solid #e8eeed}
+body.club[data-page]>.siteHeader>.bar,#appShell>header>div {
+    box-sizing:border-box;width:100%;max-width:none;min-height:64px;height:64px;margin:0;
+    padding:0 clamp(12px,2vw,24px);gap:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap
+}
+body[data-page] header :is(.inboxTools,.mailButtons) {display:flex!important;align-items:center;gap:8px;flex-shrink:0;flex-wrap:nowrap}
+body[data-page] header .inboxTools {margin:0;padding:0;width:auto}
+body[data-page] header .inboxTools :is(.mailButton,.myAccount) {
+    display:grid;place-items:center;position:relative;box-sizing:border-box;width:36px;height:36px;min-height:36px;padding:0;
+    border-radius:50%;border:1px solid #e0e8e7;background:white;color:#334454;text-decoration:none
+}
+body[data-page] header .mailButton svg {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body[data-page] header .inboxTools a:is(:hover,.selected) {background:#e5f5ee;color:#00664c}
+body[data-page] header .myAccount :is(.avatar,.headerAvatar) {display:grid;place-items:center;border:none;padding:0;width:32px;height:32px;border-radius:50%;object-fit:cover;background:#006950;color:white;font:650 14px system-ui}
+body[data-page] header .headerName {display:none}
+#appShell .counter {position:absolute;top:-4px;right:-4px;color:white;background:#cc374b;padding:0 4px;font-size:11px;border-radius:12px}
+#appShell .counter:empty,#appShell .counter[hidden]{display:none}
+@media(min-width:931px) and (max-width:1070px){body.club .siteHeader .bar .primaryNav a{font-size:12px;padding-inline:7px}}
+@media(max-width:740px){body.club[data-page="ra.chat"] .siteHeader .primaryNav{display:none}}
+.journeys .journeyTrack {scroll-snap-type:none;scroll-behavior:auto}
+.aiPhoto,.aiLandscape {height:118px;background: #edf4ef url(../destinations.webp) 0 0/200% 300%}
+.aiLandscape {background:url(../journey.svg) center/cover}
+#messagesContainer section:has(.aiPhoto,.aiLandscape) {min-width:0;background:#fff;box-shadow:0 3px 12px #153d3010}
+#messagesContainer :is(.aiPhoto,.aiLandscape)+div+p {padding-top:0}
+#messagesContainer [data-card] {min-height:36px}
+body.club .ride.ticket.card {gap:10px;padding:16px 19px;border-radius:18px;border:1px solid #e0e9e7;box-shadow:0 2px 8px #18393308;align-content:start}
+body.club .ticket .ticketRoute {gap:2px}
+body.club .ticket .rideDriver {padding-top:9px}
+body.club .ticket .rules {gap:5px}
+body.club .ticket .rules span {padding:4px 7px;font-size:12px}
+body.club .ticket .rules:empty {display:none}
+body.club .ticket .rideActions .btn {padding:10px 15px;border-radius:12px;font-size:14px}
+body.club[data-page="ra.show"] {background:#f4f7f7;color:#152e38}
+body.club[data-page="ra.show"] main.wrap {width:min(1100px,94%);max-width:none;margin:20px auto;gap:14px}
+.club main .tripDetail {display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34%,385px);gap:18px;align-items:start}
+.club .tripDetail>.stack {gap:14px;min-width:0}
+.club .tripDetail .card {padding:20px;border:1px solid #e0e9e7;border-radius:20px;box-shadow:0 3px 10px #12332906}
+.club .tripDetail .tripOverview h1 {font-size:clamp(23px,2vw,30px);letter-spacing:-.04em;margin:0;line-height:1.2}
+.club .tripDetail :is(h2,h3) {font-size:18px;letter-spacing:-.025em;margin:0;line-height:1.3}
+.club .tripDetail .tripPoints {gap:13px;margin:0}
+.club .tripDetail .tripPoints>div {padding-block:3px}
+.club .tripDetail .tripBooking {position:static;gap:14px;max-height:none;overflow:visible}
+.club .tripDetail .tripBooking :is(button,.btn) {border-radius:12px;font-size:14px;min-height:42px}
+.club .tripDetail .tripBooking .confirmCancel button {background:#fff1f2;color:#b32843}
+.club .tripDetail .tripBooking form[action$="/close"] button {background:#f1f5f6;color:#415564}
+.club .tripDetail .lifecycle {padding:14px;background:#f6faf9;border:0;gap:10px}
+.club .tripDetail .lifecycleSteps {display:grid;grid-template-columns:1fr;gap:0}
+.club .tripDetail .lifecycleSteps li {display:flex;justify-content:space-between;border-top:1px solid #dee9e6;padding:7px 0}
+.club .tripDetail .borderWarning {font-size:14px;padding:13px 15px;line-height:1.5;font-weight:500}
+.club .tripDetail .estimate {gap:10px;font-size:14px}
+.club .tripDetail .estimate .tile {padding:14px;background:#f2f6f7;color:#18323a}
+.club .tripDetail .estimate .blue {background:#e2f6ed;color:#00614d}
+.club .tripDetail .estimate .tile :is(h2,small) {color:inherit}
+.club .tripDetail .estimate .tile h2 {font-size:20px;margin-top:5px}
+.club .tripDetail .estimate .two {gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.club .tripDetail .estimate>.row {border-bottom:1px solid #eef2f3;padding-bottom:7px;gap:5px;flex-wrap:wrap}
+.club .tripDetail .tripDriverCard {display:grid;gap:12px}
+.club .tripDetail .driverNote {margin:0}
+.club .tripDetail .tripBooking>form.row {flex-wrap:wrap}
+@media(max-width:850px){
+    .club main .tripDetail {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+    .club .tripDetail>.tripInfo {display:contents}
+    .club .tripDetail .card {padding:16px}
+    .club .tripDetail .estimate {order:2}
+    .club .tripDetail .tripBooking {width:100%}
+}
+@media(max-width:500px){
+    body.club .ride.ticket.card {padding:13px;gap:8px}
+    body.club .ticket .rideActions .btn {padding:10px 12px;font-size:13px}
+}
+}
+@media screen {
+    body[data-page] header .inboxTools,body[data-page] header .inboxTools .mailButtons {gap:8px!important}
+    .printTripMeta {display:none}
+    #planner #gisResults:not([hidden]) {padding:5px;overscroll-behavior:contain}
+    #planner #gisResults button {display:block;width:100%;padding:10px 12px;border-radius:10px;text-align:left;background:white;font-size:13px;color:#00775a}
+    #planner #gisResults button strong {color:#15303c}
+    #planner #gisResults button:hover,#planner #gisResults button:focus-visible {background:#e8f6f1}
+    #planner .gisPoiMarker {display:grid;place-items:center;min-height:0;padding:0;line-height:1;font-size:14px;font-weight:700}
+}
+#planner #gisRefresh:not([hidden]) {position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);background:#fff;color:#006c53;font-size:13px;border-radius:20px;box-shadow:0 3px 14px #102f3825;white-space:nowrap;padding:9px 15px}
+#planner #gisResults:not([hidden])+#gisRefresh {display:none}
+@media(max-width:639px){
+    #messagesContainer .aiCards:has(section+section) {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
+    .aiCards>section {flex:0 0 94%;scroll-snap-align:start}
+    #messagesContainer .aiCards button {font-size:11px;padding-inline:5px}
+}

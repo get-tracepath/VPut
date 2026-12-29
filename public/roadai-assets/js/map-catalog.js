@@ -4,32 +4,99 @@ const node = (tag, text) => {const e=document.createElement(tag); e.textContent=
 let inspection = 0;
 export function bindMapSearch(map) {
     const root = $("#gisResults"), field = $("#gisQuery"), button = $("#gisFind");
-    let version = 0, timer;
-    async function search(action = 'search') {
+    let version = 0, timer, matches = [], area;
+    const select = p => {
         clearTimeout(timer);
-        const q=field.value.trim();
-        if (q.length<2) return;
-        const current=++version, [lat,lon]=map.getCenter();
-        root.hidden=false;
-        root.textContent="Поиск…";
-        button.disabled=true;
-        try {
-            const {items}=await post("map-catalog",{action,q,lat,lon});
-            if(current!==version)return;
-            root.replaceChildren();
-            if(!items.length) root.textContent="Ничего не найдено.";
-            for(const p of items) {
-                const b=node("button","");b.append(node("strong",p.name),node("small",p.address||p.category||""));
-                b.type="button"; b.className="soft";
-                b.onclick=()=>{clearTimeout(timer);version++;button.disabled=false;root.hidden=true;map.select(p);};
-                root.append(b);
-            }
-        } catch(e) {if(current===version)root.textContent=e.message;}
-        finally {if(current===version)button.disabled=false;}
+        version++;
+        button.disabled = false;
+        root.hidden = true;
+        map.select(p);
+    };
+    function actionButton(label, fn) {
+        const el = node('button',label);
+        el.type = 'button';
+        el.className = 'soft';
+        el.onclick = fn;
+        root.append(el);
+        return el;
     }
-    button.onclick=()=>search();
-    field.oninput=()=>{ clearTimeout(timer); version++; button.disabled=false; root.hidden=true; if(field.value.trim().length>=3) timer=setTimeout(()=>search('suggest'),650); };
-    field.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();search();}if(e.key==="Escape"){clearTimeout(timer);version++;button.disabled=false;root.hidden=true;}};
+    async function search(action = 'search', page = 1) {
+        clearTimeout(timer);
+        const q = field.value.trim();
+        if (q.length < 2) return;
+        refresh.hidden = true;
+        const current = ++version, [lat,lon] = map.getCenter();
+        const local = action === 'search';
+        if (page === 1) {
+            area = {...map.bounds()};
+            matches = [];
+            map.results([],select);
+        }
+        root.hidden = false;
+        root.textContent = 'Поиск…';
+        button.disabled = true;
+        try {
+            const {items} = await post('map-catalog',{action,q,lat,lon,...(local ? {bounds:area,page} : {})});
+            if (current !== version) return;
+            root.replaceChildren();
+            const known = new Set(matches.map(p=>p.id || p.name+p.lat+p.lon));
+            const fresh = items.filter(p=>!known.has(p.id || p.name+p.lat+p.lon));
+            matches.push(...fresh);
+            if (local) {
+                map.results(matches,select);
+                actionButton(matches.length ? 'На карте · '+matches.length+'   Свернуть ↑' : 'Здесь ничего не найдено · Скрыть',()=>root.hidden=true);
+            }
+            for (const p of matches) {
+                const b = actionButton('',()=>select(p));
+                b.append(node('strong',p.name),node('small',[p.address || p.category, p.distance+' м'].filter(Boolean).join(' · ')));
+            }
+            if (local && fresh.length && items.length === 10 && page < 50)
+                actionButton('Показать ещё',()=>search(action,page+1));
+            if (local) actionButton('Искать по городу или адресу',()=>search('suggest'));
+            else actionButton('Искать организации в этой области',()=>search());
+        } catch(e) { if (current === version) root.textContent = e.message; }
+        finally { if (current === version) button.disabled = false; }
+    }
+    const refresh = node("button","Искать здесь");
+    refresh.type = "button";
+    refresh.id = "gisRefresh";
+    refresh.hidden = true;
+    root.after(refresh);
+    map.onMove(() => {
+        if (!area || !field.value.trim()) return;
+        const b = map.bounds();
+        const moved = Object.keys(b).some(k => Math.abs(b[k] - area[k]) > 0.0001);
+        refresh.hidden = !moved;
+        if (moved) root.hidden = true;
+    });
+    refresh.onclick = button.onclick = () => search();
+    field.oninput = () => {
+        clearTimeout(timer);
+        version++;
+        button.disabled = false;
+        area = null;
+        refresh.hidden = true;
+        root.replaceChildren();
+        root.hidden = true;
+        map.results([],select);
+        if (field.value.trim().length >= 3) timer = setTimeout(()=>search(),750);
+    };
+    field.onfocus = () => {
+        if (!field.value.trim()) {
+            root.replaceChildren();
+            for (const q of ["АЗС","Кафе","Отели","Автомойки"]) {
+                actionButton(q, () => { field.value = q; search(); });
+            }
+        }
+        root.hidden = !root.childNodes.length;
+    };
+    document.addEventListener("pointerdown", e => {
+        if (!root.parentElement.contains(e.target)) root.hidden = true;
+    });
+    field.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); search(); }
+        if (e.key === 'Escape') { clearTimeout(timer); version++; button.disabled=false; root.hidden=true; }
+    };
     $("#gisTilt").onclick=()=>map.tilt();
     $("#gisLocate").onclick=()=>{
         if(!navigator.geolocation){root.hidden=false;root.textContent="Геолокация недоступна.";return;}

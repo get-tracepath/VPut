@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../../public/roadai-assets/js/mapgl.js', import.meta.url), 'utf8');
-const {lngLat, objectId, createMapGL} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {lngLat, objectId, createMapGL, groupPlaces} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('MapGL coordinate order is explicitly converted', ()=>{
     assert.deepEqual(lngLat([57.153,65.534]),[65.534,57.153]);
     assert.deepEqual(lngLat(lngLat([57.153,65.534])),[57.153,65.534]);
@@ -90,4 +90,16 @@ test('small map docks the custom controls without hiding native controls', () =>
     box.clientWidth=1000;box.clientHeight=700;resize();
     assert.equal(group.parentElement,native);
     assert.equal(native.style.display,'');
+});
+
+test('city and route markers cluster by zoom, keep their indexes and omit offscreen places', () => {
+    const bounds = {southWest:[65,57], northEast:[66,58]};
+    const places = [{lon:40,lat:57}, ...Array.from({length:1000}, (_,i)=>({lon:65.53+i/100000,lat:57.15}))];
+    const distant = groupPlaces(places, 9, bounds);
+    assert.ok(distant.length <= 2);
+    assert.equal(distant.reduce((n,g)=>n+g.count,0),1000);
+    const near = groupPlaces(places, 18, bounds);
+    assert.equal(near.length,1000);
+    assert.equal(near[0].index,1);
+    assert.equal(near[999].index,1000);
 });

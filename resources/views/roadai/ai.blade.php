@@ -8,7 +8,9 @@
   <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="{{ asset('roadai-assets/css/assistant.css') }}">
   <link rel="stylesheet" href="{{ asset('roadai-assets/fonts/assistant/icons.css') }}">
-  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=12') }}"></script>
+  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=13') }}"></script>
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/compact.css') }}?v=1">
+<script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=3') }}"></script>
 </head>
 <body data-location-user="{{ auth()->id() }}" data-page="ra.ai" data-drivers="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}" data-ask="{{ route('ra.ai') }}" data-clear="{{ route('ra.clear') }}">
   <div id="state" hidden data-chats="{{ json_encode($chats, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}">Привет! Я помощник VPut. Откуда и куда хотите поехать? Укажите даты, бюджет и число пассажиров. @if(!$aiConfigured)Сейчас доступны только встроенные ответы и справка по сервису.@endif</div>
@@ -49,25 +51,7 @@
           <span class="px-3.5 py-1.5 rounded-full bg-white text-brand text-[13px] font-semibold shadow-sm whitespace-nowrap">ИИ-помощник</span>
           <a href="{{ route('ra.home') }}#how-it-works" class="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-slate-600 hover:text-slate-900 transition whitespace-nowrap">Как это работает</a>
         </nav>
-        <div id="desktopHdrRight" class="flex items-center gap-2 shrink-0">
-          <a href="{{ route('ra.notifications') }}" title="Уведомления" class="w-9 h-9 rounded-full bg-white/80 hover:bg-white border hairline-border text-slate-600 hover:text-slate-900 flex items-center justify-center transition">
-            <i class="fa-regular fa-bell text-sm"></i>
-          </a>
-          <a href="{{ route('ra.chats') }}" title="Сообщения" class="w-9 h-9 rounded-full bg-white/80 hover:bg-white border hairline-border text-slate-600 hover:text-slate-900 flex items-center justify-center transition">
-            <i class="fa-regular fa-comment-dots text-sm"></i>
-          </a>
-          <a href="{{ route('ra.account') }}" title="Профиль" class="w-9 h-9 rounded-full bg-brand-dark text-white text-xs font-bold flex items-center justify-center border-2 border-white shadow-sm">
-            {{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}
-          </a>
-        </div>
-        <div id="mobileHdrControls" class="hidden items-center gap-2 shrink-0">
-          <button data-action="openMobileDrawer" class="w-9 h-9 rounded-full bg-slate-900/[0.04] text-slate-700 flex items-center justify-center" title="История чатов">
-            <i class="fa-solid fa-clock-rotate-left text-sm"></i>
-          </button>
-          <button data-action="clearCurrentChat" class="px-3 py-1.5 rounded-full bg-slate-900/[0.04] hover:bg-slate-900/[0.08] text-xs font-semibold text-slate-700 transition">
-            Очистить
-          </button>
-        </div>
+        @include('roadai.parts.header-tools')
       </div>
     </header>
     <div class="flex-1 flex min-h-0 overflow-hidden">
@@ -190,7 +174,8 @@
         <button data-action="createNewChat" class="w-full py-2.5 rounded-2xl bg-brand text-white text-xs font-semibold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-plus text-[11px]"></i> Новый чат
         </button>
-        <div id="historyListMobile" class="flex-1 overflow-y-auto no-scrollbar space-y-1"></div>
+        <button data-action="clearCurrentChat" class="text-sm text-slate-600">Очистить текущий чат</button>
+        <div id="historyListMobile"  class="flex-1 overflow-y-auto no-scrollbar space-y-1"></div>
       </div>
       <div class="flex-1" data-action="closeMobileDrawer"></div>
     </div>

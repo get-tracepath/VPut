@@ -54,6 +54,13 @@ function select(id) {
 function points(m) {
     return m.points?.length >= 2 ? m.points : m.routeDraft || [];
 }
+// Same photo atlas and order as the landing page.
+function thumbnail(name) {
+    const cities = ["екатеринбург","санкт-петербург","уфа","сочи","казань","москва"];
+    const i = cities.findIndex(city => name?.toLowerCase().split(",")[0].trim() === city);
+    if (i < 0) return '<div class="aiLandscape" aria-hidden="true"></div>';
+    return '<div class="aiPhoto" role="img" aria-label="'+cities[i]+'" style="background-position:'+i%2*100+'% '+Math.floor(i/2)*50+'%"></div>';
+}
 function cards(m, idx) {
     const path = points(m);
     const list = [];
@@ -66,11 +73,12 @@ function cards(m, idx) {
     for (const a of m.alternatives || [])
         list.push({ name: a.destination, reason: a.reason });
     return list.length
-        ? `<div class="grid gap-3 pt-2 ${list.length > 1 ? "sm:grid-cols-2" : ""} ${list.length >= 3 ? "xl:grid-cols-3" : ""}">${list
+        ? `<div class="aiCards grid gap-3 pt-2 ${list.length > 1 ? "sm:grid-cols-2" : ""} ${list.length >= 3 ? "xl:grid-cols-3" : ""}">${list
               .map(
                   (c, i) => `
  <section class="rounded-[18px] bg-[#f4f7f5] border hairline-border overflow-hidden flex flex-col">
- <div class="bg-gradient-to-br ${["from-emerald-500 to-teal-700", "from-sky-500 to-blue-700", "from-orange-400 to-rose-600"][i % 3]} p-3 text-white">
+ ${thumbnail(c.name)}
+ <div class="p-3 text-slate-900">
  <div class="text-[11px]">${c.path ? (m.points?.length >= 2 ? "Маршрут" : "Черновик · уточнить точку") : "Другой вариант"}</div>
  <strong class="text-sm">${escapeHtml(c.name)}</strong></div>
  <p class="flex-1 p-3 text-xs text-slate-600">${escapeHtml(c.reason)}</p>
@@ -81,7 +89,7 @@ function cards(m, idx) {
               .join("")}</div>`
         : "";
 }
-function render() {
+function render(readReply = false) {
     const messages = turns.flatMap((t) => [
         { role: "user", text: t.question },
         { ...t, text: t.answer },
@@ -132,7 +140,10 @@ function render() {
         })
         .join("");
 
-    scrollToBottom();
+    const last = $("messagesContainer").lastElementChild;
+    if (readReply && last && last.offsetHeight > $("chatScroll").clientHeight - 24) {
+        last.scrollIntoView({block:"start"});
+    } else scrollToBottom();
 }
 
 function scrollToBottom() {
@@ -175,7 +186,7 @@ function appendThinking() {
           <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
         </div>
         <div class="bg-white border hairline-border rounded-[20px] rounded-tl-md px-4 py-3 inline-flex items-center gap-2 text-sm text-slate-500">
-          <span>Думаю</span>
+          <span role="status">Думаю…</span>
           <span class="w-1.5 h-1.5 rounded-full bg-brand dot-1"></span>
           <span class="w-1.5 h-1.5 rounded-full bg-brand dot-2"></span>
           <span class="w-1.5 h-1.5 rounded-full bg-brand dot-3"></span>
@@ -241,6 +252,12 @@ form.onsubmit = async (e) => {
     turns = [...previous, { question }];
     render();
     appendThinking();
+    const status = $("thinkingRow").querySelector('[role="status"]');
+    const stages = ["Подбираю места и фото…", "Готовлю рекомендации…", "Проверяю детали…"];
+    const timer = setInterval(() => {
+        if (stages.length) status.textContent = stages.shift();
+    }, 850);
+    const minimum = new Promise(resolve => setTimeout(resolve, 2200));
     try {
         const reply = await post(ask, {
             thread: current,
@@ -250,6 +267,7 @@ form.onsubmit = async (e) => {
             stops: $("opt2gis").checked,
             ...(await locationReady),
         });
+        if (!reply.failure) await minimum;
         if (!reply.answer) throw new Error();
         turns = [...previous, { question, ...reply }].slice(-8);
         if (reply.failure) field.value = question;
@@ -275,9 +293,10 @@ form.onsubmit = async (e) => {
         ];
         field.value = question;
     } finally {
+        clearInterval(timer);
         lock(false);
         autoGrow(field);
-        render();
+        render(true);
     }
 };
 field.oninput = () => autoGrow(field);

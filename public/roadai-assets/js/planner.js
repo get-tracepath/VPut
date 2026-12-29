@@ -1,5 +1,5 @@
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui5";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui6";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=3";
@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins } from "./map.js?v=ui6";
+import { initMap, draw, pins } from "./map.js?v=ui7";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -423,14 +423,32 @@ function showPlaces() {
 }
 $("#retryPlaces").onclick = () => scan();
 // No background POI requests until a category is explicitly chosen.
-function changeCategories() {
+function changeCategories(event) {
     clearTimeout(filterTimer);
     const kinds = selectedKinds();
     $("#poiFeedback").hidden = !kinds.length;
     $("#poiCategory").textContent = kinds.length ? "Места · " + kinds.length : "Места на карте";
     resetScan();
-    if (!kinds.length) {text("poiState", "Категория не выбрана."); return;}
-    if (!key) {text("poiState", "Постройте маршрут для поиска мест."); return;}
+    if (!kinds.length) {
+        if (!key && !$("#gisSearch").hidden) {
+            $("#gisQuery").value = "";
+            $("#gisQuery").dispatchEvent(new Event("input"));
+        }
+        text("poiState", "Категория не выбрана.");
+        return;
+    }
+    if (!key) {
+        if (!$("#gisSearch").hidden) {
+            const field = $("#gisQuery");
+            const chosen = event?.target.checked ? event.target.value : kinds.at(-1);
+            field.value = ({Еда:"Кафе", Виды:"Смотровые площадки", Курорты:"База отдыха"})[chosen] || chosen;
+            $("#filters").open = false;
+            text("poiState", "На карте · " + field.value + ". Выбранные категории сохранятся для маршрута.");
+            $("#gisFind").disabled = false;
+            $("#gisFind").click();
+        } else text("poiState", "Для поиска вдоль дороги постройте маршрут.");
+        return;
+    }
     filterTimer = setTimeout(scan, 400);
 }
 filters.forEach(input => {input.checked=false; input.onchange=changeCategories;});
