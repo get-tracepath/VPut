@@ -56,6 +56,11 @@ $("#departure").onsubmit = (e) => {
   location.assign(e.target.dataset.plan);
 };
 function split() {
+  const ev = $("#fuelGrade").value === "ev";
+  $("#rateLabel").textContent = ev ? "кВт·ч/100 км" : "Л/100 км";
+  $("#costLabel").textContent = ev ? "₽/кВт·ч" : "₽/л";
+  $("#cost").min = ev ? "0" : "0.01";
+  $("#split [data-fuel-quote]").hidden = ev;
   const inputs = [...document.querySelectorAll(".fuelDemo input")];
   const [km, rate, cost, pax] = inputs.map((i) => i.valueAsNumber);
   const valid = inputs.every((i) => i.validity.valid);

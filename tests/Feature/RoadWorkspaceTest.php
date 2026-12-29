@@ -151,7 +151,7 @@ class RoadWorkspaceTest extends TestCase
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-19 12:00:00'));
         Cache::forget('vput:fuel:v1:tyumen');
         Cache::forget('vput:fuel:v1:tyumen:checked');
-        Http::fake(['https://wherefuel.ru/news/ceny/tyumen' => Http::response('<html><body><p>Данные проверены 19 декабря 2026.</p><table><tr><th>Марка</th><th>Средняя</th></tr><tr><td>АИ-92</td><td>61,23 ₽</td></tr><tr><td>АИ-95</td><td>65,40 ₽</td></tr></table></body></html>')]);
+        Http::fake(['https://wherefuel.ru/news/ceny/tyumen' => Http::response('<html><body><p>Данные проверены 19 декабря 2026.</p><table><tr><th>Марка</th><th>Средняя</th></tr><tr><td>АИ-92</td><td>61,23 ₽</td></tr><tr><th scope="row">АИ-95</th><td>65,40 ₽</td></tr></table></body></html>')]);
         $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('date', '2026-12-19')->assertJsonPath('prices.92', 61.23)->assertJsonMissingPath('prices.98');
         $this->getJson('/fuel-prices?region=tyumen')->assertOk()->assertJsonPath('prices.95', 65.4);
         Http::assertSentCount(1);

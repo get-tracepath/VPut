@@ -1,3 +1,4 @@
+import { electric } from "./energy.js";
 import { begin } from './activity.js';
 import { fuelGrade as grade } from "./fuel-grade.js";
 
@@ -12,7 +13,7 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     const button = widget.querySelector("[data-quote]");
     if (!fuel || !price) continue;
     let request = 0, automatic = null, previous = grade(fuel.value);
-    let lastFuel = fuel.value;
+    let lastFuel = fuel.value, lastElectric = electric(fuel.value);
     let timer;
     function write(value) {
         price.value = value;
@@ -63,8 +64,11 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     }
     function schedule() {
         request++;
+        lastFuel = fuel.value;
         const kind = grade(fuel.value);
-        if (kind !== previous) {
+        const ev = electric(fuel.value);
+        if (kind !== previous || ev !== lastElectric) {
+            lastElectric = ev;
             previous = kind;
             automatic = null;
             lastFuel = fuel.value;
@@ -72,11 +76,17 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
         }
         if (selector) selector.value = kind ?? "";
         clearTimeout(timer);
-        timer = setTimeout(() => refresh(), 250);
+        if (!ev) timer = setTimeout(() => refresh(), 250);
     }
     if (selector) selector.addEventListener("change", () => {
         fuel.value = selector.value === "diesel" ? "Дизель" : selector.value ? "АИ-" + selector.value : "";
         fuel.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    scope.addEventListener("restore-energy", () => {
+        lastFuel = fuel.value;
+        previous = grade(lastFuel);
+        lastElectric = electric(lastFuel);
+        schedule();
     });
     fuel.addEventListener("input", schedule);
     fuel.addEventListener("change", schedule);
@@ -90,6 +100,19 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
     });
     button.addEventListener("click", () => { schedule(); clearTimeout(timer); refresh(true); });
     if (selector) selector.value = grade(fuel.value) ?? "";
-    if (grade(fuel.value)) schedule();
+    if (selector) {
+        let manualRegion = false;
+        region.addEventListener("change", () => { manualRegion = true; });
+        function useOrigin() {
+            if (manualRegion) return;
+            const city = (scope.querySelector("#points input")?.value || scope.closest("#planner")?.dataset.city || "").trim();
+            const match = [...region.options].find(o => o.textContent.trim().toLowerCase() === city.toLowerCase());
+            region.value = match?.value || "ru";
+            schedule();
+        }
+        scope.addEventListener("input", e => { if (e.target.matches('[data-route-index="0"]')) useOrigin(); });
+        scope.addEventListener("route-origin", useOrigin);
+        queueMicrotask(useOrigin);
+    } else if (grade(fuel.value)) schedule();
 }
 

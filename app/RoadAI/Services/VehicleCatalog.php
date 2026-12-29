@@ -9,7 +9,7 @@ final class VehicleCatalog
 {
     const API = 'https://open.canada.ca/data/api/3/action/package_show?id=98f1a129-f628-4ce4-b24d-6f16bf24dd64';
 
-    const TYPES = ['X' => 'Бензин Regular', 'Z' => 'Бензин Premium', 'D' => 'Дизель', 'E' => 'E85'];
+    const TYPES = ['X' => 'Бензин Regular', 'Z' => 'Бензин Premium', 'D' => 'Дизель', 'E' => 'E85', 'EV' => 'Электро'];
 
     public static function resources(): array
     {
@@ -64,27 +64,32 @@ final class VehicleCatalog
 
     public function search(string $q): array
     {
-        $q = strtr(mb_strtolower($q), ['тойота' => 'toyota', 'камри' => 'camry', 'королла' => 'corolla', 'киа' => 'kia', 'рио' => 'rio', 'лексус' => 'lexus', 'хонда' => 'honda', 'мазда' => 'mazda', 'бмв' => 'bmw', 'ниссан' => 'nissan', 'форд' => 'ford', 'ауди' => 'audi', 'мерседес' => 'mercedes', 'фольксваген' => 'volkswagen', 'хендай' => 'hyundai', 'хёндай' => 'hyundai', 'хундай' => 'hyundai', 'рав4' => 'rav4', 'рено' => 'renault', 'шевроле' => 'chevrolet']);
+        $q = strtr(mb_strtolower($q), ['тесла' => 'tesla', 'лиф' => 'leaf', 'гольф' => 'golf', 'поло' => 'polo', 'пассат' => 'passat', 'субару' => 'subaru', 'цивик' => 'civic', 'аккорд' => 'accord', 'вольво' => 'volvo', 'джип' => 'jeep', 'тойота' => 'toyota', 'камри' => 'camry', 'королла' => 'corolla', 'киа' => 'kia', 'рио' => 'rio', 'лексус' => 'lexus', 'хонда' => 'honda', 'мазда' => 'mazda', 'бмв' => 'bmw', 'ниссан' => 'nissan', 'форд' => 'ford', 'ауди' => 'audi', 'мерседес' => 'mercedes', 'фольксваген' => 'volkswagen', 'хендай' => 'hyundai', 'хёндай' => 'hyundai', 'хундай' => 'hyundai', 'рав4' => 'rav4', 'рено' => 'renault', 'шевроле' => 'chevrolet']);
         $tokens = preg_split('/[^a-z0-9]+/', $q, -1, PREG_SPLIT_NO_EMPTY);
         if (! $tokens || preg_match('/\p{Cyrillic}/u', $q)) {
             return [];
         }
         $path = storage_path('app/private/atlas/vehicles.tsv');
-        $f = fopen(is_file($path) ? $path : resource_path('roadai/vehicles.tsv'), 'rb');
         $result = [];
-        while (($line = fgets($f)) !== false) {
-            [$year,$key,$label,$code,$city,$highway,$mixed] = explode("\t", trim($line));
-            foreach ($tokens as $token) {
-                if (! str_contains($key, $token)) {
-                    continue 2;
+        foreach ([is_file($path) ? $path : resource_path('roadai/vehicles.tsv'), resource_path('roadai/epa.tsv')] as $file) {
+            $f = fopen($file, 'rb');
+            while (($line = fgets($f)) !== false) {
+                [$year,$key,$label,$code,$city,$highway,$mixed] = explode("\t", trim($line));
+                foreach ($tokens as $token) {
+                    if (preg_match('/^(19|20)[0-9]{2}$/D', $token) ? $year !== $token : ! str_contains($key, $token)) {
+                        continue 2;
+                    }
+                }
+                $result[] = ['model' => $label, 'fuel' => self::TYPES[$code], 'city' => (float) $city, 'highway' => (float) $highway, 'mixed' => (float) $mixed];
+                if (count($result) >= 50) {
+                    break;
                 }
             }
-            $result[] = ['model' => $label, 'fuel' => self::TYPES[$code], 'city' => (float) $city, 'highway' => (float) $highway, 'mixed' => (float) $mixed];
+            fclose($f);
             if (count($result) >= 50) {
                 break;
             }
         }
-        fclose($f);
 
         return $result;
     }

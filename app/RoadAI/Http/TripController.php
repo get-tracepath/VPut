@@ -34,7 +34,7 @@ class TripController
 
     public function quote(Request $r)
     {
-        $input = $r->validate(TripRequest::budgetRules() + ['key' => 'nullable|uuid']);
+        $input = $r->validate(TripRequest::budgetRules(\App\RoadAI\Services\Energy::electric($r->input('fuel'))) + ['key' => 'nullable|uuid']);
         $meters = empty($input['key']) ? (int) round($input['km'] * 1000) : (int) MapController::cached($input['key'])['meters'];
 
         return \App\RoadAI\Services\Budget::calculate(\App\RoadAI\Services\Budget::estimateFromInput($input), $meters, (int) $input['crew']);

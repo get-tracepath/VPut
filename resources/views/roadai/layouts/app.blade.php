@@ -45,6 +45,7 @@
 @endif
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
 <script type="module" src="/roadai-assets/js/activity.js"></script>
+<link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
@@ -86,5 +87,5 @@
 <button type="button">Понятно</button></aside>
 @endif
 @stack('scripts')
-<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=3"></script>
+<script type="module" src="{{ asset('roadai-assets/js/fuel-prices.js') }}?v=5"></script>
 </body></html>

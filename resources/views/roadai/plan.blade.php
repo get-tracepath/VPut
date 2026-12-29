@@ -12,9 +12,10 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @php
 $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
-<div id="planner"  data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
+<div id="planner" @if(filled(config('navigation.tollguru'))) data-tariffs @endif data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
+<button type="button" id="sheetHandle" aria-controls="budget"><span>Развернуть</span></button>
 <form id="budget" class="stack">
 <nav class="stepNav" aria-label="Шаги планирования">@foreach(['Маршрут','Авто и бюджет','Условия'] as $index=>$text)<button type="button" class="soft" data-step-to="{{ $index }}">{{ $index+1 }}. {{ $text }}</button>@endforeach</nav>
 <div data-stage="0" class="stack">
@@ -32,6 +33,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
 <div class="two"><label>Дата выезда<input type="date" name="departure" min="{{ today()->toDateString() }}" required></label>
 <label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
+<small id="tariffStatus" role="status"></small>
 <details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
@@ -46,11 +48,12 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 @include('roadai.parts.catalog')
 <label>Марка и модель<input name="vehicle" maxlength="100" placeholder="Марка и модель" required></label>
 <div class="two">
-<label>Топливо автомобиля<input name="fuel" list="fuelTypes" placeholder="Выберите марку" required maxlength="30"></label><datalist id="fuelTypes">@foreach(['АИ-92','АИ-95','АИ-98','АИ-100','Дизель','Газ','Электро'] as $fuel)<option value="{{ $fuel }}"></option>@endforeach</datalist>
+<label>Топливо или энергия<input name="fuel" list="fuelTypes" placeholder="Выберите марку" required maxlength="30"></label><datalist id="fuelTypes">@foreach(['АИ-92','АИ-95','АИ-98','АИ-100','Дизель','Газ','Электро'] as $fuel)<option value="{{ $fuel }}"></option>@endforeach</datalist>
 @foreach(['price'=>['Цена литра, ₽',0.01,500],'consumption'=>['Литров на 100 км',0.1,60],'factor'=>['Коэффициент (обычно 1)',0.5,2]] as $key=>[$title,$min,$max])
-<label>{{ $title }}<input type="number" name="{{ $key }}" step=".01" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" @required($key!=='factor')></label>
+<label><span @if($key==='price') data-energy-price @elseif($key==='consumption') data-energy-rate @endif>{{ $title }}</span><input type="number" name="{{ $key }}" step=".01" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" @required($key!=='factor')></label>
 @endforeach
-</div>@include('roadai.parts.fuel-quote',['fuelField'=>'fuel','priceField'=>'price'])</section>
+</div><small id="chargingHint" hidden>Укажите тариф зарядки в ₽/кВт·ч. Если заряжаетесь бесплатно, поставьте 0. Для разных станций укажите среднюю цену. Фиксированные сборы добавьте в прочие расходы. <button type="button" class="link" hidden id="findCharging">Найти зарядки на карте</button></small>
+@include('roadai.parts.fuel-quote',['fuelField'=>'fuel','priceField'=>'price'])</section>
 <section class="card stack"><h2>Проживание и участники</h2><small>Укажите дни и число участников. Пустые расходы считаются нулевыми.</small><div class="two">
 @foreach(['days'=>['Дней',1,365],'nights'=>['Ночей',0,365],'rooms'=>['Номеров',1,20],'crew'=>['Всего человек (с водителем)',1,20],'night'=>['За номер в сутки, ₽',0,1000000],'food'=>['Еда в день на 1 чел., ₽',0,1000000],'extra'=>['Прочее, ₽',0,1000000]] as $key=>[$title,$min,$max])
 <label>{{ $title }}<input type="number" name="{{ $key }}" placeholder="{{ $key==='factor'?'1':'0' }}" min="{{ $min }}" max="{{ $max }}" step="{{ $max>365?0.01:1 }}" @required(in_array($key,['days','crew']))></label>
@@ -119,4 +122,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui14') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui16') }}"></script>@endpush

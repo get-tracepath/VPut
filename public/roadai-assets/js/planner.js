@@ -1,14 +1,16 @@
+import { bindMapSheet } from "./map-sheet.js";
+import { electric } from "./energy.js";
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui7";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui8";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
-import { bindWizard } from "./planner-wizard.js?v=4";
+import { bindWizard } from "./planner-wizard.js?v=6";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
 import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins } from "./map.js?v=ui9";
+import { initMap, draw, pins } from "./map.js?v=ui10";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
@@ -40,7 +42,9 @@ const text = (id, value) => ($("#" + id).textContent = value);
 let quoteTimer, quoteSequence = 0, quoteSignature = "", quoteResult = null;
 function renderQuote(result) {
     const { litres, fuel, hotel, meals, toll, total, shares } = result || {};
-    text("gasLabel", litres ? "Топливо (" + litres.toFixed(1) + " л)" : "Топливо");
+    const ev = electric(fields.fuel?.value);
+    const label = ev ? "Зарядка" : "Топливо";
+    text("gasLabel", litres ? label + " (" + litres.toFixed(1) + (ev ? " кВт·ч)" : " л)") : label);
     for (const [id, value] of Object.entries({
         gas: fuel, roads: toll, hotel, meals, total, share: shares?.[0],
     })) {
@@ -50,9 +54,34 @@ function renderQuote(result) {
         +config.limit && total > config.limit * 100 ? "Выше бюджета" :
         tollKnown(fields.toll?.value) ? "С учётом прочих трат" : "Тариф не включён");
 }
+let tariffRequest = 0;
+fields.toll?.addEventListener("input", () => {
+    tariffRequest++;
+    text("tariffStatus", "");
+});
+async function estimateToll(data) {
+    const id = ++tariffRequest;
+    fields.toll.value = routeToll(data);
+    text("tariffStatus", "");
+    if (tollKnown(fields.toll.value)) return;
+    if ($("#planner").hasAttribute("data-tariffs")) {
+        text("tariffStatus", "Проверяем стоимость проезда…");
+        let result;
+        try { result = await post("toll-quote", {key:data.key}); } catch {}
+        if (id !== tariffRequest || key !== data.key || !fields.toll) return;
+        if (result?.rub > 0) {
+            fields.toll.value = result.rub;
+            text("tariffStatus", "Проезд ≈ " + result.rub + " ₽ · TollGuru, легковой автомобиль без транспондера, текущий тариф. Можно изменить ниже.");
+            calculate();
+            return;
+        }
+    }
+    text("tariffStatus", "Тариф неизвестен. Если на пути есть платные участки, укажите сумму ниже.");
+}
 function calculate() {
     const payload = Object.fromEntries(["km","crew","consumption","factor","price","days","rooms","nights","night","food","toll","extra"].map(k => [k,n(k)]));
     payload.key = key;
+    payload.fuel = fields.fuel?.value;
     const signature = JSON.stringify(payload);
     if (signature !== quoteSignature) {
         quoteSignature = signature;
@@ -60,7 +89,7 @@ function calculate() {
         const sequence = ++quoteSequence;
         quoteResult = null;
         renderQuote(null);
-        if (payload.km > 0 && payload.crew > 0 && payload.days > 0 && payload.price > 0 && payload.consumption > 0 && payload.rooms > 0) {
+        if (payload.km > 0 && payload.crew > 0 && payload.days > 0 && (payload.price > 0 || (electric(payload.fuel) && fields.price?.value === "0")) && payload.consumption > 0 && payload.rooms > 0) {
             text("limit", "Расчёт бюджета…");
             quoteTimer = setTimeout(async () => {
                 try {
@@ -121,6 +150,8 @@ function invalidate(reset = true) {
     search++;
     if ((reset || key) && fields.toll) fields.toll.value = "";
     key = null;
+    tariffRequest++;
+    text("tariffStatus", "");
     line = [];
     if (reset) {
         if (fields.km) fields.km.value = "";
@@ -136,6 +167,7 @@ function invalidate(reset = true) {
     calculate();
 }
 function rows() {
+    queueMicrotask(() => form.dispatchEvent(new Event("route-origin")));
     $("#points").replaceChildren();
     points.forEach((p, i) => {
         const row = document.createElement("div");
@@ -348,12 +380,13 @@ function setRoute(data, keep = false, index = null) {
     });
     $("#pickMode").hidden = true;
     key = data.key;
+    $("#planner").dispatchEvent(new CustomEvent("sheet-change", {detail:1}));
     $("#altLegend").hidden = variants.length < 2;
     $("#trafficLegend").hidden = !data.segments?.some(
         (s) => s.type === "traffic",
     );
     $("#paidLegend").hidden = !data.segments?.some((s) => s.type !== "traffic");
-    fields.toll.value = routeToll(data);
+    estimateToll(data);
     line = data.line;
     fields.km.value = data.meters / 1000;
     fields.minutes.value = data.minutes;
@@ -617,6 +650,7 @@ $("#cars").onchange = () => {
         fields.vehicle.value = opt.textContent;
         fields.fuel.value = opt.dataset.fuel;
         fields.consumption.value = opt.dataset.rate;
+        fields.fuel.dispatchEvent(new Event("input", {bubbles:true}));
         calculate();
     }
 };
@@ -676,6 +710,7 @@ if (copy) {
                 ? v / 100
                 : (v ?? "");
     }
+    form.dispatchEvent(new Event("restore-energy"));
     if (!copy.toll_known) fields.toll.value = "";
     text(
         "routeState",
@@ -727,6 +762,7 @@ const card = $("#stopCard");
 function mode(index = -1) {
     selected = index;
     $("#pickMode").hidden = index < 0;
+    $("#planner").dispatchEvent(new CustomEvent("sheet-change", {detail:index < 0 ? 1 : 0}));
     if (index >= 0)
         text(
             "pickText",
@@ -934,6 +970,7 @@ else if (aiImported) {
     const missing = points.findIndex(p => p.lat === "" && p.name);
     document.querySelectorAll("#points .way")[missing]?.querySelector("button")?.click();
 }
+bindMapSheet($("#planner"));
 bindWizard(form, validPoints);
 function stay() {
     if (!fields.nights || !fields.rooms || !fields.night) return;

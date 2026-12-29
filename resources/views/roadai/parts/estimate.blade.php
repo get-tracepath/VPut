@@ -1,4 +1,5 @@
 @php
+$unit=\App\RoadAI\Services\Energy::unit($trip->fuel);
 $c=$trip->cost();
 $e=$trip->estimate;
 $tollKnown=$trip->tollKnown();
@@ -20,10 +21,10 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 </div>
 <div class="two"><div class="tile"><small>{{ $tollKnown ? "Бюджет поездки" : "Бюджет без платных дорог" }}</small><h2>{{ $rub($c['total']) }}</h2></div>
 <div class="tile blue"><small>На человека сейчас · {{ $c['people'] }} чел.</small><h2>{{ $rub(min($c['shares'])) }}@if(max($c['shares'])!==min($c['shares'])) – {{ $rub(max($c['shares'])) }}@endif</h2></div></div>
-@foreach(['Топливо ('.round($c['litres'],2).' л)'=>$c['fuel'],'Проживание'=>$c['hotel'],'Питание'=>$c['meals'],'Платные трассы'=>$e->toll,'Прочее'=>$e->extra] as $k=>$v)
+@foreach([($unit==='л'?'Топливо':'Зарядка').' ('.round($c['litres'],2).' '.$unit.')'=>$c['fuel'],'Проживание'=>$c['hotel'],'Питание'=>$c['meals'],'Платные трассы'=>$e->toll,'Прочее'=>$e->extra] as $k=>$v)
 <div class="row spread"><span>{{ $k }}</span><strong>{{ $k==="Платные трассы" && !$tollKnown ? "Не учтены" : $rub($v) }}</strong></div>
 @endforeach
-<small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} л/100 км, коэффициент {{ $e->factor }}, литр — {{ $rub($e->price) }}.</small>
+<small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} {{ $unit }}/100 км, коэффициент {{ $e->factor }}, 1 {{ $unit }} — {{ $rub($e->price) }}.</small>
 <details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
 <button type="button" class="soft" data-print>Печать / Сохранить PDF</button>
 </section>

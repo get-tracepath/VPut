@@ -1,0 +1,71 @@
+/* Quiet pointer focus, visible keyboard focus. */
+body[data-page] :is(input,textarea,select):not([aria-invalid=true],[type=radio],[type=checkbox],[type=range]):focus,
+body[data-page] :is(.msSearch,.composer-shadow,.gisSearchField,.entryField,.rideField):focus-within {
+    border-color:#8795a7!important;box-shadow:none!important;outline:none!important;background-color:#fff!important
+}
+body[data-page] :is(input,textarea,select):not([aria-invalid=true]):focus-visible {outline:2px solid #536e92!important;outline-offset:1px}
+body[data-page] :is(a,button,summary):focus-visible {outline:2px solid #536e92;outline-offset:3px}
+.club .memberHome .memberBanner {display:grid;grid-template-columns:1fr auto auto;gap:24px;padding:20px 24px;background:white;border:1px solid #dfe7e7;border-radius:22px;box-shadow:0 6px 24px #172e3806;color:#122438}
+.club .memberHome .memberBio {gap:16px}
+.club .memberHome .memberBio h1 {font-size:clamp(20px,2.4vw,27px);color:#112538}
+.club .memberHome .memberBio a {color:#116953;font-size:13px}
+.club .memberHome .memberBio .cabinetAvatar {background:#dff3ea;color:#086c53;border:0;width:64px;height:64px;flex:none;font-size:24px}
+.club .memberHome .memberCounts {background:#f4f7f8;padding:10px 0;border-radius:16px;backdrop-filter:none}
+.club .memberHome .memberCounts a {color:#51616e;font-size:12px;padding:0 18px;min-height:44px}
+.club .memberHome .memberCounts strong {color:#142934;font-size:18px}
+.memberCounts a+a {border-left:1px solid #dae3e6}
+.club .memberHome .logOut {margin:0}
+.club .memberHome .logOut button {display:flex;align-items:center;gap:7px;color:#37485b;background:white;border:1px solid #dde4e8;padding:0 14px;min-height:44px;font-size:14px}
+.club .memberHome .logOut button:hover {color:#ad2541;background:#fff2f4}
+.club .memberHome .deskMenu a[aria-current] {background:#e8f4ef;color:#00634c}
+.club .memberHome #profile form {gap:16px}
+.club .memberHome #profile textarea {min-height:88px}
+.club .memberHome #profile form>button {justify-self:start;align-self:start;width:auto;padding-inline:24px}
+.club .memberHome .deskBody>section.card {padding:clamp(16px,2.4vw,28px)}
+.club .memberHome .profileHeading h2 {font-size:22px}
+.club .memberHome .deskLeft {background:white}
+#planner #sheetHandle {display:none}
+@media(max-width:900px){
+ .club .memberHome .memberBanner {grid-template-columns:1fr auto;gap:14px;padding:16px}
+ .club .memberHome .memberCounts {grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ .club .memberHome .memberCounts a {padding:0 3px}
+ .club .memberHome .memberBio .cabinetAvatar {width:48px;height:48px}
+ .club .memberHome .memberBio {gap:10px}
+ .club .memberHome .logOut button {padding:0 10px}
+ .club .memberHome .desk {grid-template-columns:minmax(0,1fr);gap:10px}
+ .club .memberHome {gap:10px;min-width:0}
+ .club .memberHome .deskLeft {padding:4px;position:static;min-width:0}
+ .club .memberHome .deskMenu {display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .club .memberHome .deskMenu a {padding:10px 12px;min-height:44px;white-space:nowrap;flex:none}
+ .club .memberHome #profile form>button {width:100%}
+ .club .memberHome #profile .two {gap:10px}
+}
+@media(max-width:740px) {
+ body.club[data-page="ra.plan"]:has(#planner[data-sheet]) {display:flex;flex-direction:column;height:100dvh;min-height:0;padding:0 0 calc(78px + env(safe-area-inset-bottom));overflow:hidden;box-sizing:border-box}
+ body.club[data-page="ra.plan"] main.wrap:has(#planner[data-sheet]) {display:flex;width:100%;margin:0;max-width:none;padding:0;flex:1;min-height:0;gap:0}
+ #planner[data-sheet] {position:relative;display:block;flex:1;width:100%;min-height:0;margin:0;padding:0;--sheet:49%;--panel-height:var(--sheet-drag,var(--sheet));isolation:isolate}
+ #planner[data-sheet="full"] {--sheet:94%}
+ #planner[data-sheet="map"] {--sheet:54px}
+ #planner[data-sheet]>.columns {display:block;position:absolute;inset:0;margin:0;padding:0;height:100%;min-height:0;width:100%}
+ #planner[data-sheet] .columns>aside.plannerMap {position:absolute;inset:0 0 auto;height:calc(100% - var(--panel-height) + 18px);min-height:0;width:100%;margin:0;padding:0;display:block;z-index:0}
+ #planner[data-sheet] .columns>aside.plannerMap>.mapcard:last-child,#planner[data-sheet] .plannerMap .mapcard #map {height:100%;width:100%;min-height:0;border:0;border-radius:0}
+ #planner[data-sheet] .plannerMap #mobileToolsDock {bottom:42px}
+ #planner[data-sheet] .plannerMap .mapAttribution {bottom:20px}
+ #planner[data-sheet] .columns>.plannerPanel {display:flex;flex-direction:column;position:absolute;inset:auto 0 0;z-index:2;height:var(--panel-height);max-height:none;min-height:0;width:100%;gap:0;margin:0;padding:0;background:#fff;box-shadow:0 -5px 22px #14363319;border-radius:22px 22px 0 0;overflow:hidden}
+ #planner[data-sheet] #sheetHandle {display:flex;flex-direction:column;justify-content:center;align-items:center;flex:none;width:100%;min-height:44px;height:44px;background:white;box-shadow:none;gap:4px;padding:0;color:#516474;font-size:12px;touch-action:none;user-select:none;cursor:grab}
+ #planner #sheetHandle::before {content:"";width:44px;height:5px;border-radius:4px;background:#ccd5d9}
+ #planner[data-sheet] .plannerPanel #budget {display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 16px}
+ #planner[data-sheet] #budget>* {flex:none}
+ #planner[data-sheet] .plannerPanel .hero {order:3;position:static;margin:0 12px 10px;flex:none}
+ #planner[data-sheet]:not([data-sheet=full]) .plannerPanel .hero {display:none}
+ #planner[data-sheet=map] .plannerPanel #budget {visibility:hidden}
+ #planner[data-sheet] #budget .stepNav {top:0;z-index:3}
+ #planner[data-sheet] .plannerPanel #budget .card {padding:12px;box-shadow:none}
+ #planner[data-sheet] .plannerPanel #budget [data-stage="0"] .card:first-child {border:0;padding:0}
+ #planner[data-sheet] .plannerPanel #budget [data-stage="0"] h2 {font-size:18px}
+ @media(prefers-reduced-motion:no-preference){
+  #planner[data-sheet]:not([style*="--sheet-drag"]) .columns>:is(.plannerPanel,aside.plannerMap) {transition:height .25s cubic-bezier(.22,.7,.25,1)}
+  #planner[data-sheet] .plannerPanel {animation:openSheet .32s ease-out}
+ }
+}
+@keyframes openSheet {from{transform:translateY(38px);opacity:.2}}

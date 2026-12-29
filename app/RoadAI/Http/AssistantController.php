@@ -80,7 +80,23 @@ class AssistantController
         $line = trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($prompt)));
         $confirm = in_array($line, ['давай', 'да', 'поехали', 'составь маршрут', 'построй маршрут', 'добавь маршрут'], true);
         $previous = end($history) ?: [];
+        $active = null;
+        foreach (array_reverse($history) as $turn) {
+            if (! empty($turn['routeDraft'])) {
+                break;
+            }
+            if (count($turn['points'] ?? []) >= 2) {
+                $active = $turn;
+                $ctx['active_route'] = array_column($turn['points'], 'name');
+                break;
+            }
+        }
         $local = $this->localReply($prompt);
+        if ($active && preg_match('/^(а )?(обратно|назад|обратный маршрут|построй обратный маршрут|повтори маршрут|покажи маршрут|покажи маршрут снова)$/u', $line)) {
+            $reverse = ! str_contains($line, 'повтори') && ! str_contains($line, 'покажи');
+            $points = $reverse ? array_reverse($active['points']) : $active['points'];
+            $local = ['answer' => implode(' → ', array_column($points, 'name')), 'points' => $points, 'source' => 'RoadAI'];
+        }
         $confirmed = $confirm && count($previous['points'] ?? []) >= 2;
         if (! $local && ! $confirmed && $ai->configured()) {
             $daily = max(1, (int) config('roadai.ai_daily_limit', 30));
@@ -93,6 +109,9 @@ class AssistantController
             }
         }
         $weatherPrompt = $confirm && isset($previous['question']) ? $previous['question'] : $prompt;
+        if ($active && preg_match('/^(а )?(какая |как |что |будет )?(там|погода там|по пути|по маршруту)\b/u', $line) && ! CityPair::contextPair($prompt)) {
+            $weatherPrompt = $active['points'][0]['name'].' — '.last($active['points'])['name'];
+        }
         $forecast = $r->boolean('includeForecast', true);
         $includeWeather = $forecast && (! $local || ! empty($local['points']));
         $ctx += $weather->context($d, (string) $profile['city'], $weatherPrompt, $includeWeather);
@@ -143,7 +162,7 @@ class AssistantController
                     $answer['points'] = [$ctx['origin'], ['name' => 'Красная Поляна', 'lat' => 43.68, 'lon' => 40.20]];
                 }
             }
-            if (! empty($answer['points']) || preg_match('/погод|температур|осадк|прогноз|ветер|снег|дожд/ui', $weatherPrompt)) {
+            if (! empty($answer['points']) || preg_match('/погод|температур|осадк|прогноз|ветер|снег|дожд/ui', $prompt)) {
                 $answer = $weather->enrich($answer, $ctx);
             }
         }

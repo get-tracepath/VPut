@@ -94,7 +94,7 @@ final class FuelPrices
             }
             $prices = [];
             foreach ($xpath->query('.//tr', $table) as $row) {
-                $cells = $xpath->query('./td', $row);
+                $cells = $xpath->query('./th[@scope="row"] | ./td', $row);
                 if ($cells->length < 2) {
                     continue;
                 }

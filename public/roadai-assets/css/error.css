@@ -16,3 +16,11 @@ nav a:first-child{background:#047457;color:white;border-radius:12px;padding:0 20
 a:hover{text-decoration:underline}
 @media(max-width:740px){main{grid-template-columns:1fr;max-width:460px}.land{height:auto;aspect-ratio:460/310}.code{margin-top:8px}section{padding:20px 24px}}
 @media(prefers-reduced-motion:no-preference){.trail{animation:move 1.4s linear infinite}@keyframes move{to{stroke-dashoffset:-38}}}
+@media(prefers-reduced-motion:no-preference){
+ .float{animation:float 2.6s ease-in-out infinite alternate}
+ .signal{animation:signal 1.7s ease-in-out infinite alternate}
+ .minute{transform-origin:261px 145px;animation:rotate 18s linear infinite}
+ @keyframes float{to{transform:translateY(-7px)}}
+ @keyframes signal{to{opacity:.62}}
+ @keyframes rotate{to{transform:rotate(360deg)}}
+}

@@ -29,14 +29,14 @@ class TripRequest extends FormRequest
         return ['points.0.name.required' => 'Укажите город отправления.', 'points.*.name.required' => 'Укажите название точки.', 'points.*.lat.required' => 'Выберите точку на карте или город из списка.', 'points.*.lon.required' => 'Выберите точку на карте или город из списка.', 'leave_time.date_format' => 'Проверьте время выезда.', 'departure.required' => 'Укажите дату выезда.'];
     }
 
-    public static function budgetRules(): array
+    public static function budgetRules(bool $electric = false): array
     {
         $money = 'required|numeric|decimal:0,2|between:0,1000000';
 
         return [
             'km' => 'required|numeric|decimal:0,3|between:0.01,20000', 'crew' => 'required|integer|between:1,20',
             'consumption' => 'required|numeric|decimal:0,2|between:0.1,60', 'factor' => 'required|numeric|decimal:0,2|between:0.5,2',
-            'price' => 'required|numeric|decimal:0,2|between:0.01,500',
+            'price' => 'required|numeric|decimal:0,2|between:'.($electric ? '0' : '0.01').',500',
             'days' => 'required|integer|between:1,365', 'rooms' => 'required|integer|between:1,20',
             'nights' => 'required|integer|min:0|lte:days',
             'night' => $money, 'food' => $money, 'toll' => $money, 'extra' => $money,
@@ -50,7 +50,7 @@ class TripRequest extends FormRequest
             $options[$k] = ['required', 'string', Rule::in($option[1])];
         }
 
-        return self::points() + self::budgetRules() + $options + [
+        return self::points() + self::budgetRules(\App\RoadAI\Services\Energy::electric($this->input('fuel'))) + $options + [
             'publish_seats' => 'nullable|integer|between:1,12', 'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'request_id' => 'nullable|uuid', 'key' => 'nullable|uuid',
             'minutes' => 'required|integer|between:1,60000',

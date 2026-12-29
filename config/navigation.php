@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tollguru' => env('ROADAI_TOLLGURU_KEY'),
+    'toll_daily_limit' => (int) env('ROADAI_TOLLGURU_DAILY_LIMIT', 25),
     'gis_enabled' => (bool) env('ROADAI_2GIS_ROUTING_ENABLED', true),
     'gis_key' => env('ROADAI_2GIS_ROUTING_KEY'),
     'gis_daily_limit' => (int) env('ROADAI_2GIS_ROUTING_DAILY_LIMIT', 25),

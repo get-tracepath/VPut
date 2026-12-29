@@ -4,7 +4,7 @@ export const root = document.body.dataset.root;
 export async function post(url, data) {
   const done = begin(({
     path: "Строим маршрут…", places: "Ищем места…", trips: "Сохраняем поездку…",
-    "budget-quote": "Считаем расходы…", "map-catalog": "Ищем на карте…",
+    "toll-quote": "Проверяем стоимость проезда…", "budget-quote": "Считаем расходы…", "map-catalog": "Ищем на карте…",
     nearby: "Ищем рядом…", directory: "Загружаем сведения…",
   })[url] || "Обновляем карту…");
   const controller = new AbortController();

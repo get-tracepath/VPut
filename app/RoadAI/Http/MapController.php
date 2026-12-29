@@ -17,6 +17,13 @@ class MapController
         return Cache::get('ra:'.auth()->id().':'.$key) ?? abort(422, 'Истёк расчёт. Постройте маршрут заново.');
     }
 
+    public function toll(Request $request, \App\RoadAI\Services\TollQuote $quotes): array
+    {
+        $key = $request->validate(['key' => 'required|uuid'])['key'];
+
+        return ['rub' => $quotes->estimate(self::cached($key))];
+    }
+
     public function path(Request $r, RoadNetwork $network)
     {
         $points = $r->validate(TripRequest::points() + ['avoid' => 'sometimes|boolean'])['points'];

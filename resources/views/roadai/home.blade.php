@@ -35,10 +35,10 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @endforeach
 </section>
 <section class="fuelDemo" id="split">
-<div><h2>Сколько на бензин?</h2><p>Расходы на топливо для всего экипажа.</p></div>
-<label>Топливо<select name="fuelGrade" id="fuelGrade">@foreach(['92'=>'АИ-92','95'=>'АИ-95','98'=>'АИ-98','100'=>'АИ-100','diesel'=>'Дизель','other'=>'Другое'] as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
+<div><h2>Сколько на дорогу?</h2><p>Стоимость топлива или зарядки для всего экипажа.</p></div>
+<label>Топливо<select name="fuelGrade" id="fuelGrade">@foreach(['92'=>'АИ-92','95'=>'АИ-95','98'=>'АИ-98','100'=>'АИ-100','diesel'=>'Дизель','ev'=>'Электро','other'=>'Другое'] as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
 @foreach(['distance'=>'Км','rate'=>'Л/100 км','cost'=>'₽/л','pax'=>'Человек'] as $id=>$title)
-<label>{{ $title }}<input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" name="{{ $id }}" placeholder="0" @if($id==='pax') value="1" @endif required></label>
+<label><span id="{{ $id }}Label">{{ $title }}</span><input type="number" step="{{ $id==='pax'?1:'any' }}" min="{{ $id==='pax'?1:0.01 }}" max="{{ ['pax'=>20,'rate'=>60,'cost'=>500][$id]??20000 }}" id="{{ $id }}" name="{{ $id }}" placeholder="0" @if($id==='pax') value="1" @endif required></label>
 @endforeach
 <div><output id="part"></output><small>с человека · <span id="fuelTotal">—</span> всего</small></div>
 @include('roadai.parts.fuel-quote',['fuelField'=>'fuelGrade','priceField'=>'cost'])
@@ -77,4 +77,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="landingFooter"><div><strong>V<em>Put</em></strong><p>Планирование автопутешествий, смета и поиск попутчиков.</p></div><div><h3>Сервис</h3><a href="{{ route('ra.plan') }}">Планировщик</a><a href="{{ route('ra.drivers') }}">Поиск поездок</a><a href="{{ route('ra.ai') }}">ИИ-помощник</a></div><div><h3>Аккаунт</h3><a href="{{ route('ra.account') }}">Личный кабинет</a><a href="{{ route('ra.people') }}">Заявки и чаты</a>@guest<a href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти / Регистрация</a>@endguest</div><div><h3>Источники</h3><a href="https://www.geonames.org/">GeoNames</a><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><small>© {{ now()->year }} VPut</small></div></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=4') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=5') }}"></script>@endpush

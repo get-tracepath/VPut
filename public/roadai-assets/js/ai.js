@@ -9,6 +9,11 @@ const field = $("chatInput"),
 let current = Object.keys(chats)[0] || "main",
     busy = false,
     route;
+const selection = 'vput.ai.thread.' + locationUser;
+try {
+    const saved = sessionStorage.getItem(selection);
+    if (saved && Object.hasOwn(chats, saved)) current = saved;
+} catch {}
 let turns = chats[current] || [];
 const preferences = ["optWeather", "optFreeRoads", "opt2gis"];
 for (const id of preferences) {
@@ -45,6 +50,7 @@ function historyList() {
 }
 function select(id) {
     current = id;
+    try { sessionStorage.setItem(selection, id); } catch {}
     turns = chats[id] || [];
     field.value = "";
     autoGrow(field);

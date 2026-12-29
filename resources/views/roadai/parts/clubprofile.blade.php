@@ -7,8 +7,8 @@
 <label>Пол<select name="gender"><option value="">Не указан</option>@foreach(['Женский','Мужской'] as $g)<option @selected(old('gender',$identity->gender)===$g)>{{ $g }}</option>@endforeach</select>@error('gender')<small class="cabinetError" role="alert">{{ $message }}</small>@enderror</label></div>
 <label>О себе<textarea name="bio" placeholder="Расскажите о себе для будущих попутчиков" maxlength="350">{{ old('bio',$profile->bio) }}</textarea>@error('bio')<small class="cabinetError" role="alert">{{ $message }}</small>@enderror</label>
 <small>Возраст, пол, фото, имя, описание и интересы видны участникам сервиса. Не указывайте контакты.</small>
-<button>Сохранить профиль</button></form>
-<div class="row spread flow profileUtilities"><small>Регистрация · {{ auth()->user()->created_at?->format('d.m.Y') }}</small>@if(config('roadai.auth'))<form method="post" action="{{ route('ra.logout') }}">@csrf<button class="soft">Выйти</button></form>@endif</div>
+<button>Сохранить профиль</button><small>В VPut с {{ auth()->user()->created_at?->format('d.m.Y') }}</small></form>
+
 </section>
 
 <dialog id="avatarDialog" aria-labelledby="avatarTitle" @if($errors->avatar->any()) data-auto @endif>

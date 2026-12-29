@@ -1,7 +1,7 @@
 import { $ } from "./app.js";
 import { createMapGL, categoryOf, markerArt } from "./mapgl.js?v=8";
 import { bindRoadEvents } from "./road-events.js?v=2";
-import { bindMapSearch } from "./map-catalog.js?v=ui7";
+import { bindMapSearch } from "./map-catalog.js?v=ui8";
 let gis;
 let clickPoint,
     others = [],
@@ -101,6 +101,13 @@ function initYandex(click, prefix = "") {
                     },
                     { yandexMapDisablePoiInteractivity: false },
                 );
+                if (window.ResizeObserver) {
+                    let resize;
+                    new ResizeObserver(() => {
+                        clearTimeout(resize);
+                        resize = setTimeout(() => map?.container.fitToViewport(), 100);
+                    }).observe(box);
+                }
                 map.events.add("click", (e) => {
                     if (e.get("target") !== map || !e.get("coords")) return;
                     click(e.get("coords"), map.getZoom());

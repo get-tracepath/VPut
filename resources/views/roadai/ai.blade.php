@@ -8,13 +8,14 @@
   <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="{{ asset('roadai-assets/css/assistant.css') }}">
   <link rel="stylesheet" href="{{ asset('roadai-assets/fonts/assistant/icons.css') }}">
-  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=16') }}"></script>
+  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=17') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/compact.css') }}?v=1">
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=4') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/ui-kit.css') }}?v=1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/assistant-reply.css') }}?v=1">
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
 <script type="module" src="/roadai-assets/js/activity.js"></script>
+<link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
 </head>
 <body data-location-user="{{ auth()->id() }}" data-page="ra.ai" data-drivers="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}" data-ask="{{ route('ra.ai') }}" data-clear="{{ route('ra.clear') }}">
   <div id="state" hidden data-chats="{{ json_encode($chats, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}">Привет! Я помощник VPut. Откуда и куда хотите поехать? Укажите даты, бюджет и число пассажиров. @if(!$aiConfigured)Сейчас доступны только встроенные ответы и справка по сервису.@endif</div>

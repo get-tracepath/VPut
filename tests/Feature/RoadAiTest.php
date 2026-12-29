@@ -196,6 +196,35 @@ class RoadAiTest extends TestCase
         $this->withSession(['staff_id' => $user->id, 'staff_version' => $version, 'staff_2fa_at' => now()->timestamp])->get('/roadai/admin')->assertOk();
     }
 
+    public function test_old_models_and_electric_budgets(): void
+    {
+        $catalog = app(\App\RoadAI\Services\VehicleCatalog::class);
+        $this->assertStringContainsString('1989', $catalog->search('Камри 1989')[0]['model']);
+        $this->assertSame('Электро', $catalog->search('Ниссан Лиф 2018')[0]['fuel']);
+        $this->actingAs(User::factory()->create());
+        $payload = ['price' => 0, 'fuel' => 'Электро', 'km' => 200, 'consumption' => 18, 'factor' => 1] + $this->data();
+        $this->postJson('/roadai/budget-quote', ['fuel' => 'Бензин'] + $payload)->assertUnprocessable();
+        $this->postJson('/roadai/budget-quote', ['price' => 10] + $payload)->assertOk()->assertJsonPath('fuel', 36000);
+        $this->postJson('/roadai/trips', $payload)->assertCreated()->assertJsonPath('budget.fuel', 0);
+    }
+
+    public function test_tolls_use_only_own_cached_route_and_ruble_price(): void
+    {
+        $this->actingAs($owner = User::factory()->create());
+        $key = (string) \Illuminate\Support\Str::uuid();
+        $cache = 'ra:'.$owner->id.':'.$key;
+        $line = [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]];
+        cache()->put($cache, ['provider' => 'OSRM', 'line' => $line], 60);
+        config(['navigation.tollguru' => 'fake']);
+        $quote = ['status' => 'OK', 'summary' => ['currency' => 'RUB'], 'route' => ['costs' => ['cash' => 420]]];
+        Http::fake(['apis.tollguru.com/*' => Http::sequence()->push($quote)->push(['summary' => ['currency' => 'USD']] + $quote)]);
+        $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()->assertJsonPath('rub', 420);
+        Http::assertSent(fn ($request) => $request['polyline'] === '_p~iF~ps|U_ulLnnqC_mqNvxq`@' && ! isset($request['user_id']));
+        cache()->put($cache, ['provider' => 'OSRM', 'line' => array_reverse($line)], 60);
+        $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()->assertJsonPath('rub', null);
+        $this->actingAs(User::factory()->create())->postJson('/roadai/toll-quote', compact('key'))->assertUnprocessable();
+    }
+
     public function test_quote_matches_saved_budget(): void
     {
         $this->actingAs(User::factory()->create());
@@ -452,8 +481,13 @@ class RoadAiTest extends TestCase
         $context = json_decode($requests[0][0]['messages'][1]['text'], true);
         $this->assertEquals(57.15, $context['origin']['lat']);
         $this->assertEquals(-5, $context['weather']['Моё местоположение']['temp']);
-        $context = json_decode($requests[1][0]['messages'][1]['text'], true);
-        $this->assertSame('Предлагаю Екатеринбург', $context['history'][0]['answer']);
+        $messages = $requests[1][0]['messages'];
+        $this->assertSame(['system', 'user', 'assistant', 'user'], array_column($messages, 'role'));
+        $this->assertSame('Предлагаю Екатеринбург', $messages[2]['text']);
+        $this->assertSame('давай', json_decode($messages[3]['text'], true)['prompt']);
+        $this->postJson('/roadai/ai', ['prompt' => 'спасибо'])->assertOk();
+        $this->postJson('/roadai/ai', ['prompt' => 'а обратно?', 'includeForecast' => false])
+            ->assertOk()->assertJsonPath('points.0.name', $points[1]['name']);
         $this->get('/roadai/ai')->assertSee('data-ai-points', false)->assertSee('data-location-user', false)->assertDontSee('useWeather')->assertDontSee('skipLocation')->assertDontSee('id="locate"', false);
     }
 

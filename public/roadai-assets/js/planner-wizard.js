@@ -1,8 +1,10 @@
+import { electric } from "./energy.js";
 export function bindWizard(form, validPoints) {
     const steps = [...form.querySelectorAll("[data-stage]")];
     let current = 0;
     function step(i, scroll = true) {
         current = i;
+        if (scroll || i) form.dispatchEvent(new CustomEvent("sheet-change", {bubbles:true,detail:i ? 2 : 1}));
         steps.forEach((s, j) => (s.hidden = i !== j));
         form.querySelectorAll(".stepNav button").forEach((b, j) =>
             b.setAttribute("aria-current", i === j ? "step" : "false"),
@@ -42,6 +44,7 @@ export function bindWizard(form, validPoints) {
                     return false;
                 }
                 if (field.type === "number" || field.type === "date" || field.type === "time") {
+                    if (field.name === "price") original.min = electric(form.elements.fuel?.value) ? "0" : "0.01";
                     original.value = field.value;
                     if (!original.validity.valid && field.validity.valid) {
                         step(j);

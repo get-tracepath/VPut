@@ -69,6 +69,15 @@ export function bindMapSearch(map) {
         refresh.hidden = !moved;
         if (moved) root.hidden = true;
     });
+    const charging = $("#findCharging");
+    if (charging) {
+        charging.hidden = false;
+        charging.onclick = () => {
+            $("#planner").dispatchEvent(new CustomEvent("sheet-change", {detail:0}));
+            field.value = "Зарядные станции для электромобилей";
+            field.dispatchEvent(new Event("input"));
+        };
+    }
     refresh.onclick = button.onclick = () => search();
     field.oninput = () => {
         clearTimeout(timer);
@@ -84,7 +93,7 @@ export function bindMapSearch(map) {
     field.onfocus = () => {
         if (!field.value.trim()) {
             root.replaceChildren();
-            for (const q of ["АЗС","Кафе","Отели","Автомойки"]) {
+            for (const q of ["АЗС","Кафе","Отели","Автомойки","Зарядные станции для электромобилей"]) {
                 actionButton(q, () => { field.value = q; search(); });
             }
         }
