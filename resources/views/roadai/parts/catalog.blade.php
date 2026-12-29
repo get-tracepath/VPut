@@ -7,4 +7,4 @@
 <strong id="tenLitres"></strong>
 <small>Источник — <a href="https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64" target="_blank" rel="noopener">NRCan, Канада</a>. Проверьте комплектацию и требуемое октановое число по инструкции автомобиля. Можно ввести свои данные.</small>
 </div>
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/catalog.js') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/catalog.js?v=2') }}"></script>@endpush

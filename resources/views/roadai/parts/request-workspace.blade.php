@@ -96,7 +96,7 @@
         </section>
     @empty
         <div class="msEmpty">
-            <img src="{{ asset('roadai-assets/meet.svg') }}" alt="">
+            <img width="200" height="120" src="{{ asset('roadai-assets/meet.svg') }}" alt="">
             @if($waiting)
                 <h2>Нет заявок без ответа</h2>
                 <a class="msBtn secondary" href="{{ route('ra.people',['side'=>$side]) }}">Все заявки</a>

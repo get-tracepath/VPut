@@ -19,7 +19,7 @@
         @error($field,$bag) aria-invalid="true" aria-describedby="error-{{ $field }}" @enderror>
         @if($secret)
         <button type="button" class="eye" aria-controls="entry-{{ $field }}" aria-label="Показать пароль" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
         </button>
         @endif
     </div>

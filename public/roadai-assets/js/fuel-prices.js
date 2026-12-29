@@ -1,3 +1,4 @@
+import { begin } from './activity.js';
 import { fuelGrade as grade } from "./fuel-grade.js";
 
 for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
@@ -28,6 +29,7 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
         }
         status.textContent = "Загружаем цены…";
         source.href = "https://wherefuel.ru/news/ceny";
+        const done = begin("Уточняем цену топлива…");
         try {
             const url = new URL(widget.dataset.url, location.href);
             url.searchParams.set("region", region.value);
@@ -57,7 +59,7 @@ for (const widget of document.querySelectorAll("[data-fuel-quote]")) {
             }
         } catch {
             if (id === request) status.textContent = "Нет подтверждённой цены. Введите стоимость вручную; сохранённое значение не изменено.";
-        }
+        } finally { done(); }
     }
     function schedule() {
         request++;

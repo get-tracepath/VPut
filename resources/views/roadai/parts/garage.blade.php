@@ -3,7 +3,7 @@
 @if(count($cars))<button type="button" id="newVehicle">＋ Добавить авто</button>@endif</div>
 @foreach($cars as $car)
 <article class="vehicle card">
-<img alt="" class="{{ $car->image_path?'portraitCar':'' }}" src="{{ $car->image_path?route('ra.carimage',$car):asset('roadai-assets/bodies/'.($car->body_type??'sedan').'.svg') }}">
+<img width="142" height="60" alt="" class="{{ $car->image_path?'portraitCar':'' }}" src="{{ $car->image_path?route('ra.carimage',$car):asset('roadai-assets/bodies/'.($car->body_type??'sedan').'.svg') }}">
 <div class="stack"><small>{{ config('navigation.bodies')[$car->body_type]??'Автомобиль' }}</small>
 <h2>{{ $car->model }}</h2><div class="row flow"><b>{{ $car->fuel }}</b> · {{ (float)$car->consumption }} л/100 км</div>
 <a href="{{ route('ra.plan',['vehicle'=>$car->id]) }}">Построить маршрут →</a></div>

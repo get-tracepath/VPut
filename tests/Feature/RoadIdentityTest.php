@@ -14,6 +14,29 @@ class RoadIdentityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_registration_requires_independent_consents_before_account_creation(): void
+    {
+        Http::fake();
+        $this->postJson('/roadai/sms', ['phone' => '+79991234567'])
+            ->assertUnprocessable()->assertJsonValidationErrors('personal_data');
+        Http::assertNothingSent();
+        $this->post('/roadai/register', [])->assertSessionHasErrorsIn('register', ['personal_data', 'terms']);
+        $this->post('/roadai/register', ['personal_data' => '1', 'terms' => '0'])
+            ->assertSessionHasErrorsIn('register', 'terms');
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_public_documents_and_response_protection(): void
+    {
+        foreach (['/privacy', '/terms', '/cookies', '/consent'] as $url) {
+            $this->get($url)->assertOk()->assertHeader('Cross-Origin-Resource-Policy', 'same-origin')
+                ->assertHeader('X-Frame-Options', 'DENY')->assertSee('Владелец сервиса');
+        }
+        $this->get('/roadai/register')->assertSee('name="personal_data"', false)->assertSee('name="terms"', false);
+        $this->get('/missing-document')->assertNotFound()->assertSee('Вы свернули не туда');
+        $this->postJson('/roadai/sms', ['__proto__' => []])->assertUnprocessable()->assertJsonValidationErrors('query');
+    }
+
     public function test_registration_and_login(): void
     {
         $password = bin2hex(random_bytes(12));
@@ -21,17 +44,21 @@ class RoadIdentityTest extends TestCase
         $this->get('/roadai/login')->assertOk()->assertSee('Забыли пароль');
         config(['roadclub.sms' => 'smsru', 'roadclub.sms_key' => 'fake']);
         $data['phone'] = '+79991234567';
+        $data['personal_data'] = $data['terms'] = '1';
         Http::fake(function ($req) use (&$data) {
             preg_match('/[0-9]{6}/', $req['msg'], $matches);
             $data['otp'] = $matches[0];
 
             return Http::response(['sms' => ['79991234567' => ['status' => 'OK']]]);
         });
-        $this->postJson('/roadai/sms', ['phone' => $data['phone']])->assertOk();
+        $this->postJson('/roadai/sms', ['phone' => $data['phone'], 'personal_data' => 1])->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->post('/roadai/register', $data)->assertRedirect(route('ra.account', ['setup' => 1]));
         $this->assertSame('Мария Соколова', auth()->user()->name);
         $this->assertAuthenticated();
+        $this->assertNotNull(auth()->user()->personal_data_consent_at);
+        $this->assertNotNull(auth()->user()->terms_accepted_at);
+        $this->assertSame(config('vput_legal.version'), auth()->user()->legal_version);
         $this->post('/roadai/logout')->assertRedirect();
         $this->post('/roadai/register', $data)->assertSessionHasErrorsIn('register', 'email');
         $this->get('/roadai/login')->assertSee('Эта почта уже зарегистрирована')->assertDontSee($password);

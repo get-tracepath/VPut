@@ -8,7 +8,7 @@ import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins } from "./map.js?v=ui8";
+import { initMap, draw, pins } from "./map.js?v=ui9";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;

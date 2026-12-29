@@ -28,6 +28,12 @@ class TrustController
 
     public function sms(Request $r)
     {
+        if (! $r->user()) {
+            $r->validate(['personal_data' => 'accepted'], [
+                'personal_data.accepted' => 'Для отправки SMS подтвердите согласие на обработку данных.',
+            ]);
+        }
+        $r->validate(['phone' => 'required|string|max:24']);
         $phone = PhoneCode::normalize($r->input('phone'));
         if (! $phone) {
             throw ValidationException::withMessages(['phone' => 'Введите номер с кодом страны, например +7 999 123-45-67.']);
@@ -42,6 +48,7 @@ class TrustController
 
     public function verify(Request $r)
     {
+        $r->validate(['phone' => 'required|string|max:24']);
         $phone = PhoneCode::normalize($r->input('phone'));
         if (! $phone || ! PhoneCode::valid($phone, $r->input('otp'))) {
             throw ValidationException::withMessages([$phone ? 'otp' : 'phone' => 'Проверьте телефон и код подтверждения.']);

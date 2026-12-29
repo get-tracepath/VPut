@@ -46,6 +46,13 @@ final class RequestInput
             self::invalid('query', 'Отправьте форму без дополнительных параметров в адресе.');
         }
 
+        if (! $read && $request->isJson() && $request->getContent() !== '') {
+            $payload = $request->getContent();
+            if (strlen($payload) > 131072 || ! is_array(json_decode($payload, true, 16))) {
+                self::invalid('query', 'Некорректный формат или размер запроса.');
+            }
+        }
+
         $allowed = $read ? self::queryFields($request) : null;
         if ($allowed !== null) {
             self::checkQuery((string) $request->server->get('QUERY_STRING'));
@@ -53,6 +60,9 @@ final class RequestInput
 
         $lists = self::LISTS[$request->route()->getName()] ?? [];
         foreach ($request->all() as $key => $value) {
+            if (in_array($key, ['constructor', 'prototype', '__proto__', '_error_bag'], true)) {
+                self::invalid('query', 'Такое имя поля не поддерживается.');
+            }
             if (! is_string($key) || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $key)) {
                 self::invalid('query', 'Проверьте название параметра запроса.');
             }
@@ -81,7 +91,7 @@ final class RequestInput
                 self::checkItems($key, $value);
             } elseif (is_array($value) || (is_bool($value) && ! in_array($key, [
                 'avoid', 'stops', 'weather', 'includeForecast', 'toll_known', 'waiting', 'enable', 'blocked',
-                'accessible', 'remove_photo', 'remove_image', 'events', 'reviews', 'confirm_delete',
+                'personal_data', 'terms', 'accessible', 'remove_photo', 'remove_image', 'events', 'reviews', 'confirm_delete',
             ], true))) {
                 self::invalid($key, 'Укажите одно значение подходящего типа.');
             }

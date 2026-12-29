@@ -1,3 +1,4 @@
+import { begin, navigating } from './activity.js';
 import { $ } from "./app.js";
 const towns = [...$("#towns").options].map((o) => o.value);
 const a = $("#from"),
@@ -44,12 +45,14 @@ $("#departure").onsubmit = (e) => {
     link.searchParams.set("from",a.value); link.searchParams.set("to",b.value);
     if(date)link.searchParams.set("date",date);
     if($("#heroSeats").value)link.searchParams.set("seats",$("#heroSeats").value);
+    navigating(link);
     location.assign(link);return;
   }
   sessionStorage.setItem(
     "atlas.start",
     JSON.stringify([a.value, b.value, Date.now() + 1800000,date]),
   );
+  navigating(new URL(e.target.dataset.plan, location.href));
   location.assign(e.target.dataset.plan);
 };
 function split() {
@@ -168,6 +171,7 @@ function preview() {
     const stop = setTimeout(() => {
       current.abort();
     }, 13000);
+    const done = begin("Строим маршрут…");
     try {
       let data = recent.get(coords);
       if (!data) {
@@ -208,6 +212,7 @@ function preview() {
       if (controller === current)
         status.textContent = "По прямой · автопуть пока недоступен";
     } finally {
+      done();
       clearTimeout(stop);
     }
   }, 650);

@@ -1,7 +1,6 @@
 /* Shared landscape and navigation */
 body.club {
-    background: radial-gradient(ellipse at 92% 0, #ffedce80, transparent 40%),
-        linear-gradient(160deg,#e1f3eb,#f5f8f6 640px) fixed;
+    background:var(--vput-road);
     --forest:#074c44;
 }
 .club .card {border-color:#dbe8e2; box-shadow:0 6px 22px #13453b08}

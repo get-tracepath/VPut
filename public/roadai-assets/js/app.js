@@ -1,6 +1,12 @@
+import { begin } from './activity.js';
 export const $ = (s) => document.querySelector(s);
 export const root = document.body.dataset.root;
 export async function post(url, data) {
+  const done = begin(({
+    path: "Строим маршрут…", places: "Ищем места…", trips: "Сохраняем поездку…",
+    "budget-quote": "Считаем расходы…", "map-catalog": "Ищем на карте…",
+    nearby: "Ищем рядом…", directory: "Загружаем сведения…",
+  })[url] || "Обновляем карту…");
   const controller = new AbortController();
   // Never retry POST automatically: the server may already have saved a trip.
   const timer = setTimeout(() => controller.abort(), url === "ai" ? 150000 : 90000);
@@ -26,6 +32,7 @@ export async function post(url, data) {
       throw Error("Сервер не ответил вовремя. Проверьте результат перед повтором.");
     throw error;
   } finally {
+    done();
     clearTimeout(timer);
   }
 }

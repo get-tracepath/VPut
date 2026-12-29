@@ -1,11 +1,14 @@
+import { begin } from './activity.js';
 for (const button of document.querySelectorAll(".sendCode")) {
     const box = button.closest(".otp"),
         status = box.querySelector("small"),
         phone = box.querySelector("[name=phone]");
     button.addEventListener("click", async () => {
-        if (!phone.reportValidity()) return;
+        const consent = button.form?.elements.personal_data;
+        if (!phone.reportValidity() || (consent && !consent.reportValidity())) return;
         button.disabled = true;
         status.textContent = "Отправляем код…";
+        const done = begin("Отправляем код…");
         try {
             const response = await fetch(box.dataset.url, {
                 method: "POST",
@@ -16,14 +19,14 @@ for (const button of document.querySelectorAll(".sendCode")) {
                     Accept: "application/json",
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ phone: phone.value }),
+                body: JSON.stringify({ phone: phone.value, personal_data: consent?.checked }),
             });
             const data = await response.json();
             if (!response.ok) {
                 status.textContent =
                     response.status === 429
                         ? "Слишком много попыток. Попробуйте позже."
-                        : data.errors?.phone?.[0] ||
+                        : data.errors?.personal_data?.[0] || data.errors?.phone?.[0] ||
                           "Обновите страницу и повторите попытку.";
                 button.disabled = false;
                 return;
@@ -42,7 +45,7 @@ for (const button of document.querySelectorAll(".sendCode")) {
         } catch {
             status.textContent = "Не удалось связаться с сервером.";
             button.disabled = false;
-        }
+        } finally { done(); }
     });
 }
 for (const rail of document.querySelectorAll(".rail:not([data-grid])")) {

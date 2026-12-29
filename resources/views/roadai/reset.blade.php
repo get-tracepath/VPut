@@ -29,7 +29,7 @@
         <span class="auth-error" role="alert">{{ $message }}</span>
     @enderror
     <button>Сохранить пароль</button>
-</form>
+<small><a target="_blank" rel="noopener" href="/privacy">Как защищены ваши данные</a></small></form>
 <a href="{{ route('ra.login') }}">← Вернуться ко входу</a>
 </section>
 @endsection

@@ -40,7 +40,7 @@ Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function
         Route::post('places', [MapController::class, 'places'])->middleware('throttle:30,1,ra-places')->name('places');
         Route::post('budget-quote', [TripController::class, 'quote'])->middleware('throttle:90,1,vput-budget')->name('budget.quote');
         Route::post('trips', [TripController::class, 'store'])->middleware('throttle:20,1')->name('store');
-        Route::get('trips/{trip}', [TripController::class, 'show'])->name('show');
+        Route::get('trips/{trip}', [TripController::class, 'show'])->middleware('throttle:90,1,ra-trip-page')->name('show');
         Route::post('trips/{trip}/share', [TripController::class, 'share'])->middleware('throttle:10,1,ra-share')->name('share');
         Route::get('people', [RidesController::class, 'people'])->name('people');
         Route::get('drivers', [RidesController::class, 'drivers'])->middleware('throttle:60,1,ra-search')->name('drivers');

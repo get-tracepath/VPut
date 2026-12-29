@@ -45,7 +45,7 @@ class RoadClubTest extends TestCase
 
     public function test_registration_requires_otp()
     {
-        $this->post('/roadai/register', ['email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');
+        $this->post('/roadai/register', ['personal_data' => 1, 'terms' => 1, 'email' => 'm@example.test', 'password' => 'secret-secret', 'password_confirmation' => 'secret-secret', 'name' => 'Иван', 'surname' => 'Иванов', 'phone' => '+79990001234'])->assertSessionHasErrorsIn('register', 'otp');
         $this->assertDatabaseCount('users', 0);
     }
 
@@ -146,7 +146,7 @@ class RoadClubTest extends TestCase
     {
         config(['roadclub.sms' => 'smsru', 'roadclub.sms_key' => 'fake']);
         Http::fake(['*' => Http::response([], 503)]);
-        $this->postJson('/roadai/sms', ['phone' => '+79990002222'])->assertUnprocessable();
+        $this->postJson('/roadai/sms', ['phone' => '+79990002222', 'personal_data' => 1])->assertUnprocessable();
         $this->assertDatabaseCount('users', 0);
     }
 

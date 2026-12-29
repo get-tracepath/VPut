@@ -1,3 +1,4 @@
+import { begin } from './activity.js';
 const $ = s=>document.querySelector(s);
 const bar=$('.mailButtons');
 const thread=$('#thread');
@@ -32,6 +33,7 @@ if(search){
         controller=job;
         const timeout=setTimeout(()=>job.abort(),12000);
         const fallback=$('#syncLink');
+        const done = typing ? begin('Ищем диалоги…') : null;
         results.setAttribute('aria-busy','true');
         try{
             const response=await fetch(url,{headers:{'X-VPut-Sidebar':'1'},cache:'no-store',signal:job.signal});
@@ -58,6 +60,7 @@ if(search){
             fallback.href=url;
             fallback.hidden=false;
         }finally{
+            done?.();
             clearTimeout(timeout);
             if(controller===job)results.removeAttribute('aria-busy');
         }
@@ -229,6 +232,7 @@ if(thread){
         if(busy){queued=true;return}
         busy=true;
         const initial=!initialized;
+        const done = older || initial ? begin('Загружаем сообщения…') : null;
         try{
             const query=older?'?before='+first:initial?'':'?after='+last;
             const data=await request(thread.dataset.feed+query);
@@ -263,6 +267,7 @@ if(thread){
                 if(!initial&&data.more)queued=true;
             }
         }catch(e){failure(e)}finally{
+            done?.();
             busy=false;
             if(queued){queued=false;sync()}
         }
@@ -277,13 +282,14 @@ if(thread){
         const body=field.value.trim();
         if(!body||sending||stopped||form.hidden)return;
         sending=true;submit.disabled=true;
+        const finishSend=begin('Отправляем сообщение…');
         note.textContent='';
         try{
             await request(form.action,{body});
             if(field.value.trim()===body){field.value='';draft()}
             await sync();
         }catch(e){failure(e,true)}
-        finally{sending=false;updateComposer();if(!form.hidden)field.focus({preventScroll:true})}
+        finally{finishSend();sending=false;updateComposer();if(!form.hidden)field.focus({preventScroll:true})}
     };
     form.querySelectorAll('[data-chat-reply]').forEach(button=>button.onclick=()=>{
         const text=(field.value.trimEnd()+' '+button.dataset.chatReply).trim();

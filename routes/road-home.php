@@ -18,3 +18,8 @@ Route::get('/fuel-prices', function (\Illuminate\Http\Request $request, \App\Roa
 
     return response()->json($fuel->quote($data['region'] ?? 'ru'));
 })->middleware([Privacy::class, 'throttle:30,1,vput-fuel'])->name('ra.fuel-prices');
+
+foreach (['terms', 'consent', 'cookies'] as $document) {
+    Route::view('/'.$document, 'roadai.legal', compact('document'))
+        ->middleware(Privacy::class)->name('ra.'.$document);
+}

@@ -40,7 +40,7 @@ export function markerArt(counts, count) {
     const kinds = Object.keys(counts).sort((a,b) => counts[b]-counts[a] || a.localeCompare(b));
     const label = kinds.map(k => k + " · " + counts[k]).join(", ");
     const icons = kinds.slice(0,2).map(k =>
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${artwork[k][1]}"/></svg>`
+        `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="${artwork[k][1]}"/></svg>`
     ).join("");
     const badge = count > 1 ? `<b aria-hidden="true">${count}</b>` : "";
     return {html:icons+badge, color:artwork[kinds[0]][0], label};

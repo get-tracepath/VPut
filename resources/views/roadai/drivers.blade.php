@@ -12,7 +12,7 @@
     <h1>Поездки <span>{{ $trips->total() }}</span></h1>
     <div class="rideTools">
         <button type="button" class="filterToggle" aria-expanded="false" aria-controls="filterOptions" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
             Фильтры @if($filterCount)<span>{{ $filterCount }}</span>@endif
         </button>
         <nav class="rideSort" aria-label="Сортировка">
@@ -24,7 +24,7 @@
             <select aria-label="Сортировка поездок">
                 @foreach($modes as $mode=>$text)<option value="{{ $mode }}" @selected($sort===$mode)>{{ $text }}</option>@endforeach
             </select>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </label>
     </div>
 </header>
@@ -60,7 +60,7 @@
             @include('roadai.parts.ride')
         @empty
             <section class="card rideEmpty">
-                <img alt="" src="{{ asset('roadai-assets/meet.svg') }}">
+                <img width="200" height="120" alt="" src="{{ asset('roadai-assets/meet.svg') }}">
                 <h2>Нет доступных поездок</h2>
                 <p>{{ $filterCount?'Снимите часть фильтров или измените дату.':'Измените дату, направление или число мест.' }}</p>
                 <div class="row flow">

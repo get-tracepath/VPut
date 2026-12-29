@@ -49,11 +49,12 @@ final class IdentityController
     {
         $rules = ['email' => 'required|string|email|max:200'];
         if ($form === 'login') {
-            $rules['password'] = 'required|string';
+            $rules['password'] = 'required|string|max:256';
         }
         if ($form === 'register') {
             $rules['name'] = $rules['surname'] = PersonName::rules();
             $rules['email'] .= '|unique:users,email';
+            $rules['personal_data'] = $rules['terms'] = 'accepted';
         }
         if (in_array($form, ['register', 'reset'], true)) {
             $rules['password'] = ['bail', 'required', 'string', 'min:10', 'confirmed',
@@ -68,6 +69,8 @@ final class IdentityController
         }
 
         return Validator::make($r->only(array_merge(array_keys($rules), ['password_confirmation'])), $rules, PersonName::messages() + [
+            'personal_data.accepted' => 'Подтвердите согласие на обработку персональных данных.',
+            'terms.accepted' => 'Для регистрации примите пользовательское соглашение.',
             'name.required' => 'Укажите имя.',
 
             'email.required' => 'Введите почту.',
@@ -143,8 +146,13 @@ final class IdentityController
             $user = DB::transaction(function () use ($v, $phone) {
                 $values = $v->validated();
                 $values['name'] = PersonName::join($values);
-                unset($values['surname']);
+                unset($values['surname'], $values['personal_data'], $values['terms']);
                 $user = User::create($values);
+                $user->forceFill([
+                    'personal_data_consent_at' => now(),
+                    'terms_accepted_at' => now(),
+                    'legal_version' => config('vput_legal.version'),
+                ])->saveOrFail();
                 PhoneCode::bind($user->id, $phone);
 
                 return $user;

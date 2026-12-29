@@ -37,7 +37,7 @@
                 <h2>{{ $dialogQuery!==''?'Диалоги не найдены':match($filter){'unread'=>'Всё прочитано','archive'=>'Архив пуст',default=>'Нет диалогов'} }}</h2>
                 <a class="msBtn secondary" href="{{ route('ra.chats') }}">Все чаты</a>
             @else
-                <img src="{{ asset('roadai-assets/meet.svg') }}" alt="">
+                <img width="200" height="120" src="{{ asset('roadai-assets/meet.svg') }}" alt="">
                 <h2>Пока нет диалогов</h2>
                 <p>Подайте заявку на поездку или опубликуйте свой маршрут.</p>
                 <a class="msBtn primary" href="{{ route('ra.drivers') }}">Найти поездку</a>

@@ -1,5 +1,5 @@
 @props(['name'])
-<svg class="mi" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+<svg width="24" height="24" class="mi" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
 <path d="{{ match($name) {
     'chat' => 'M21 11.6a9 8.6 0 0 1-9 8.6c-1.6 0-3-.34-4.3-.94L3 21l1.42-4.76A8.3 8.3 0 0 1 3 11.6a9 8.6 0 0 1 18 0ZM8 12h.2m3.7 0h.2m3.7 0h.2',
     'people' => 'M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4.3a3.5 3.5 0 0 1 0 6.5M17.5 14a5 5 0 0 1 4.5 5v1',

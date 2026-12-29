@@ -6,7 +6,7 @@ $initials=collect(preg_split('/\s+/u',trim($traveller->name)))->take(2)->map(fn(
 @endphp
 <div class="rideIdentity row">
 <a class="rideAvatar" href="{{ route('ra.person',$traveller) }}" aria-label="{{ $who?->photo ? '' : $initials.' · ' }}Профиль {{ $traveller->name }}">
-@if($who?->photo)<img class="face" alt="" src="{{ route('ra.avatar',$traveller) }}" loading="lazy">@else<span class="avatar">{{ $initials }}</span>@endif
+@if($who?->photo)<img width="40" height="40" class="face" alt="" src="{{ route('ra.avatar',$traveller) }}" loading="lazy">@else<span class="avatar">{{ $initials }}</span>@endif
 </a>
 <div class="ridePersonText"><div class="row ridePersonName"><a href="{{ route('ra.person',$traveller) }}">{{ $traveller->name }}</a>
 @if($who?->verified_at)

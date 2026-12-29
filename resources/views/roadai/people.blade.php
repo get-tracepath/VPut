@@ -17,7 +17,7 @@
                 @endforeach
             </nav>
             <div class="msSideArt">
-                <img alt="" src="{{ asset('roadai-assets/meet.svg') }}">
+                <img width="200" height="120" alt="" src="{{ asset('roadai-assets/meet.svg') }}">
                 <a class="msBtn secondary" href="{{ route($side==='in'?'ra.plan':'ra.drivers') }}">
                     <x-chat-icon :name="$side==='in'?'route':'search'"/>{{ $side==='in'?'Создать поездку':'Найти поездку' }}
                 </a>
@@ -33,7 +33,7 @@
         @include('roadai.inbox.chat')
     @else
         <div class="msWelcome">
-            <img src="{{ asset('roadai-assets/meet.svg') }}" alt="">
+            <img width="200" height="120" src="{{ asset('roadai-assets/meet.svg') }}" alt="">
             @if($threads->isNotEmpty())
                 <h1>Выберите диалог</h1>
                 <p>Договоритесь о месте встречи, времени выезда и багаже.</p>

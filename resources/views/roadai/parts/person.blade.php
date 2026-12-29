@@ -7,7 +7,7 @@ $who=$card['check'];$stars=$card['rating'];$public=$card['profile'];
 <strong>Контакт заблокирован</strong>
 @else
 <a class="row" href="{{ route('ra.person',$traveller) }}">
-@if($who?->photo)<img class="face" alt="" src="{{ route('ra.avatar',$traveller) }}" loading="lazy">@else<span class="avatar">{{ mb_strtoupper(mb_substr($traveller->name,0,1)) }}</span>@endif
+@if($who?->photo)<img width="40" height="40" class="face" alt="" src="{{ route('ra.avatar',$traveller) }}" loading="lazy">@else<span class="avatar">{{ mb_strtoupper(mb_substr($traveller->name,0,1)) }}</span>@endif
 <div><strong>{{ $traveller->name }}</strong><br>
 <small>{{ $who?->birthday?->age ? $who->birthday->age.' г. · ' : '' }}{{ $who?->gender ? $who->gender.' · ' : '' }}С {{ $traveller->created_at?->format('m.Y') }}</small></div>
 </a>

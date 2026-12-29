@@ -1,3 +1,4 @@
+import { begin } from './activity.js';
 import { $ } from "./app.js";
 const host = $("#catalog"),
   form = host.closest("form"),
@@ -62,6 +63,7 @@ field.oninput = () => {
   state.textContent = q.length < 2 ? "Введите хотя бы два символа" : "Ищем…";
   if (q.length < 2) return;
   timer = setTimeout(async () => {
+    const done = begin("Ищем автомобили…");
     try {
       const res = await fetch(
         host.dataset.url + "?q=" + encodeURIComponent(q),
@@ -87,7 +89,7 @@ field.oninput = () => {
     } catch {
       if (id === seq)
         state.textContent = "Каталог недоступен. Остался ручной ввод.";
-    }
+    } finally { done(); }
   }, 300);
 };
 form.addEventListener("input", (e) => {

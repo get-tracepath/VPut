@@ -1,3 +1,4 @@
+import { begin, navigating } from "./activity.js";
 import { locationReady } from "./location.js";
 const $ = (id) => document.getElementById(id);
 const { ask, clear, plan, drivers, locationUser } = document.body.dataset;
@@ -285,6 +286,7 @@ async function remove(id) {
     }
     if (!confirm("Удалить историю этого диалога?")) return;
     lock(true);
+    const finish = begin("Удаляем диалог…");
     try {
         await post(clear, { thread: id });
         delete chats[id];
@@ -293,6 +295,7 @@ async function remove(id) {
     } catch {
         showToast("Не удалось удалить чат. Попробуйте ещё раз.");
     } finally {
+        finish();
         lock(false);
     }
 }
@@ -382,6 +385,7 @@ function closePlannerModal() {
 function transfer() {
     try {
         sessionStorage.setItem("roadAI.points", JSON.stringify(route));
+        navigating(new URL(plan, location.href));
         location.assign(
             plan +
                 "?ai=1&avoid=" +

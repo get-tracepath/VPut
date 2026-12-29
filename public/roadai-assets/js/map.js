@@ -1,5 +1,5 @@
 import { $ } from "./app.js";
-import { createMapGL, categoryOf, markerArt } from "./mapgl.js?v=7";
+import { createMapGL, categoryOf, markerArt } from "./mapgl.js?v=8";
 import { bindRoadEvents } from "./road-events.js?v=2";
 import { bindMapSearch } from "./map-catalog.js?v=ui7";
 let gis;
@@ -17,6 +17,7 @@ const box = $("#map"),
 export function initMap(click) {
     clickPoint = click;
     const status = $("#mapStatus");
+    status.setAttribute('aria-busy','true');
     if (box.dataset.gisKey) {
         const script = document.createElement("script");
         let failed = false;
@@ -40,6 +41,7 @@ export function initMap(click) {
                 box.replaceChildren();
                 gis = createMapGL(box, box.dataset.gisKey, click, () => {
                     box.dataset.mode = "live";
+                    status.removeAttribute('aria-busy');
                     status.hidden = true;
                     note.textContent = "2ГИС · нажмите на здание или место";
                     $("#gisSearch").hidden = false;
@@ -60,6 +62,7 @@ function initYandex(click, prefix = "") {
     status.hidden = false;
     const key = box.dataset.key;
     if (!key) {
+        status.removeAttribute('aria-busy');
         status.textContent = note.textContent = prefix + "Ключ карты не задан. Показана схема без подложки.";
         return;
     }
@@ -68,8 +71,12 @@ function initYandex(click, prefix = "") {
         "https://api-maps.yandex.ru/2.1/?apikey=" +
         encodeURIComponent(key) +
         "&lang=ru_RU";
-    script.onerror = () =>
-        (status.textContent = note.textContent = prefix + "Карта не загрузилась. Проверьте ключ и домен.");
+    const timeout = setTimeout(() => script.onerror(), 15000);
+    script.onerror = () => {
+        clearTimeout(timeout);
+        status.removeAttribute('aria-busy');
+        status.textContent = note.textContent = prefix + "Карта не загрузилась. Проверьте ключ и домен.";
+    };
     script.onload = () => {
         if (!window.ymaps) {
             script.onerror();
@@ -99,6 +106,8 @@ function initYandex(click, prefix = "") {
                     click(e.get("coords"), map.getZoom());
                 });
                 box.dataset.mode = "live";
+                clearTimeout(timeout);
+                status.removeAttribute('aria-busy');
                 status.hidden = !prefix;
                 status.textContent = prefix + "Используется Яндекс Карта.";
                 render(true);

@@ -65,7 +65,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <details class="card landingPreview"><summary>Предпросмотр маршрута</summary><div class="opening previewInner">
 <div class="origin"><h2>Подготовьте маршрут заранее</h2><p>Проверьте дорогу, посмотрите остановки, рассчитайте расходы и сохраните поездку.</p><a class="btn" href="{{ route('ra.plan') }}" data-own>Открыть планировщик →</a></div>
 <figure id="routeDemo" data-router="{{ rtrim(config('roadai.osrm'),'/') }}" data-towns="{{ json_encode($atlasCities) }}">
-<svg viewBox="0 0 690 520" id="routeArt" role="img" aria-label="Схема выбранного направления" class="routePreview">
+<svg width="690" height="520" style="max-width:100%;height:auto" viewBox="0 0 690 520" id="routeArt" role="img" aria-label="Схема выбранного направления" class="routePreview">
 <defs><pattern id="routeGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
 <rect width="690" height="520" rx="21" fill="url(#routeGrid)"/>
 <g fill="white" font-size="21"><text x="34" y="46" letter-spacing="3">VPut · Карта маршрута</text><text x="654" y="46" text-anchor="end">С ↑</text>
@@ -77,4 +77,4 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <footer class="landingFooter"><div><strong>V<em>Put</em></strong><p>Планирование автопутешествий, смета и поиск попутчиков.</p></div><div><h3>Сервис</h3><a href="{{ route('ra.plan') }}">Планировщик</a><a href="{{ route('ra.drivers') }}">Поиск поездок</a><a href="{{ route('ra.ai') }}">ИИ-помощник</a></div><div><h3>Аккаунт</h3><a href="{{ route('ra.account') }}">Личный кабинет</a><a href="{{ route('ra.people') }}">Заявки и чаты</a>@guest<a href="{{ config('roadai.auth')?route('ra.login'):config('roadai.login') }}">Войти / Регистрация</a>@endguest</div><div><h3>Источники</h3><a href="https://www.geonames.org/">GeoNames</a><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><small>© {{ now()->year }} VPut</small></div></footer>
 </div>
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=3') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/front.js?v=4') }}"></script>@endpush

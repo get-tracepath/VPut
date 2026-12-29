@@ -11,6 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustHosts(at: static fn () => [
+            '^'.preg_quote((string) parse_url(config('app.url'), PHP_URL_HOST), '/').'$',
+        ], subdomains: false);
         // Addresses are read from config/trustedproxy.php after environment bootstrap.
         $middleware->trustProxies(headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR
             | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT

@@ -1,0 +1,35 @@
+:root {
+    --vput-road:radial-gradient(ellipse at 92% 0, #ffedce80, transparent 40%) no-repeat fixed,
+        linear-gradient(160deg,#e1f3eb,#f5f8f6 640px) fixed;
+}
+body.club[data-page],body[data-page="ra.ai"],body.errorPage {background:var(--vput-road);min-height:100vh;min-height:100dvh}
+body[data-page="ra.ai"] #appShell {background:transparent}
+body[data-page] :is(button,a,input,select,textarea,summary):focus-visible {outline:3px solid #006c56;outline-offset:3px}
+body[data-page] :is(button[type=submit],.btn,.entryForm button,[data-next]) {min-height:44px}
+body[data-page] :is(.headerAvatar,.myAccount img) {object-fit:cover}
+body[data-page] .siteHeader svg:not([width]) {width:24px;height:24px}
+.vputActivity,#cookieNotice {position:fixed;z-index:10001;background:#fff;color:#12382f;box-shadow:0 6px 26px #0e413123;border:1px solid #d5e5de;font:600 14px/1.45 system-ui}
+.vputActivity:not([hidden]) {display:flex;gap:10px;align-items:center;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:16px;white-space:nowrap;pointer-events:none}
+.vputActivity::before,#mapStatus[aria-busy=true]::before {content:"";display:inline-block;width:16px;height:16px;border:2px solid #beddd2;border-top-color:#047858;border-radius:50%;animation:vputSpin .8s linear infinite;vertical-align:middle}
+#mapStatus[aria-busy=true]::before {margin-right:8px}
+@keyframes vputSpin {to{transform:rotate(360deg)}}
+#cookieNotice:not([hidden]) {display:flex;align-items:center;gap:14px;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:min(450px,calc(100% - 32px));padding:14px 16px;border-radius:18px;font-weight:400;box-sizing:border-box}
+#cookieNotice button {min-height:44px;flex:none;width:auto;min-width:84px;padding:0 14px;border-radius:12px;background:#056c51;color:white;cursor:pointer;font-weight:600}
+#cookieNotice a,.legalLinks a,.consentLine a,.legalDoc a {color:#00634c;text-decoration:underline;text-underline-offset:3px}
+.legalLinks {display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;font-size:13px;padding:12px 0}
+.legalLinks a {display:inline-flex;align-items:center;min-height:44px}
+.club .entryForm .consentLine {display:flex;flex-direction:row;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.45;color:#29443e}
+.club .entryForm .consentLine input[type=checkbox] {width:20px;height:20px;min-height:20px;margin:1px 0;flex:none;accent-color:#056c51;appearance:auto}
+.club article.legalDoc {max-width:780px;margin:12px auto;padding:clamp(20px,4vw,44px);line-height:1.6;overflow-wrap:anywhere;gap:12px}
+.club .legalDoc h1 {font-size:clamp(26px,4vw,38px);line-height:1.16}
+.club .legalDoc h2 {margin-top:14px;font-size:20px}
+@media(max-width:740px){
+    body[data-page] header .inboxTools :is(.mailButton,.myAccount) {width:44px;height:44px}
+    body[data-page] header :is(.inboxTools,.mailButtons) {gap:5px}
+    #cookieNotice:not([hidden]) {bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px}
+    body.club[data-page] :is(.primaryNav a,button:not(.link,.gisMarker,.mapgl-marker),.msBtn,.btn) {min-height:44px}
+    body.club[data-page] :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),textarea,select) {font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.vputActivity::before,#mapStatus[aria-busy=true]::before {animation:none}}
+@media print{.vputActivity,#cookieNotice,.legalLinks{display:none!important}}
+body[data-page] img[src$="/meet.svg"] {height:auto;max-width:100%}

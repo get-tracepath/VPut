@@ -12,7 +12,7 @@ Route::controller(TrustController::class)->group(function () {
         }
         Route::post('account/avatar', 'updateAvatar')->middleware('throttle:5,1,club-avatar')->name('avatar.update');
         Route::get('account/verify/{id}/{hash}', 'confirm')->middleware('signed')->name('confirm');
-        Route::get('traveller/{person}', 'person')->name('person');
+        Route::get('traveller/{person}', 'person')->middleware('throttle:60,1,ra-person')->name('person');
         Route::get('traveller/{person}/photo', 'avatar')->name('avatar');
         Route::post('traveller/{person}', 'safety')->middleware('throttle:12,1,road-safety')->name('safety');
         Route::post('trips/{trip}/cancel', 'cancel')->middleware('throttle:10,1,road-cancel')->name('cancel');
