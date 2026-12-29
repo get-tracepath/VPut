@@ -89,7 +89,7 @@ function cards(m, idx) {
               .join("")}</div>`
         : "";
 }
-function render(readReply = false) {
+function render(typing = false) {
     const messages = turns.flatMap((t) => [
         { role: "user", text: t.question },
         { ...t, text: t.answer },
@@ -98,6 +98,7 @@ function render(readReply = false) {
     $("messagesContainer").innerHTML = messages
         .map((m, idx) => {
             const turn = Math.floor(idx / 2);
+            const fresh = typing && idx === messages.length - 1;
             if (m.text === undefined) return "";
             if (m.role === "user") {
                 return `
@@ -118,8 +119,9 @@ function render(readReply = false) {
                 <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
                 ${escapeHtml(m.source || "RoadAI")}
               </div>
-              <div class="bg-white border hairline-border rounded-[22px] rounded-tl-md p-4 sm:p-5 space-y-3 text-[15px] leading-relaxed text-slate-800">
-                <p class="whitespace-pre-wrap">${escapeHtml(m.text)}</p>
+              <div class="aiAnswerBox bg-white border hairline-border rounded-[22px] rounded-tl-md p-4 sm:p-5 space-y-3 text-[15px] leading-relaxed text-slate-800">
+                <p class="aiAnswer whitespace-pre-wrap">${fresh ? "" : escapeHtml(m.text)}</p>
+                ${fresh ? '<button type="button" class="aiSkip">Показать сразу</button><template>' : ""}
                 ${cards(m, turn)}
                 ${points(m).length >= 2 ? `<a class="block text-sm font-semibold text-brand" href="${drivers}?${new URLSearchParams({ from: points(m)[0].name, to: points(m).at(-1).name })}">Найти поездку по маршруту →</a>` : ""}
                 <div class="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs text-slate-400">
@@ -133,6 +135,7 @@ function render(readReply = false) {
                     <i class="fa-regular fa-copy text-[11px]"></i> Копировать
                   </button>
                 </div>
+                ${fresh ? "</template>" : ""}
               </div>
             </div>
           </div>
@@ -140,10 +143,58 @@ function render(readReply = false) {
         })
         .join("");
 
-    const last = $("messagesContainer").lastElementChild;
-    if (readReply && last && last.offsetHeight > $("chatScroll").clientHeight - 24) {
-        last.scrollIntoView({block:"start"});
-    } else scrollToBottom();
+    if (!typing) scrollToBottom();
+}
+
+// The API validates the whole itinerary. Reveal only the newest answer in chunks.
+async function revealAnswer(text) {
+    const wrap = $("messagesContainer");
+    const scroll = $("chatScroll");
+    const follow = () => scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 50;
+    const wasAtEnd = follow();
+    wrap.setAttribute("aria-busy", "true");
+    render(true);
+    const last = wrap.lastElementChild;
+    const paragraph = last.querySelector(".aiAnswer");
+    const skip = last.querySelector(".aiSkip");
+    const extras = last.querySelector("template");
+    const letters = Intl.Segmenter
+        ? Array.from(new Intl.Segmenter("ru").segment(text), part => part.segment)
+        : Array.from(text);
+    const duration = Math.min(8000, Math.max(550, letters.length * 22));
+    paragraph.classList.add("isTyping");
+    if (wasAtEnd) scroll.scrollTop = scroll.scrollHeight;
+    await new Promise(resolve => {
+        let written = 0, timer;
+        const start = performance.now();
+        function update(complete = false) {
+            clearTimeout(timer);
+            const end = complete ? letters.length : Math.min(letters.length,
+                Math.ceil(letters.length * (performance.now() - start) / duration));
+            const stick = follow();
+            if (end > written) paragraph.append(letters.slice(written, end).join(""));
+            written = end;
+            if (stick) scroll.scrollTop = scroll.scrollHeight;
+            if (written === letters.length) resolve();
+            else timer = setTimeout(update, 38);
+        }
+        skip.onclick = event => {
+            event.stopPropagation();
+            update(true);
+        };
+        update();
+    });
+    const stick = follow();
+    paragraph.normalize();
+    paragraph.classList.remove("isTyping");
+    skip.remove();
+    last.classList.add("aiFresh");
+    extras.replaceWith(extras.content);
+    wrap.removeAttribute("aria-busy");
+    if (stick) {
+        scroll.scrollTop += Math.min(scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop,
+            Math.max(0, last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 12));
+    }
 }
 
 function scrollToBottom() {
@@ -253,11 +304,12 @@ form.onsubmit = async (e) => {
     render();
     appendThinking();
     const status = $("thinkingRow").querySelector('[role="status"]');
-    const stages = ["Подбираю места и фото…", "Готовлю рекомендации…", "Проверяю детали…"];
+    const stages = ["Ищу места…", "Готовлю ответ…"];
     const timer = setInterval(() => {
-        if (stages.length) status.textContent = stages.shift();
-    }, 850);
-    const minimum = new Promise(resolve => setTimeout(resolve, 2200));
+        status.textContent = stages.shift();
+        if (!stages.length) clearInterval(timer);
+    }, 650);
+    const minimum = new Promise(resolve => setTimeout(resolve, 1800));
     try {
         const reply = await post(ask, {
             thread: current,
@@ -278,7 +330,6 @@ form.onsubmit = async (e) => {
                     Object.entries(chats).filter(([id]) => id !== current),
                 ),
             };
-            historyList();
         }
     } catch (error) {
         turns = [
@@ -294,9 +345,15 @@ form.onsubmit = async (e) => {
         field.value = question;
     } finally {
         clearInterval(timer);
-        lock(false);
-        autoGrow(field);
-        render(true);
+        try {
+            const last = turns.at(-1);
+            if (last.failure || matchMedia("(prefers-reduced-motion: reduce)").matches) render();
+            else await revealAnswer(last.answer);
+            if (!last.failure) historyList();
+        } finally {
+            lock(false);
+            autoGrow(field);
+        }
     }
 };
 field.oninput = () => autoGrow(field);

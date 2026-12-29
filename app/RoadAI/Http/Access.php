@@ -32,7 +32,7 @@ class Access
             abort(403);
         }
         abort_if($role === 'admin' && $profile->role !== 'admin', 403);
-        if ($role === 'admin' && ! \App\RoadAI\Services\StaffTotp::authorized((int) auth()->id())) {
+        if ($role === 'admin' && ! \App\RoadAI\Services\StaffSession::authorized($request->user())) {
             if ($request->isMethod('GET')) {
                 return to_route('staff.login');
             }

@@ -1,0 +1,19 @@
+.aiAnswer {overflow-wrap:anywhere}
+.aiAnswer.isTyping::after {
+    content:"";display:inline-block;width:2px;height:1em;margin-inline-start:3px;
+    vertical-align:-.1em;background:var(--ui-brand);animation:aiCursor 800ms ease-in-out infinite alternate;
+}
+body[data-page] .aiSkip {
+    background:var(--ui-soft);color:var(--ui-hover);padding:var(--ui-sm) var(--ui-md);
+    font-size:13px;min-height:36px;
+}
+.aiFresh {scroll-margin-top:var(--ui-md)}
+.aiFresh .aiCards section {animation:aiEnter 360ms ease-out backwards}
+.aiFresh .aiCards section:nth-child(2) {animation-delay:90ms}
+.aiFresh .aiCards section:nth-child(n+3) {animation-delay:180ms}
+.aiFresh :is(.aiPhoto,.aiLandscape) {animation:aiEnter 480ms 120ms ease-out backwards}
+@keyframes aiCursor {to {opacity:.18}}
+@keyframes aiEnter {from {opacity:0; transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce) {
+    .aiFresh .aiCards section,.aiFresh :is(.aiPhoto,.aiLandscape),.aiAnswer.isTyping::after {animation:none}
+}

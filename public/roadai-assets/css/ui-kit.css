@@ -1,0 +1,115 @@
+/* Shared primitives. Page layouts own their grid, density and breakpoints. */
+@font-face{font-family:Inter;src:url(../fonts/assistant/inter-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/assistant/inter-cyrillic-wght-normal.woff2);font-weight:100 900;font-display:swap;unicode-range:U+0400-052F}
+:root {
+    --ui-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --ui-text: #162e38;
+    --ui-muted: #566d78;
+    --ui-brand: #00795d;
+    --ui-hover: #00684f;
+    --ui-soft: #e5f5ee;
+    --ui-danger: #ad2942;
+    --ui-fill: #f3f6f7;
+    --ui-border: #dee8e7;
+    --ui-surface: #fff;
+    --ui-focus: 0 0 0 3px #00896725;
+    --ui-shadow: 0 2px 6px #193c3806, 0 5px 18px #193c3806;
+    --ui-floating: 0 8px 26px #142c3414, 0 1px 3px #142c340b;
+    --ui-xs: 4px;
+    --ui-sm: 8px;
+    --ui-md: 12px;
+    --ui-lg: 16px;
+    --ui-xl: 20px;
+    --ui-panel-pad: var(--ui-xl);
+    --ui-tag-radius: 8px;
+    --ui-control-radius: 12px;
+    --ui-panel-radius: 18px;
+    --ui-circle: 50%;
+    --ui-label: 14px;
+    --ui-weight: 610;
+    --ui-action-pad: var(--ui-md) var(--ui-lg);
+    --ui-control-height: 44px;
+    --ui-ease: 160ms ease;
+}
+@media (max-width:740px) {
+    :root {--ui-panel-pad:var(--ui-lg)}
+}
+body[data-page],body.errorPage {
+    --ink:var(--ui-text); --muted:var(--ui-muted); --blue:var(--ui-brand);
+    --green:var(--ui-brand); --mint:var(--ui-soft); --rule:var(--ui-border);
+    font-family:var(--ui-font); -webkit-font-smoothing:antialiased;
+}
+body[data-page] :is(button,input,select,textarea) {font-family:var(--ui-font)}
+body[data-page] :is(input[type=checkbox],input[type=radio],input[type=range]) {accent-color:var(--ui-brand)}
+/* One silhouette per component, including older page-specific variants. */
+body[data-page] :is(.card,.entryShell,.messenger,.memberBanner,.journey,.deskLeft,.fuelDemo,.requestDock,.msTile,.msRequest,.poiOptions,.deskMenu,.staffDetails,
+    .aiCards section,.aiAnswerBox,#plannerModal>div,.composer-shadow,#rideFilters,.rideCompact,
+    .rideSuggestions,.msCompose,dialog),.errorPage main {
+    border-radius:var(--ui-panel-radius)!important;
+}
+body.club[data-page] :is(.card,.entryShell,.messenger,.memberBanner,.msTile),
+body[data-page] :is(.aiCards section,.aiAnswerBox),.errorPage main {
+    border-color:var(--ui-border);
+    box-shadow:var(--ui-shadow);
+}
+body.club[data-page] :is(.card.ride,.tripDetail .card,.rideFilters,.staff .card,.deskBody .card) {
+    padding:var(--ui-panel-pad);
+}
+body.club[data-page] :is(.ticket.ride.card) {padding:var(--ui-lg);gap:var(--ui-sm)}
+body.club[data-page] .ticket.ride.card:hover {border-color:#b3d4c9;box-shadow:var(--ui-floating)}
+body[data-page] :is(.tile,.notice,.rules,.lifecycle,.tripQuantity,.borderWarning,.msRide,.seg,.choice span) {
+    border-radius:var(--ui-control-radius);
+}
+body[data-page] :is(.chip,.pill,.entryArt>span,#prefs .choice span,.ticketHead span:last-child,.rules span,.msFilters a,.msToggle,
+    .msReplies button,.quick button,.staffGate small,.heroTag,.rideToolbar h1 span,.filterToggle span,#toast) {
+    border-radius:var(--ui-tag-radius)!important;
+}
+body[data-page] :is(.primaryNav,#desktopNav,.rideSort,.msTabs,.stepNav) {
+    border-radius:calc(var(--ui-control-radius) + var(--ui-xs));
+}
+body[data-page] :is(.primaryNav a,#desktopNav>a,#desktopNav>span,.rideSort a,.msTabs a,.stepNav a,.staffNav a,.deskMenu a) {
+    border-radius:var(--ui-control-radius)!important;
+}
+/* Keep avatars and icon-only controls round. Inputs inside compound fields use their wrapper. */
+body.club[data-page] :is(.btn,.msBtn,.filterToggle,.rideSortSmall,.placeLink,
+    button:not(.gisMarker,.rideSwap,.rideClearDate,[data-step],.eye,.link,.msBack,.mapBorderAlert,#reverse,#gisFind,[aria-label],.msReplies button,#map *)),
+body[data-page] :is(.rideGo,.aiSkip,[data-card],[data-action=createNewChat],[data-action=clearCurrentChat],#plannerModal button:not(.w-8)),
+.errorPage nav a {border-radius:var(--ui-control-radius)!important}
+body.club[data-page] :is(.entryForm button[type=submit],.tripBooking button:not(.link),.rideActions .btn,.rideFilters button,.stageActions button:not(.link),.staff form button:not(.link),.deskBody form button:not(.link,.eye,[aria-label])),
+body[data-page] :is(.aiSkip,[data-action=createNewChat]) {
+    font-size:var(--ui-label);font-weight:var(--ui-weight);padding:var(--ui-action-pad);
+    line-height:1.35;min-height:var(--ui-control-height);box-shadow:none;
+    transition:background var(--ui-ease), color var(--ui-ease);
+}
+body.club[data-page] :is(.btn:not(.soft,.danger),.entryForm button[type=submit],.rideGo,.landingSearch button[type=submit],.msBtn.primary,.tripBooking form button:not(.soft,.danger,.link)),
+body[data-page] button.bg-brand,.errorPage nav a:first-child {
+    background:var(--ui-brand);color:var(--ui-surface);font-weight:var(--ui-weight);
+}
+body.club[data-page] :is(.btn:not(.soft,.danger),.entryForm button[type=submit],.rideGo,.msBtn.primary):hover,
+body[data-page] button.bg-brand:hover {background:var(--ui-hover);filter:none}
+body.club[data-page] :is(.btn.soft,button.soft,.msBtn.secondary) {background-color:var(--ui-fill);color:var(--ui-text)}
+body.club[data-page] :is(.btn.soft,button.soft,.msBtn.secondary):hover {background-color:var(--ui-soft);color:var(--ui-hover)}
+body.club[data-page] :is(button.danger,.btn.danger) {background-color:var(--ui-danger);color:white}
+body.club[data-page] .tripBooking .confirmCancel button {background:#fff1f2;color:var(--ui-danger)}
+body.club[data-page] :is(input:not([type=hidden],[type=range],[type=checkbox],[type=radio],[type=file]),textarea,select,
+    .entryField>div,#poiCategory,.rideField,.rideSeats,.gisSearchField,.msSearch,.landingSearch label) {
+    border-radius:var(--ui-control-radius)!important;
+}
+body.club[data-page] :is(.entryForm,.tripBooking,.deskBody,.staff,.plannerPanel,.landingSearch)
+    :is(input:not([type=hidden],[type=range],[type=checkbox],[type=radio],[type=file]),textarea,select):not([aria-invalid=true]) {
+    background-color:var(--ui-fill);color:var(--ui-text);border-color:var(--ui-border);
+}
+body.club[data-page] :is(.entryForm,.tripBooking,.deskBody,.staff,.plannerPanel,.landingSearch)
+    :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[aria-invalid=true]):focus,
+body[data-page] :is(.msSearch,.composer-shadow,.gisSearchField):focus-within {
+    background-color:var(--ui-surface);border-color:var(--ui-brand);box-shadow:var(--ui-focus);
+}
+body.club[data-page] :is(.entryForm,.tripBooking) input:not([type=checkbox],[type=radio],[type=hidden],[type=file]) {
+    min-height:var(--ui-control-height);padding-block:var(--ui-md);
+}
+body[data-page] :is(.inboxTools a,.avatar,.headerAvatar,.rideSwap,.rideSeats button,.gisMarker) {border-radius:var(--ui-circle)}
+body[data-page] :is(a,button,summary):focus-visible {outline:3px solid #2288ae;outline-offset:2px}
+@media (max-width:500px) {
+    body.club[data-page] .ticket.ride.card {padding:var(--ui-md)}
+    body.club[data-page] .rideActions .btn {padding:var(--ui-sm) var(--ui-md);font-size:13px}
+}

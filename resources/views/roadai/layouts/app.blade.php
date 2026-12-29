@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="{{ asset('vput-192.png') }}">
 <script type="module" src="{{ asset('roadai-assets/js/pwa.js') }}"></script>
 <title>@yield('title','Планировщик') · VPut</title>
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/base.css') }}?v=guide1">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/base.css') }}?v=kit1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/screens.css') }}?v=guide1">
 <script type="module" src="{{ asset('roadai-assets/js/app.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/drive.css') }}?v=4">
@@ -43,6 +43,10 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/messenger.css') }}?v=1">
 @endif
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/compact.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/ui-kit.css') }}?v=1">
+@if(request()->routeIs('ra.plan'))
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/place-markers.css') }}?v=1">
+@endif
 </head>
 <body class="club" @if($askLocation) data-location-user="{{ auth()->id() }}" @endif data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">

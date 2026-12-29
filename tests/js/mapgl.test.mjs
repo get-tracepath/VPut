@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../../public/roadai-assets/js/mapgl.js', import.meta.url), 'utf8');
-const {lngLat, objectId, createMapGL, groupPlaces} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {lngLat, objectId, createMapGL, groupPlaces, markerArt, categoryOf} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('MapGL coordinate order is explicitly converted', ()=>{
     assert.deepEqual(lngLat([57.153,65.534]),[65.534,57.153]);
     assert.deepEqual(lngLat(lngLat([57.153,65.534])),[57.153,65.534]);
@@ -40,8 +40,9 @@ test('MapGL uses traffic and preserves markers between incremental results', () 
     gis.render({...base,items:[a],select:i=>selected=i});
     gis.render({...base,items:[b,a],select:i=>selected=i});
     assert.equal(made.length,2);
-    assert.equal(made[0].node.textContent,"⛽");
-    assert.equal(made[1].node.textContent,"🏨");
+    assert.equal(made[0].node.title,"АЗС · 1");
+    assert.equal(made[1].node.title,"Отели · 1");
+    assert.notEqual(made[0].node.innerHTML, made[1].node.innerHTML);
     made[0].node.cb({stopPropagation(){}});
     assert.equal(selected,1);
     gis.render({...base,items:[b],select:()=>{}});
@@ -102,4 +103,26 @@ test('city and route markers cluster by zoom, keep their indexes and omit offscr
     assert.equal(near.length,1000);
     assert.equal(near[0].index,1);
     assert.equal(near[999].index,1000);
+});
+
+test('clusters expose category artwork, a small count and every category in their label', () => {
+    const places = Array.from({length:200}, (_,i) => ({category:'Автозаправочные станции',lat:57.15,lon:65.53+i/100000}));
+    assert.equal(categoryOf({category:'Гостиницы'}), 'Отели');
+    assert.equal(categoryOf({query:'кафе'}), 'Еда');
+    assert.equal(categoryOf({category:'АЗС',query:'магазины'}), 'АЗС');
+    const [g] = groupPlaces(places, 6);
+    assert.equal(g.counts.АЗС,200);
+    const art = markerArt(g.counts, g.count);
+    assert.match(art.html, /<svg/);
+    assert.match(art.html, /<b [^>]+>200<\/b>/);
+    const mixed = markerArt({АЗС:4,Еда:3,Отели:1},8);
+    assert.equal(mixed.html.match(/<svg/g).length,2);
+    assert.equal(mixed.label,'АЗС · 4, Еда · 3, Отели · 1');
+    let previous = 1;
+    for (let z=7;z<=18;z++) {
+        const groups = groupPlaces(places,z);
+        assert.ok(groups.length>=previous);
+        previous = groups.length;
+    }
+    assert.equal(previous,places.length);
 });

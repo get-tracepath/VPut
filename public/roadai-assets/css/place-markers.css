@@ -1,0 +1,20 @@
+#planner .poiSymbol {
+    position:relative;display:grid;place-items:center;overflow:visible;
+    border-radius:var(--ui-circle);border:2px solid white;color:white;
+    box-shadow:0 2px 6px #19304446;cursor:pointer;line-height:1;
+}
+#planner .yandexGroup {width:46px;height:46px;transform:translate(-50%,-50%)}
+#planner .poiSymbol svg {
+    display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linejoin:round;stroke-linecap:round;pointer-events:none;
+}
+#planner .poiSymbol svg:has(+svg) {width:51%;height:51%;translate:-12% -9%}
+#planner .poiSymbol svg+svg {
+    position:absolute;bottom:-4px;right:-5px;width:55%;height:55%;border:1.5px solid white;
+    background:#294655;border-radius:var(--ui-circle);padding:2px;
+}
+#planner .poiSymbol b {
+    position:absolute;top:-8px;right:-8px;min-width:19px;height:19px;display:grid;place-items:center;
+    padding:0 4px;border-radius:var(--ui-tag-radius);background:white;color:var(--ui-text);
+    font:740 11px/1 var(--ui-font);box-shadow:0 1px 5px #14293232;pointer-events:none;
+}

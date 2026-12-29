@@ -1,7 +1,7 @@
 import { $ } from "./app.js";
-import { createMapGL } from "./mapgl.js?v=6";
+import { createMapGL, categoryOf, markerArt } from "./mapgl.js?v=7";
 import { bindRoadEvents } from "./road-events.js?v=2";
-import { bindMapSearch } from "./map-catalog.js?v=ui6";
+import { bindMapSearch } from "./map-catalog.js?v=ui7";
 let gis;
 let clickPoint,
     others = [],
@@ -309,7 +309,25 @@ function render(fit) {
             checkZoomRange: true,
             zoomMargin: 35,
         });
+    const clusterLayout = ymaps.templateLayoutFactory.createClass('<div class="poiSymbol yandexGroup"></div>', {
+        build() {
+            clusterLayout.superclass.build.call(this);
+            const members = this.getData().geoObject.getGeoObjects();
+            const counts = {};
+            for (const mark of members) {
+                const kind = mark.properties.get("category");
+                counts[kind] = (counts[kind] || 0) + 1;
+            }
+            const art = markerArt(counts, members.length);
+            const node = this.getParentElement().querySelector(".yandexGroup");
+            node.innerHTML = art.html;
+            node.style.backgroundColor = art.color;
+            node.title = art.label;
+        },
+    });
     const cluster = new ymaps.Clusterer({
+        clusterIconLayout: clusterLayout,
+        clusterIconShape: {type:"Circle", coordinates:[0,0], radius:23},
         gridSize: 64,
         clusterDisableClickZoom: false,
     });
@@ -326,6 +344,7 @@ function render(fit) {
             const mark = new ymaps.Placemark(
                 [p.lat, p.lon],
                 {
+                    category: categoryOf(p),
                     iconContent: {
                         АЗС: "АЗС",
                         Магазины: "М",

@@ -51,12 +51,12 @@ class RoadWorkspaceTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('staff.login'));
         $u = User::factory()->create(['password' => Hash::make('sample-password')]);
-        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password', 'otp' => '000000'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrors('email');
         $this->assertGuest();
         $this->actingAs($u)->get('/admin')->assertForbidden();
         $a = $this->admin();
         $this->actingAs($a)->get('/admin')->assertRedirect(route('staff.login'));
-        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password', 'otp' => $this->otp($a)])->assertRedirect(route('staff.home'));
+        $this->post('/admin/login', ['email' => $a->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
         $this->get('/admin?q='.urlencode($u->email))->assertOk()->assertSee($u->email)->assertSee('Регистрации');
         $this->post('/admin/users/'.$a->id.'/block', ['blocked' => 1])->assertForbidden();
         $this->post('/admin/users/'.$u->id.'/block', ['blocked' => 1])->assertRedirect();
@@ -65,6 +65,38 @@ class RoadWorkspaceTest extends TestCase
         $this->actingAs($u)->get('/roadai')->assertForbidden();
         $this->assertGuest();
         $this->post('/roadai/login', ['email' => $u->email, 'password' => 'sample-password'])->assertSessionHasErrorsIn('login', 'email');
+    }
+
+    public function test_password_only_staff_session_expires_and_cannot_replace_enabled_totp(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => $admin->email, 'password' => 'sample-password'];
+        $this->get('/admin/login')->assertOk()->assertDontSee('name="otp"', false);
+        $this->post('/admin/login', ['password' => 'incorrect'] + $login)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post('/admin/login', $login)->assertRedirect(route('staff.home'));
+        $this->travel(8)->hours();
+        $this->travel(1)->seconds();
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', $login)->assertRedirect(route('staff.home'));
+        config(['roadai.staff_totp' => true]);
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', $login)->assertSessionHasErrors('otp');
+        $this->post('/admin/login', $login + ['otp' => $this->otp($admin)])->assertRedirect(route('staff.home'));
+        $this->get('/admin')->assertOk();
+    }
+
+    public function test_password_staff_session_is_revoked_on_access_or_password_change(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => $admin->email, 'password' => 'sample-password'];
+        $this->post('/admin/login', $login)->assertRedirect(route('staff.home'));
+        \App\RoadAI\Services\StaffAudit::record('role_changed', 'user', $admin->id);
+        $this->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', $login)->assertRedirect(route('staff.home'));
+        $admin->forceFill(['password' => Hash::make('new-password')])->save();
+        $this->actingAs($admin)->get('/admin')->assertRedirect(route('staff.login'));
+        $this->post('/admin/login', $login)->assertSessionHasErrors('email');
     }
 
     public function test_console_admin_grant_preserves_separate_login(): void
@@ -76,7 +108,7 @@ class RoadWorkspaceTest extends TestCase
         $this->assertDatabaseHas('ra_profiles', ['user_id' => $user->id, 'role' => 'admin']);
         $this->actingAs($user)->get('/')->assertOk()->assertDontSee('aria-label="Администрирование"', false);
         $this->get('/admin')->assertRedirect(route('staff.login'));
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password', 'otp' => $this->otp($user)])->assertRedirect(route('staff.home'));
+        $this->post('/admin/login', ['email' => $user->email, 'password' => 'sample-password'])->assertRedirect(route('staff.home'));
         $this->get('/admin')->assertOk();
     }
 

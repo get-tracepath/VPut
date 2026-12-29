@@ -10,6 +10,7 @@ return [
     'yandex_ai_folder' => env('ROADAI_YANDEX_AI_FOLDER_ID'),
     'yandex_ai_model' => 'aliceai-llm',
     'yandex_ai_timeout' => (int) env('ROADAI_YANDEX_AI_TIMEOUT', 25),
+    'staff_totp' => env('VPUT_STAFF_TOTP', false),
     'auth' => env('ROADAI_AUTH', false),
     'login' => env('ROADAI_LOGIN', '/login'),
     'interests' => ['Природа и горы', 'Гастрономия', 'История', 'Кемпинг', 'Пляжи', 'Фото-точки'],

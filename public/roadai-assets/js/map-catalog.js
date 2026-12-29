@@ -41,7 +41,7 @@ export function bindMapSearch(map) {
             root.replaceChildren();
             const known = new Set(matches.map(p=>p.id || p.name+p.lat+p.lon));
             const fresh = items.filter(p=>!known.has(p.id || p.name+p.lat+p.lon));
-            matches.push(...fresh);
+            matches.push(...fresh.map(p => ({...p, query:q})));
             if (local) {
                 map.results(matches,select);
                 actionButton(matches.length ? 'На карте · '+matches.length+'   Свернуть ↑' : 'Здесь ничего не найдено · Скрыть',()=>root.hidden=true);

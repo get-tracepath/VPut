@@ -8,11 +8,50 @@ export function objectId(event) {
     }
     return null;
 }
+// Only static artwork enters the SVG. Provider labels are used for matching, never as HTML.
+const artwork = {
+    АЗС: ["#1764bd","M3 21h12M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17M5 10h8m0 3h2a2 2 0 0 1 2 2v3a2 2 0 0 0 4 0V8l-4-4m1 1v4a1 1 0 0 0 1 1h2"],
+    Отели: ["#754dcc","M2 5v15m20 0v-8a3 3 0 0 0-3-3h-7v7M2 16h20M6 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
+    Еда: ["#c56117","M4 3v6a4 4 0 0 0 8 0V3M8 3v18m12 0V3c-3 1-5 5-5 11h5"],
+    Магазины: ["#047759","M4 8h16l1 13H3L4 8Zm4 2V6a4 4 0 1 1 8 0v4"],
+    Виды: ["#357947","M3 7h4l2-3h6l2 3h4v13H3zM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0"],
+    Курорты: ["#007b94","M3 21h18M5 17l6-9 4 6 2-3 4 6H5ZM3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
+    Автомойки: ["#047caa","M3 18v-5l3-6h12l3 6v5H3Zm0-5h18M6 18v2m12-2v2M8 2v2m4-2v2m4-2v2M6 15.5h1m10 0h1"],
+    Аптеки: ["#19784a","M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"],
+    Места: ["#126a65","M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"],
+};
+export function categoryOf(item) {
+    for (const raw of [item.kind, item.category, item.query, item.name]) {
+        if (!raw) continue;
+        if (Object.hasOwn(artwork, raw)) return raw;
+        if (/азс|заправ|агзс|fuel|бензин/iu.test(raw)) return "АЗС";
+        if (/мойк|автомо|car wash/iu.test(raw)) return "Автомойки";
+        if (/отел|гостиниц|хостел|апартамент|hotel/iu.test(raw)) return "Отели";
+        if (/кафе|кофе|ресторан|столов|пицц|бар|булочн|пекарн|еда|fast food/iu.test(raw)) return "Еда";
+        if (/магазин|маркет|продукт/iu.test(raw)) return "Магазины";
+        if (/смотров|виды|достоприм/iu.test(raw)) return "Виды";
+        if (/отдых|курорт|базы|кемпинг/iu.test(raw)) return "Курорты";
+        if (/аптек/iu.test(raw)) return "Аптеки";
+    }
+    return "Места";
+}
+
+export function markerArt(counts, count) {
+    const kinds = Object.keys(counts).sort((a,b) => counts[b]-counts[a] || a.localeCompare(b));
+    const label = kinds.map(k => k + " · " + counts[k]).join(", ");
+    const icons = kinds.slice(0,2).map(k =>
+        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${artwork[k][1]}"/></svg>`
+    ).join("");
+    const badge = count > 1 ? `<b aria-hidden="true">${count}</b>` : "";
+    return {html:icons+badge, color:artwork[kinds[0]][0], label};
+}
+
 // World pixels keep cells stable while the camera pans. Only visible cells get DOM nodes.
 export function groupPlaces(items, zoom, bounds) {
     const groups = new Map();
     const scale = 256 * 2 ** Math.floor(zoom);
-    const size = zoom < 11 ? 92 : zoom < 15 ? 66 : 42;
+    // Halving cell widths at each zoom only splits clusters, never joins neighbours.
+    const size = 72;
     for (const [index, item] of items.entries()) {
         const lat = +item.lat, lon = +item.lon;
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -25,9 +64,11 @@ export function groupPlaces(items, zoom, bounds) {
         const key = zoom >= 18 ? index : Math.floor(x / size) + ':' + Math.floor(y / size);
         let group = groups.get(key);
         if (!group) {
-            group = {lat, lon, index, item, count:0};
+            group = {lat, lon, index, item, count:0, counts:{}};
             groups.set(key, group);
         }
+        const kind = categoryOf(item);
+        group.counts[kind] = (group.counts[kind] || 0) + 1;
         group.count++;
         group.lat += (lat - group.lat) / group.count;
         group.lon += (lon - group.lon) / group.count;
@@ -73,7 +114,6 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
         overlays.push(mark);
     }
     let routeItems = [], localItems = [], pickLocal;
-    const icons = {АЗС:["⛽","#1665b5"],Отели:["🏨","#8154c3"],Еда:["🍴","#d77720"],Магазины:["🛒","#08765c"],Виды:["📸","#387a45"],Смотровые:["📸","#387a45"],Курорты:["🏝","#277e93"]};
     function paintPlaces() {
         if (dead) return;
         const zoom = map.getZoom?.() ?? 16;
@@ -82,16 +122,17 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
         for (const g of groupPlaces(all, zoom, map.getBounds?.())) {
             const p = g.item, cluster = g.count > 1;
             const size = cluster ? (zoom < 11 ? 46 : 38) : zoom < 12 ? 36 : 32;
-            const key = [g.lat,g.lon,p.kind,p.id,p.name,g.count,size].join(':');
+            const art = markerArt(g.counts, g.count);
+            const key = [g.lat,g.lon,art.label,p.id,p.name,g.count,size].join(':');
             let entry = placeOverlays.get(key);
             if (!entry) {
-                const [icon,color] = icons[p.kind] || ["●","#08765c"];
                 const node = document.createElement("button");
                 node.type = "button";
-                node.className = "gisMarker gisPoiMarker";
-                node.textContent = cluster ? String(g.count) : icon;
-                Object.assign(node.style, {backgroundColor:cluster ? "#006d55" : color, width:size+"px", height:size+"px",color:"white"});
-                node.setAttribute("aria-label", cluster ? "Приблизить объекты · "+g.count : p.name || p.kind);
+                node.className = "gisMarker gisPoiMarker poiSymbol";
+                node.innerHTML = art.html;
+                Object.assign(node.style, {backgroundColor:art.color, width:size+"px", height:size+"px"});
+                node.title = cluster ? art.label : p.name || art.label;
+                node.setAttribute("aria-label", (cluster ? "Приблизить · " : "") + node.title);
                 const mark = new api.HtmlMarker(map, {coordinates:[g.lon,g.lat],html:node,interactive:true,anchor:[size/2,size/2]});
                 entry = {mark};
                 node.addEventListener("click", e => {
@@ -99,7 +140,7 @@ export function createMapGL(box, key, click, ready, fail, bindRoadEvents = () =>
                     lastMarkerClick = Date.now();
                     if (cluster) {
                         map.setCenter([g.lon,g.lat]);
-                        map.setZoom(Math.min(18,map.getZoom()+2));
+                        map.setZoom(Math.min(18,Math.floor(map.getZoom())+1));
                     } else if (entry.index < localItems.length) pickLocal(localItems[entry.index]);
                     else choosePlace?.(entry.index-localItems.length);
                 });
