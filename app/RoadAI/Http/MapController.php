@@ -82,7 +82,7 @@ class MapController
 
     public function places(Request $r, Places $places)
     {
-        $d = $r->validate(['span' => 'sometimes|integer|between:1,6', 'key' => 'required|uuid', 'section' => 'nullable|integer|between:0,399', 'category' => ['required', Rule::in(['Все', ...array_keys(Places::FILTERS)])], 'categories' => 'sometimes|array|min:1|max:6', 'categories.*' => ['required', 'distinct', Rule::in(array_keys(Places::FILTERS))]]);
+        $d = $r->validate(['span' => 'sometimes|integer|between:1,6', 'key' => 'required|uuid', 'section' => 'nullable|integer|between:0,399', 'category' => ['required', Rule::in(['Все', ...array_keys(Places::FILTERS)])], 'categories' => 'sometimes|array|list|min:1|max:6', 'categories.*' => ['required', 'distinct', Rule::in(array_keys(Places::FILTERS))]]);
         $route = self::cached($d['key']);
         if (isset($d['section'])) {
             abort_if($route['meters'] <= $d['section'] * 50000, 422, 'Выберите участок маршрута.');

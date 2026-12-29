@@ -14,6 +14,7 @@ class InboxController
 
     public function index(Request $r)
     {
+        $r->validate(['unread' => 'sometimes|boolean']);
         $unread = $r->boolean('unread');
         $items = InboxItem::mine()->alerts()->with(['sender:id,name', 'trip.points'])
             ->when($unread, fn ($q) => $q->whereNull('read_at'))->orderByDesc('id')->paginate(15)->withQueryString();
@@ -23,7 +24,7 @@ class InboxController
 
     public function read(Request $r)
     {
-        $data = $r->validate(['through' => 'required|integer|min:1']);
+        $data = $r->validate(['through' => 'required|integer|min:1|max_digits:18']);
         InboxItem::mine()->alerts()->whereNull('read_at')->where('id', '<=', $data['through'])->update(['read_at' => now()]);
 
         return to_route('ra.notifications')->with('ok', 'Уведомления отмечены прочитанными.');

@@ -35,7 +35,7 @@ class ChatController
     public function feed(Request $r, int $thread)
     {
         $chat = $this->conversation($thread);
-        $d = $r->validate(['after' => 'sometimes|integer|min:0|prohibits:before', 'before' => 'sometimes|integer|min:1']);
+        $d = $r->validate(['after' => 'sometimes|integer|min:0|max_digits:18|prohibits:before', 'before' => 'sometimes|integer|min:1|max_digits:18']);
         $q = $chat->messages();
         if (isset($d['after'])) {
             $rows = $q->where('id', '>', $d['after'])->orderBy('id')->limit(51)->get();
@@ -58,7 +58,7 @@ class ChatController
     public function seen(Request $r, int $thread)
     {
         $chat = $this->conversation($thread);
-        $d = $r->validate(['through' => 'required|integer|min:1']);
+        $d = $r->validate(['through' => 'required|integer|min:1|max_digits:18']);
         $chat->messages()->mine()->whereNull('read_at')->where('id', '<=', $d['through'])->update(['read_at' => now()]);
 
         return response()->noContent();

@@ -90,7 +90,8 @@ class TrustController
             'bio.max' => 'Описание должно содержать не более 350 символов.',
         ]);
         $name = null;
-        if ($r->hasAny(['name', 'surname'])) {
+        // Older clients also use this endpoint for a birthday or photo alone.
+        if (! $d || $r->hasAny(['name', 'surname', 'gender', 'bio'])) {
             $rules = PersonName::rules();
             $name = PersonName::join($r->validate(['name' => $rules, 'surname' => $rules], PersonName::messages()));
         }
@@ -102,7 +103,7 @@ class TrustController
         } elseif ($r->boolean('remove_photo')) {
             $i->photo = null;
         }
-        $i->fill(['birthday' => $d['birthday'] ?? null, 'gender' => $d['gender'] ?? null]);
+        $i->fill(\Illuminate\Support\Arr::only($d, ['birthday', 'gender']));
         if ($i->isDirty(['birthday', 'gender', 'photo'])) {
             $i->license = 'none';
         }
@@ -113,7 +114,9 @@ class TrustController
                     $i->license = 'none';
                 }
                 $i->saveOrFail();
-                $r->attributes->get('raProfile')->update(['bio' => $d['bio'] ?? null]);
+                if (array_key_exists('bio', $d)) {
+                    $r->attributes->get('raProfile')->update(['bio' => $d['bio']]);
+                }
             });
         } catch (\Throwable $e) {
             if (isset($path)) {
@@ -194,7 +197,11 @@ class TrustController
         if (! empty($d['contact_number']) && ! $phone) {
             throw ValidationException::withMessages(['contact_number' => 'Укажите номер с кодом страны.']);
         }
-        Identity::mine()->update(['contact' => $phone ? ['name' => $d['contact_name'], 'phone' => $phone] : null, 'events' => $r->boolean('events'), 'reviews' => $r->boolean('reviews')]);
+        $settings = ['events' => $r->boolean('events'), 'reviews' => $r->boolean('reviews')];
+        if ($r->hasAny(['contact_name', 'contact_number'])) {
+            $settings['contact'] = $phone ? ['name' => $d['contact_name'], 'phone' => $phone] : null;
+        }
+        Identity::mine()->update($settings);
 
         return redirect(route('ra.account').'#settings-panel')->with('ok', 'Настройки сохранены.');
     }
@@ -243,7 +250,7 @@ class TrustController
 
     public function moderate(Request $r)
     {
-        $d = $r->validate(['id' => 'required|integer', 'kind' => 'required|in:license,report', 'decision' => 'required|in:approved,rejected,resolved']);
+        $d = $r->validate(['id' => 'required|integer|min:1|max_digits:18', 'kind' => 'required|in:license,report', 'decision' => 'required|in:approved,rejected,resolved']);
         DB::transaction(function () use ($d) {
             if ($d['kind'] === 'report') {
                 abort_unless($d['decision'] === 'resolved', 422);

@@ -18,9 +18,18 @@ class TripController
 {
     public function index(Request $r)
     {
-        $copy = $r->filled('copy') ? Trip::where('user_id', auth()->id())->findOrFail((int) $r->query('copy')) : null;
+        $input = $r->validate([
+            'copy' => 'sometimes|required|regex:/^[1-9][0-9]{0,17}$/D',
+            'vehicle' => 'sometimes|required|regex:/^[1-9][0-9]{0,17}$/D',
+            'ai' => 'sometimes|boolean', 'avoid' => 'sometimes|boolean', 'stops' => 'sometimes|boolean',
+        ]);
+        $copy = isset($input['copy']) ? Trip::where('user_id', auth()->id())->findOrFail($input['copy']) : null;
+        $cars = Car::where('user_id', auth()->id())->get();
+        if (isset($input['vehicle'])) {
+            abort_unless($cars->contains('id', $input['vehicle']), 404);
+        }
 
-        return view('roadai.plan', ['cars' => Car::where('user_id', auth()->id())->get(), 'copy' => $copy]);
+        return view('roadai.plan', compact('cars', 'copy'));
     }
 
     public function quote(Request $r)
@@ -53,7 +62,9 @@ class TripController
             }
             $path = empty($d['key']) ? null : MapController::cached($d['key']);
             if ($path) {
-                abort_unless($path['points'] == $d['points'], 422, 'Маршрут изменён. Постройте его заново.');
+                if ($path['points'] != $d['points']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['points' => 'Маршрут изменён. Постройте его заново.']);
+                }
             }
             if (! empty($d['car_id'])) {
                 Car::where('user_id', auth()->id())->findOrFail($d['car_id']);
@@ -102,6 +113,7 @@ class TripController
     {
         Gate::authorize('manage', $trip);
         abort_if($trip->cancelled_at, 409);
+        $r->validate(['enable' => 'sometimes|boolean']);
         $trip->update(['share' => $r->boolean('enable') ? Str::random(48) : null]);
 
         return to_route('ra.show', $trip);
@@ -109,7 +121,10 @@ class TripController
 
     public function shared(string $token)
     {
-        return response()->view('roadai.shared', ['trip' => Trip::where('share', $token)->whereNotIn('user_id', Profile::whereNotNull('suspended_at')->select('user_id'))->firstOrFail()])
+        $trip = Trip::where('share', $token)->whereNotIn('user_id', Profile::whereNotNull('suspended_at')->select('user_id'))->firstOrFail();
+        abort_unless(hash_equals($trip->share, $token), 404);
+
+        return response()->view('roadai.shared', compact('trip'))
             ->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 }

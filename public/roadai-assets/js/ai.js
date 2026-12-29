@@ -259,6 +259,10 @@ async function post(url, data) {
         body: JSON.stringify(data),
         signal: AbortSignal.timeout(90000),
     });
+    if (result.status === 422) {
+        const problem = await result.json().catch(() => null);
+        throw new Error(problem?.message || "Проверьте текст вопроса.");
+    }
     if (!result.ok)
         throw new Error(
             {

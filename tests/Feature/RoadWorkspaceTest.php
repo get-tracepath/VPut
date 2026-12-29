@@ -47,6 +47,22 @@ class RoadWorkspaceTest extends TestCase
         return $t;
     }
 
+    public function test_decision_is_limited_to_the_driver_and_the_selected_trip(): void
+    {
+        [$driver, $passenger, $other] = User::factory()->count(3)->create();
+        $trip = $this->ride($driver);
+        $second = $this->ride($driver);
+        $member = Member::create(['trip_id' => $second->id, 'user_id' => $passenger->id, 'status' => 'pending']);
+        $data = ['member' => $member->id, 'status' => 'declined'];
+        foreach ([$passenger, $other] as $actor) {
+            $this->actingAs($actor)->postJson(route('ra.decide', $second), $data)->assertForbidden();
+        }
+        $this->actingAs($driver)->postJson(route('ra.decide', $trip), $data)->assertNotFound();
+        $this->assertSame('pending', $member->refresh()->status);
+        $this->post(route('ra.decide', $second), $data)->assertRedirect();
+        $this->assertSame('declined', $member->refresh()->status);
+    }
+
     public function test_admin_gate_and_role_revocation()
     {
         $this->get('/admin')->assertRedirect(route('staff.login'));
@@ -122,6 +138,9 @@ class RoadWorkspaceTest extends TestCase
         $this->actingAs($admin)->withSession($this->staffSession($admin))
             ->get('/admin?trip_q='.urlencode('Маршрутный').'&request_state=pending&role_filter=user')
             ->assertOk()->assertSee('Заявки пассажиров')->assertSee('Пассажир Проверка')->assertSee('Маршрутный Водитель');
+        $this->get('/admin?q=%25&trip_q=_')->assertOk()
+            ->assertViewHas('users', fn ($users) => $users->isEmpty())
+            ->assertViewHas('trips', fn ($trips) => $trips->isEmpty());
         $this->get('/admin?request_state=accepted')->assertOk()->assertSee('Нет заявок');
         $this->get('/roadai')->assertOk()->assertDontSee('Участок для поиска')->assertDontSee('Места по пути')->assertDontSee('По всей дороге')->assertSee('placeDialogScroll')->assertSee('placeDialogFooter');
         $this->get('/roadai/account')->assertOk()->assertDontSee('Админ-панель →');
@@ -160,7 +179,9 @@ class RoadWorkspaceTest extends TestCase
         $this->actingAs($passenger);
         $this->get('/roadai/drivers?'.http_build_query(['depart' => ['morning'], 'amenities' => ['smoke'], 'max_price' => 100]))->assertOk()->assertSee('Водитель Проверка');
         $this->get('/roadai/drivers?'.http_build_query(['depart' => ['day']]))->assertOk()->assertDontSee('Водитель Проверка');
-        $this->get('/roadai/drivers?max_price=1')->assertOk()->assertDontSee('Водитель Проверка');
+        $this->getJson('/roadai/drivers?max_price=1')->assertUnprocessable()->assertJsonValidationErrors('max_price');
+        $trip->estimate()->update(['extra' => 100000]);
+        $this->get('/roadai/drivers?max_price=100')->assertOk()->assertDontSee('Водитель Проверка');
         $this->get('/roadai/drivers?verified=1')->assertOk()->assertDontSee('Водитель Проверка');
         $this->getJson('/roadai/drivers?amenities[]=invalid')->assertUnprocessable();
         $member = Member::create(['trip_id' => $trip->id, 'user_id' => $passenger->id, 'status' => 'pending']);

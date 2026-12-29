@@ -53,7 +53,7 @@ class AssistantController
 
     public function ask(Request $r, AssistantProvider $ai, TripWeather $weather, AssistantDestination $destination)
     {
-        $prompt = $r->validate(['prompt' => 'required|string|max:1500'])['prompt'];
+        $prompt = $r->validate(['avoid' => 'sometimes|boolean', 'weather' => 'sometimes|boolean', 'includeForecast' => 'sometimes|boolean', 'stops' => 'sometimes|boolean', 'prompt' => 'required|string|max:1500'])['prompt'];
         $lock = Cache::lock('vput:ai:request:'.$r->user()->id, 180);
         if (! $lock->get()) {
             return ['answer' => 'Предыдущий запрос ещё обрабатывается. Подождите немного.', 'points' => [], 'source' => 'RoadAI', 'failure' => 'busy'];

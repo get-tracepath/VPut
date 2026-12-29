@@ -2,7 +2,7 @@ import { directory } from "./directory.js?v=gis3";
 import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui7";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
-import { bindWizard } from "./planner-wizard.js?v=3";
+import { bindWizard } from "./planner-wizard.js?v=4";
 import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
 import { tollKnown, routeToll } from "./planner-toll.js?v=2";
 let variants = [],
@@ -31,7 +31,7 @@ const defaults = {
     toll: 0,
     extra: 0,
 };
-const n = (k) => Number(fields[k].value || defaults[k] || 0);
+const n = (k) => Number(fields[k]?.value || defaults[k] || 0);
 const routeFields = () =>
     Array.from(document.querySelectorAll("#points input"));
 const same = () => sameEnds(points);
@@ -44,11 +44,11 @@ function renderQuote(result) {
     for (const [id, value] of Object.entries({
         gas: fuel, roads: toll, hotel, meals, total, share: shares?.[0],
     })) {
-        text(id, id === "roads" && !tollKnown(fields.toll.value) ? "Не учтены" : Number.isFinite(value) ? money(value) : "—");
+        text(id, id === "roads" && !tollKnown(fields.toll?.value) ? "Не учтены" : Number.isFinite(value) ? money(value) : "—");
     }
     text("limit", !result ? "Заполните данные для расчёта" :
         +config.limit && total > config.limit * 100 ? "Выше бюджета" :
-        tollKnown(fields.toll.value) ? "С учётом прочих трат" : "Тариф не включён");
+        tollKnown(fields.toll?.value) ? "С учётом прочих трат" : "Тариф не включён");
 }
 function calculate() {
     const payload = Object.fromEntries(["km","crew","consumption","factor","price","days","rooms","nights","night","food","toll","extra"].map(k => [k,n(k)]));
@@ -94,13 +94,13 @@ function calculate() {
                   (n("minutes") % 60) +
                   " мин"
                 : "",
-            fields.vehicle.value,
+            fields.vehicle?.value,
         ]
             .filter(Boolean)
             .join(" · "),
     );
     text("crew", n("crew") ? "На " + n("crew") + " чел." : "");
-    text("totalLabel", tollKnown(fields.toll.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
+    text("totalLabel", tollKnown(fields.toll?.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
 }
 function invalidate(reset = true) {
     for (const id of ["altLegend", "trafficLegend", "paidLegend"])
@@ -119,12 +119,12 @@ function invalidate(reset = true) {
     $("#pickMode").hidden = true;
     revision++;
     search++;
-    if (reset || key) fields.toll.value = "";
+    if ((reset || key) && fields.toll) fields.toll.value = "";
     key = null;
     line = [];
     if (reset) {
-        fields.km.value = "";
-        fields.minutes.value = "";
+        if (fields.km) fields.km.value = "";
+        if (fields.minutes) fields.minutes.value = "";
     }
     text(
         "routeState",
@@ -253,6 +253,13 @@ function insert(p, index = points.length - 1) {
     return true;
 }
 function validPoints() {
+    const inputs = routeFields();
+    if (inputs.length !== points.length || inputs.some((input, i) =>
+        input.disabled || input.form !== form || input.value !== points[i].name
+    )) {
+        text("routeState", "Поля маршрута изменились. Обновите страницу и выберите точки заново.");
+        return false;
+    }
     const idx = points.findIndex(
         (p) =>
             !p.name ||
@@ -627,7 +634,7 @@ form.onsubmit = async (e) => {
     }
     const publish = e.submitter?.id === "publishTrip";
     if (publish && !fields.publish_seats.value) {
-        fields.publish_seats.focus();
+        window.roadError(fields.publish_seats, "Укажите от 1 до 12 свободных мест.");
         text("error", "Укажите число свободных мест.");
         return;
     }
@@ -640,7 +647,7 @@ form.onsubmit = async (e) => {
             ...Object.fromEntries(Object.keys(defaults).map((k) => [k, n(k)])),
             points,
             key,
-            toll_known: tollKnown(fields.toll.value),
+            toll_known: tollKnown(fields.toll?.value),
         };
         const signature = JSON.stringify(payload);
         if (signature !== lastSavePayload) {
@@ -929,6 +936,7 @@ else if (aiImported) {
 }
 bindWizard(form, validPoints);
 function stay() {
+    if (!fields.nights || !fields.rooms || !fields.night) return;
     fields.nights.setCustomValidity(
         n("nights") > n("days") ? "Ночей больше, чем дней поездки." : "",
     );

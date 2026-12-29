@@ -21,8 +21,12 @@ class AccountController
     {
         $id = auth()->id();
 
-        $group = $r->query('as') === 'passenger' ? 'passenger' : 'driver';
-        $state = in_array($r->query('state'), ['active', 'done', 'cancelled', 'draft'], true) ? $r->query('state') : 'active';
+        $filters = $r->validate([
+            'as' => 'nullable|in:driver,passenger', 'state' => 'nullable|in:active,done,cancelled,draft',
+            'side' => 'nullable|in:all,in,out', 'setup' => 'sometimes|boolean',
+        ]);
+        $group = $filters['as'] ?? 'driver';
+        $state = $filters['state'] ?? 'active';
         $query = Trip::with(['points', 'estimate', 'members']);
         if ($group === 'driver') {
             $query->where('user_id', $id);
@@ -37,7 +41,7 @@ class AccountController
             $query->whereNull('cancelled_at')->where('status', '!=', 'private');
             $state === 'done' ? $query->whereNotNull('completed_at') : $query->whereNull('completed_at');
         }
-        $requests = Member::when($r->query('side') === 'out', fn ($q) => $q->where('user_id', $id))->when($r->query('side') === 'in', fn ($q) => $q->where('user_id', '!=', $id))->with(['user', 'trip.owner', 'trip.points'])->where(function ($q) use ($id) {
+        $requests = Member::when(($filters['side'] ?? null) === 'out', fn ($q) => $q->where('user_id', $id))->when(($filters['side'] ?? null) === 'in', fn ($q) => $q->where('user_id', '!=', $id))->with(['user', 'trip.owner', 'trip.points'])->where(function ($q) use ($id) {
             $q->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id));
         })->latest('id')->paginate(12, ['*'], 'requests')->withQueryString()->fragment('requests');
 
@@ -55,7 +59,7 @@ class AccountController
     {
         $data = $r->validate(['accessible' => 'sometimes|boolean', 'city' => ['required', 'string', 'max:100', 'regex:/\p{L}/u'], 'pace' => 'required|in:Спокойный,Комфортный,Активный',
             'budget' => 'required|integer|min:0|max:10000000', 'lodging' => 'required|in:Отель,Кемпинг,Апартаменты,Без ночёвки',
-            'bio' => 'nullable|string|max:350', 'interests' => 'array|max:6', 'interests.*' => ['string', 'distinct', Rule::in(config('roadai.interests'))]], [
+            'bio' => 'nullable|string|max:350', 'interests' => 'array|list|max:6', 'interests.*' => ['string', 'distinct', Rule::in(config('roadai.interests'))]], [
             'city.required' => 'Укажите город выезда.',
             'city.regex' => 'Введите название города.',
             'city.max' => 'Название города слишком длинное.',
@@ -92,7 +96,7 @@ class AccountController
     {
         $d = $r->validate(['body_type' => ['nullable', Rule::in(array_keys(config('navigation.bodies')))], 'image' => Photo::RULE, 'remove_image' => 'sometimes|boolean']);
         $old = $car->image_path;
-        $car->body_type = $d['body_type'] ?? 'sedan';
+        $car->body_type = $d['body_type'] ?? $car->body_type ?? 'sedan';
         if ($r->hasFile('image')) {
             $name = Photo::store($r->file('image'), 'image');
             $car->image_path = $name;

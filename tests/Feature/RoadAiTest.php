@@ -30,6 +30,72 @@ class RoadAiTest extends TestCase
         ];
     }
 
+    public function test_private_objects_are_scoped_and_identifiers_are_unambiguous(): void
+    {
+        [$owner, $other] = User::factory()->count(2)->create();
+        $car = Car::create(['user_id' => $owner->id, 'model' => 'Rio', 'fuel' => 'АИ-95', 'consumption' => 7]);
+        $this->actingAs($owner)->postJson('/roadai/trips', [
+            'user_id' => $other->id, 'role' => 'admin', 'status' => 'open', 'car_id' => $car->id,
+        ] + $this->data())->assertCreated();
+        $trip = Trip::sole();
+        $this->assertEquals($owner->id, $trip->user_id);
+        $this->assertSame('private', $trip->status);
+        $this->assertNotSame('admin', Profile::findOrFail($owner->id)->role);
+        $this->get('/roadai?vehicle='.$car->id)->assertOk();
+        foreach (['0', '-1', '0'.$trip->id, $trip->id.'abc', '999999999999999999999'] as $invalid) {
+            $this->get('/roadai/trips/'.$invalid)->assertNotFound();
+            $this->getJson('/roadai?copy='.$invalid)->assertUnprocessable()->assertJsonValidationErrors('copy');
+        }
+
+        $trip->update(['share' => str_repeat('aB', 24)]);
+        $this->get('/roadai/shared/'.strtolower($trip->share))->assertNotFound();
+        $this->actingAs($other)->get('/roadai?copy='.$trip->id)->assertNotFound();
+        $this->get('/roadai?vehicle='.$car->id)->assertNotFound();
+        $this->get('/roadai?vehicle=1&vehicle=2')->assertUnprocessable();
+        $this->get('/roadai/account?user_id='.$owner->id)->assertUnprocessable();
+        $this->post('/roadai/admin/'.$owner->id, ['role' => 'admin'])->assertForbidden();
+        $this->post('/roadai/trips/'.$trip->id.'/share')->assertForbidden();
+        $this->assertNotNull($trip->refresh()->share);
+    }
+
+    public function test_missing_and_invalid_fields_cannot_save_a_trip(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $incomplete = $this->data();
+        unset($incomplete['days'], $incomplete['ac'], $incomplete['points'][0]['lat']);
+        $this->postJson('/roadai/trips', $incomplete)->assertUnprocessable()
+            ->assertJsonValidationErrors(['days', 'ac', 'points.0.lat'])
+            ->assertJsonPath('errors.days.0', 'Заполните поле «Дни».')
+            ->assertJsonPath('errors.ac.0', 'Заполните поле «Кондиционер».');
+        $this->postJson('/roadai/trips?crew=2', array_diff_key($this->data(), ['crew' => 1]))
+            ->assertUnprocessable()->assertJsonValidationErrors('query');
+        $bad = ['km' => 0, 'minutes' => -5, 'toll' => -1, 'price' => '1.999', 'crew' => 0,
+            'car_id' => 0, 'publish_seats' => -1, 'nights' => 3, 'food' => -100, 'days' => 2];
+        $this->postJson('/roadai/trips', $bad + $this->data())->assertUnprocessable()
+            ->assertJsonValidationErrors(array_keys(array_diff_key($bad, ['days' => 1])))
+            ->assertJsonPath('errors.price.0', 'В поле «Цена топлива» укажите не более двух знаков после запятой.');
+        foreach ([true, ['2'], 1.5] as $crew) {
+            $this->postJson('/roadai/trips', compact('crew') + $this->data())->assertUnprocessable()->assertJsonValidationErrors('crew');
+        }
+        $this->assertDatabaseCount('ra_trips', 0);
+    }
+
+    public function test_malformed_filters_fail_without_redirects_or_flashing_arrays(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/roadai/drivers?seats=-1')->assertUnprocessable()->assertSee('Укажите от 1 до 12 мест.');
+        foreach (['max_price=-50' => 'max_price', 'from[]=1' => 'from', 'page=0' => 'page',
+            'amenities[bad]=pets' => 'amenities', 'depart[0][0]=day' => 'depart'] as $query => $field) {
+            $this->getJson('/roadai/drivers?'.$query)->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+        $this->post('/roadai/account/edit', ['name' => ['Иван']])->assertUnprocessable()->assertSessionMissing('_old_input');
+        $this->postJson('/roadai/account/edit', ['bio' => 'Тест'])->assertUnprocessable()->assertJsonValidationErrors(['name', 'surname']);
+        $this->get('/roadai/drivers?amenities[]=pets&depart[]=day')->assertOk();
+        $this->withHeader('Referer', 'https://other.invalid/')
+            ->post('/roadai/cars', [])->assertSessionHasErrors(['model', 'fuel', 'consumption'])
+            ->assertRedirect('/roadai/drivers?amenities%5B0%5D=pets&depart%5B0%5D=day');
+    }
+
     public function test_map_catalog_resolves_clicked_building_and_search(): void
     {
         config(['roadplaces.key' => 'fake-gis-key', 'roadplaces.daily' => 100]);

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(Privacy::class)->prefix('roadai')->name('ra.')->group(function () {
     require __DIR__.'/roadclub.php';
-    Route::get('shared/{token}', [TripController::class, 'shared'])->middleware('throttle:60,1,ra-shared')->name('shared');
+    Route::get('shared/{token}', [TripController::class, 'shared'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1,ra-shared')->name('shared');
     if (config('roadai.auth')) {
         require __DIR__.'/roadai-auth.php';
     }

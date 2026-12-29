@@ -10,6 +10,12 @@ class Privacy
     public function handle(Request $request, \Closure $next)
     {
         ValidationText::apply();
+        // Laravel uses Referer for back() and validation redirects.
+        $source = $request->headers->get('referer');
+        if ($source && ! str_starts_with($source, $request->getSchemeAndHttpHost().'/')) {
+            $request->headers->remove('referer');
+        }
+        RequestInput::check($request);
         $response = $next($request);
         if ($response->isRedirect() && $request->session()->has('errors')) {
             $request->session()->flash('failedAction', '/'.$request->path());

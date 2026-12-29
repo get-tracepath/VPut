@@ -59,7 +59,7 @@
 @include('roadai.parts.join')
 @else<p>Набор завершён или мест нет.</p>@endif
 @if(!$own && $trip->status==='open')<button class="soft" type="button" data-copy="{{ route('ra.show',$trip) }}">Поделиться маршрутом</button>@endif
-@if(($own||$profile->role==='admin')&&$trip->status==='open')
+@if($trip->status==='open' && auth()->user()->can('close', $trip))
 <form action="{{ route('ra.close',$trip) }}" method="post">@csrf<button class="soft">Закрыть набор и отклонить ожидающие заявки</button></form>@endif
 @if($own && $trip->state()==='active' && !$trip->arrival_requested_at)
 <form class="confirmCancel" method="post" action="{{ route('ra.cancel',$trip) }}">@csrf<button class="danger">Отменить поездку</button></form>

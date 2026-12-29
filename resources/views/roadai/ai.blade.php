@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="{{ asset('roadai-assets/css/assistant.css') }}">
   <link rel="stylesheet" href="{{ asset('roadai-assets/fonts/assistant/icons.css') }}">
-  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=14') }}"></script>
+  <script type="module" src="{{ asset('roadai-assets/js/ai.js?v=15') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/compact.css') }}?v=1">
 <script type="module" src="{{ asset('roadai-assets/js/inbox.js?v=3') }}"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/ui-kit.css') }}?v=1">

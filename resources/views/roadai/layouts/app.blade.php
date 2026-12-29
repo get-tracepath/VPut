@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/navigation.css') }}?v=guide1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/guide.css') }}">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
-<script type="module" src="{{ asset('roadai-assets/js/forms.js') }}?v=2"></script>
+<script type="module" src="{{ asset('roadai-assets/js/forms.js') }}?v=3"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=5"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">

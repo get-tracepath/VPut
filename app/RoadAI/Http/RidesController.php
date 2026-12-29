@@ -15,7 +15,7 @@ class RidesController
 {
     public function people(Request $r)
     {
-        $side = $r->validate(['side' => 'nullable|in:in,out'])['side'] ?? 'in';
+        $side = $r->validate(['waiting' => 'sometimes|boolean', 'side' => 'nullable|in:in,out'])['side'] ?? 'in';
 
         return view('roadai.people', \App\RoadAI\Services\RequestWorkspace::data($side, $r->boolean('waiting')));
     }
@@ -28,9 +28,10 @@ class RidesController
             }
         }],
             'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating',
-            'max_price' => 'nullable|integer|between:1,1000000', 'depart' => 'sometimes|array|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
-            'amenities' => 'sometimes|array|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
-            ['date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
+            'max_price' => 'nullable|integer|between:100,1000000', 'depart' => 'sometimes|array|list|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
+            'amenities' => 'sometimes|array|list|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
+            ['from.regex' => 'Введите название города отправления.', 'to.regex' => 'Введите название города назначения.',
+                'max_price.between' => 'Укажите цену за место от 100 до 1 000 000 ₽.', 'date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
         $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())
             ->where('status', 'open')->upcoming()
             ->whereRaw("seats - (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted') >= ?", [(int) ($filters['seats'] ?? 1)]);

@@ -52,7 +52,7 @@ function errors(form, fields) {
                 ? form.querySelector('[data-route-index="' + idx + '"]')
                 : k === "points"
                   ? form.querySelector("#points .way:last-child input")
-                  : form.elements.namedItem(k);
+                  : form.elements.namedItem(k) || form.elements.namedItem(k.split(".")[0] + "[]");
         if (!f) continue;
         if (!f.tagName) f = f[0];
         error(f, lines[0]);
@@ -62,6 +62,7 @@ function errors(form, fields) {
 }
 window.roadErrors = errors;
 window.roadError = (f, m) => {
+    if (!f) return;
     error(f, m);
     reveal(f);
 };
@@ -83,6 +84,22 @@ function description(f) {
                   password: "Введите пароль.",
                   departure: "Выберите дату выезда.",
                   minutes: "Постройте путь или укажите время.",
+                  leave_time: "Укажите время выезда.",
+                  vehicle: "Укажите марку и модель автомобиля.",
+                  model: "Укажите модель автомобиля.",
+                  fuel: "Укажите топливо.",
+                  consumption: "Введите расход топлива на 100 км.",
+                  price: "Укажите цену литра топлива.",
+                  days: "Укажите длительность поездки в днях.",
+                  rooms: "Укажите количество номеров.",
+                  night: "Введите стоимость номера за ночь.",
+                  crew: "Укажите число участников вместе с водителем.",
+                  seats: "Укажите число мест.",
+                  phone: "Введите телефон с кодом страны.",
+                  otp: "Введите код подтверждения.",
+                  current_password: "Введите текущий пароль.",
+                  password_confirmation: "Повторите пароль.",
+                  confirm_delete: "Подтвердите удаление аккаунта.",
                   km: "Постройте путь или укажите расстояние.",
               }[k] || "Заполните это поле.";
     if (v.typeMismatch) return "Проверьте адрес почты.";
@@ -129,11 +146,11 @@ function extra(f) {
         new TextEncoder().encode(f.value).length > 72
     )
         return "Максимальная длина — 72 байта.";
-    if (k === "to" && v && normalize(v) === normalize(form.elements.from.value))
+    if (k === "to" && v && normalize(v) === normalize(form.elements.from?.value || ""))
         return "Выберите другой пункт назначения.";
-    if (k === "contact_name" && !v && form.elements.contact_number.value.trim())
+    if (k === "contact_name" && !v && form.elements.contact_number?.value.trim())
         return "Укажите имя контакта.";
-    if (k === "contact_number" && !v && form.elements.contact_name.value.trim())
+    if (k === "contact_number" && !v && form.elements.contact_name?.value.trim())
         return "Укажите телефон контакта.";
     return "";
 }

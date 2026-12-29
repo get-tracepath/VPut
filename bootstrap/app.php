@@ -18,5 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\RoadAI\Http\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Validation\ValidationException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson() || $request->isMethod('GET') || $request->isMethod('HEAD')) {
+                return \App\RoadAI\Http\RequestInput::error($request, $e->errors());
+            }
+        });
         $exceptions->dontFlash(['otp', 'current_password', 'password', 'password_confirmation']);
     })->create();

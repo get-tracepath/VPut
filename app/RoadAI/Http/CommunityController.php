@@ -80,7 +80,8 @@ class CommunityController
 
     public function decide(Request $r, Trip $trip)
     {
-        $d = $r->validate(['member' => 'required|integer', 'status' => 'required|in:accepted,declined']);
+        Gate::authorize('manage', $trip);
+        $d = $r->validate(['waiting' => 'sometimes|boolean', 'return_to' => 'sometimes|in:requests', 'member' => 'required|integer|min:1|max_digits:18', 'status' => 'required|in:accepted,declined']);
 
         $result = $this->change($trip, function ($t) use ($d) {
             Gate::authorize('manage', $t);
@@ -128,8 +129,8 @@ class CommunityController
 
     public function review(Request $r, Trip $trip)
     {
-        $d = $r->validate(['target_id' => 'required|integer', 'rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:500',
-            'tags' => 'sometimes|array|max:6', 'tags.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(Review::TAGS)]]);
+        $d = $r->validate(['target_id' => 'required|integer|min:1|max_digits:18', 'rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:500',
+            'tags' => 'sometimes|array|list|max:6', 'tags.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(Review::TAGS)]]);
         DB::transaction(function () use ($trip, $d) {
             $locked = Trip::lockForUpdate()->findOrFail($trip->id);
             Gate::authorize('review', [$locked, (int) $d['target_id']]);

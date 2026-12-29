@@ -34,7 +34,7 @@ class TripRequest extends FormRequest
         $money = 'required|numeric|decimal:0,2|between:0,1000000';
 
         return [
-            'km' => 'required|numeric|between:0.01,20000', 'crew' => 'required|integer|between:1,20',
+            'km' => 'required|numeric|decimal:0,3|between:0.01,20000', 'crew' => 'required|integer|between:1,20',
             'consumption' => 'required|numeric|decimal:0,2|between:0.1,60', 'factor' => 'required|numeric|decimal:0,2|between:0.5,2',
             'price' => 'required|numeric|decimal:0,2|between:0.01,500',
             'days' => 'required|integer|between:1,365', 'rooms' => 'required|integer|between:1,20',
@@ -55,7 +55,7 @@ class TripRequest extends FormRequest
             'request_id' => 'nullable|uuid', 'key' => 'nullable|uuid',
             'minutes' => 'required|integer|between:1,60000',
             'departure' => 'required|date_format:Y-m-d|after_or_equal:today',
-            'vehicle' => 'required|string|max:100', 'fuel' => 'required|string|max:30', 'car_id' => 'nullable|integer',
+            'vehicle' => 'required|string|max:100', 'fuel' => 'required|string|max:30', 'car_id' => 'nullable|integer|min:1|max_digits:18',
             'toll_known' => 'sometimes|boolean',
         ];
     }

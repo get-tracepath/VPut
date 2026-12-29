@@ -56,11 +56,12 @@ class AdminController
             'sos_state' => 'nullable|in:open,resolved',
             'report_state' => 'nullable|in:open,resolved',
         ]);
+        $literal = static fn (string $term) => '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
         $q = $filters['q'] ?? '';
         $users = User::leftJoin('ra_profiles as p', 'users.id', '=', 'p.user_id')
             ->select('users.id as user_id', 'name', 'email', 'p.role', 'p.suspended_at', 'users.created_at')
             ->selectSub(Trip::selectRaw('count(*)')->whereColumn('ra_trips.user_id', 'users.id')->where('status', '!=', 'private'), 'trip_count')
-            ->when($q !== '', fn ($s) => $s->where(fn ($v) => $v->where('name', 'like', "%$q%")->orWhere('email', 'like', "%$q%")));
+            ->when($q !== '', fn ($s) => $s->where(fn ($v) => $v->whereRaw("name LIKE ? ESCAPE '!'", [$literal($q)])->orWhereRaw("email LIKE ? ESCAPE '!'", [$literal($q)])));
         match ($filters['role_filter'] ?? '') {
             'admin' => $users->where('p.role', 'admin'),
             'user' => $users->where(fn ($s) => $s->where('p.role', 'user')->orWhereNull('p.role'))->whereNull('p.suspended_at'),
@@ -71,9 +72,9 @@ class AdminController
         $trips = Trip::with(['points', 'owner', 'members'])->withCount('members')->where('status', '!=', 'private');
         $tripQ = $filters['trip_q'] ?? '';
         if ($tripQ !== '') {
-            $trips->where(function ($s) use ($tripQ) {
-                $s->whereHas('points', fn ($p) => $p->where('name', 'like', "%$tripQ%"))
-                    ->orWhereHas('owner', fn ($u) => $u->where('name', 'like', "%$tripQ%"));
+            $trips->where(function ($s) use ($tripQ, $literal) {
+                $s->whereHas('points', fn ($p) => $p->whereRaw("name LIKE ? ESCAPE '!'", [$literal($tripQ)]))
+                    ->orWhereHas('owner', fn ($u) => $u->whereRaw("name LIKE ? ESCAPE '!'", [$literal($tripQ)]));
             });
         }
         match ($filters['trip_state'] ?? '') {
@@ -151,7 +152,7 @@ class AdminController
 
     public function resolveArrival(Request $r, Trip $trip, \App\RoadAI\Services\TripLifecycle $lifecycle)
     {
-        $d = $r->validate(['member' => 'required|integer', 'decision' => 'required|in:confirmed,not_travelled']);
+        $d = $r->validate(['member' => 'required|integer|min:1|max_digits:18', 'decision' => 'required|in:confirmed,not_travelled']);
         $lifecycle->resolve($trip, (int) $d['member'], $d['decision']);
 
         return redirect(route('staff.home').'#arrival-disputes')->with('ok', 'Решение сохранено.');
