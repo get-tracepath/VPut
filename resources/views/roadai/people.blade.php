@@ -3,35 +3,27 @@
 @section('content')
 @php($requests = request()->routeIs('ra.people'))
 <section @class(['messenger', 'msRequests'=>$requests, 'msActive'=>isset($chat)]) aria-label="Чаты и заявки">
-    <aside class="msSide">
-        @include('roadai.parts.chat-tabs')
-        @if($requests)
-            <nav class="msDirection" aria-label="Направление заявок">
-                @foreach(['in'=>['Входящие', 'Я водитель', 'wheel'], 'out'=>['Исходящие', 'Я пассажир','seat']] as $key=>[$label,$role,$icon])
-                    <a href="{{ route('ra.people',['side'=>$key]) }}" @if($side===$key) aria-current="page" @endif
-                        aria-label="{{ $label }} ({{ mb_strtolower($role) }})">
-                        <span class="msTile"><x-chat-icon :name="$icon"/></span>
-                        <span>{{ $label }}<small>{{ $role }}</small></span>
-                        <x-chat-icon name="next"/>
-                    </a>
-                @endforeach
-            </nav>
-            <div class="msSideArt">
-                <img width="200" height="120" alt="" src="{{ asset('roadai-assets/meet.svg') }}">
-                <a class="msBtn secondary" href="{{ route($side==='in'?'ra.plan':'ra.drivers') }}">
-                    <x-chat-icon :name="$side==='in'?'route':'search'"/>{{ $side==='in'?'Создать поездку':'Найти поездку' }}
-                </a>
-            </div>
-        @else
-            @include('roadai.parts.threads')
-        @endif
-        <a class="msSafety" title="Конфиденциальность" href="{{ route('ra.privacy') }}"><x-chat-icon name="shield"/>Не передавайте данные карты в чате</a>
-    </aside>
     @if($requests)
+        <div class="rqTop">
+            @include('roadai.parts.chat-tabs')
+            @if(($side==='in'?$mine:$outgoing)->isNotEmpty() || $waiting)
+            <a class="msBtn secondary" href="{{ route($side==='in'?'ra.plan':'ra.drivers') }}">
+                <x-chat-icon :name="$side==='in'?'route':'search'"/>{{ $side==='in'?'Создать поездку':'Найти поездку' }}
+            </a>
+            @endif
+        </div>
         @include('roadai.parts.request-workspace')
-    @elseif(isset($chat))
-        @include('roadai.inbox.chat')
+        <a class="rqPrivacy" href="{{ route('ra.privacy') }}"><x-chat-icon name="shield"/>Не передавайте данные карты в чате</a>
     @else
+        <aside class="msSide">
+            @include('roadai.parts.chat-tabs')
+            @include('roadai.parts.threads')
+            <a class="msSafety" title="Конфиденциальность" href="{{ route('ra.privacy') }}"><x-chat-icon name="shield"/>Не передавайте данные карты в чате</a>
+        </aside>
+    @endif
+    @if(!$requests && isset($chat))
+        @include('roadai.inbox.chat')
+    @elseif(!$requests)
         <div class="msWelcome">
             <img width="200" height="120" src="{{ asset('roadai-assets/meet.svg') }}" alt="">
             @if($threads->isNotEmpty())

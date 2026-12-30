@@ -33,6 +33,17 @@ class RoadInboxTest extends TestCase
         return [$driver, $passenger, $other, $url, Member::firstOrFail()->id];
     }
 
+    public function test_account_overview_and_booking_filters_follow_membership(): void
+    {
+        [$driver, $passenger, $other, $url, $id] = $this->ride();
+        $this->actingAs($driver)->get('/roadai/account')->assertOk()->assertSee('Ближайшая поездка')->assertSee('Ждут ответа: 1');
+        $this->get('/roadai/people')->assertOk()->assertSee('Входящие')->assertSee('Исходящие')->assertSee('Ждут ответа');
+        $this->actingAs($passenger)->get('/roadai/account')->assertOk()->assertDontSee('Ближайшая поездка');
+        $this->actingAs($driver)->post($url.'/decide', ['member' => $id, 'status' => 'accepted'])->assertSessionHasNoErrors();
+        $this->actingAs($passenger)->get('/roadai/account')->assertOk()->assertSee('Ближайшая поездка');
+        $this->actingAs($other)->get('/roadai/account')->assertOk()->assertDontSee('Ближайшая поездка');
+    }
+
     public function test_chat_tabs_search_and_private_preview(): void
     {
         [$driver, $passenger, $other, $url, $id] = $this->ride();

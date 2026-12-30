@@ -47,6 +47,9 @@
 <script type="module" src="/roadai-assets/js/activity.js"></script>
 <link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
 <link rel="stylesheet" href="/roadai-assets/css/finish.css?v=1">
+@if(request()->routeIs('ra.account','ra.people'))
+<link rel="stylesheet" href="/roadai-assets/css/member-space.css?v=1">
+@endif
 <script type="module" src="/roadai-assets/js/edges.js"></script>
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">

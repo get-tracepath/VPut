@@ -8,8 +8,13 @@
     $photos = $peers->mapWithKeys(fn ($peer) => [$peer->id => $trust->card($peer)['check']?->photo]);
 @endphp
 <div class="msBoard">
-    <div class="msHeading">
-        <h1>{{ $incoming?'Заявки пассажиров':'Мои заявки' }}</h1>
+    <h1>{{ $incoming?'Заявки пассажиров':'Мои заявки' }}</h1>
+    <div class="rqFilters">
+        <nav aria-label="Направление заявок">
+            @foreach(['in'=>['Входящие','Я водитель'], 'out'=>['Исходящие','Я пассажир']] as $key=>[$label,$role])
+                <a href="{{ route('ra.people',['side'=>$key]) }}" @if($side===$key) aria-current="page" @endif aria-label="{{ $label }} ({{ mb_strtolower($role) }})">{{ $label }}<small>{{ $role }}</small></a>
+            @endforeach
+        </nav>
         <a class="msToggle" href="{{ route('ra.people',$waiting?['side'=>$side]:['side'=>$side,'waiting'=>1]) }}" @if($waiting) aria-current="true" @endif>
             <x-chat-icon :name="$waiting?'check':'clock'"/>Ждут ответа
         </a>
@@ -23,7 +28,7 @@
         @endphp
         <section class="msGroup">
             <a class="msRide" @if($viewTrip) href="{{ route('ra.show',$trip) }}" @endif>
-                <span class="msTile"><x-chat-icon name="route"/></span>
+                <span class="rqDate" aria-hidden="true"><b>{{ substr($trip->departure,8,2) }}</b>{{ \Carbon\Carbon::parse($trip->departure)->locale('ru')->isoFormat('MMM') }}</span>
                 <span>
                     <strong>{{ $trip->title() }}</strong>
                     <small>@include('roadai.parts.chat-date') · {{ $trip->vehicle }}

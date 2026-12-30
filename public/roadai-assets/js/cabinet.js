@@ -1,6 +1,25 @@
 const nav = document.querySelector(".deskMenu");
 const links = [...nav.querySelectorAll("a")];
 const panels = links.map((a) => document.getElementById(a.hash.slice(1)));
+const switcher = document.querySelector(".meSwitch");
+switcher.hidden = false;
+function toggleMenu(show) {
+    switcher.setAttribute("aria-expanded", String(show));
+    switcher.lastElementChild.textContent = show ? "Закрыть ×" : "Все разделы ⌄";
+}
+switcher.onclick = () => toggleMenu(switcher.getAttribute("aria-expanded") !== "true");
+nav.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && switcher.offsetWidth) {
+        toggleMenu(false);
+        switcher.focus();
+    }
+});
+nav.addEventListener("click", (e) => {
+    if (e.target.closest("a") && switcher.offsetWidth) {
+        toggleMenu(false);
+        switcher.focus();
+    }
+});
 function openPanel() {
     const requested = location.hash === "#requests" ? "#rides" : location.hash;
     const current = links.findIndex((a) => a.hash === requested);
@@ -16,14 +35,14 @@ function openPanel() {
         if (i === index) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
     });
-    if (nav.scrollWidth > nav.clientWidth) {
-        nav.scrollLeft += links[index].getBoundingClientRect().left - nav.getBoundingClientRect().left - 10;
-    }
+    switcher.firstElementChild.textContent = links[index].textContent.trim();
+    toggleMenu(false);
 }
 openPanel();
 window.addEventListener("hashchange", () => {
     openPanel();
-    window.scrollTo(0, 0);
+    if (location.hash === "#requests") document.querySelector("#requests").scrollIntoView();
+    else window.scrollTo(0, 0);
 });
 document.querySelector("#newVehicle")?.addEventListener("click", () => {
     const el = document.querySelector("#newCar");

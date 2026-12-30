@@ -1,0 +1,116 @@
+/* Account and booking inbox share a normal document scroll, including on mobile. */
+body.club:is([data-page="ra.people"],[data-page="ra.account"]) {
+    height:auto; min-height:100dvh; overflow-y:auto; overflow-x:clip; display:block;
+    --space-line:#dce7e4; --space-muted:#536971; --space-accent:#00775a;
+}
+body.club[data-page="ra.account"] main.wrap,
+body.club[data-page="ra.people"] main.wrap {
+    width:min(1060px,94%); max-width:none; margin:30px auto; padding:0 0 52px; display:block;
+}
+body.club[data-page="ra.people"] main.wrap {width:min(900px,94%)}
+.mySpace [hidden] {display:none!important}
+.mySpace :is(h1,h2,p),.mySpace form.meLogout {margin:0}
+.mySpace .meTop,.mySpace .meIdentity,.mySpace .meLogout button,.meLinks a,.rqTop,.rqFilters,.rqFilters nav,.rqPrivacy {display:flex;align-items:center;gap:14px}
+.mySpace .meTop,.meLinks a,.rqTop,.rqFilters {justify-content:space-between}
+.mySpace .meTop {padding:0 4px 24px}
+.mySpace .meIdentity {font-size:14px;color:var(--space-muted);min-width:0;overflow-wrap:anywhere}
+.mySpace .meIdentity h1 {color:#142b35;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em;margin-bottom:4px}
+.mySpace .meIdentity a {color:var(--space-accent)}
+body.club .mySpace .cabinetAvatar {position:relative;display:grid;place-items:center;flex:none;width:68px;height:68px;background:#d7f4e8;color:#006748;border-radius:50%;font-weight:700;font-size:26px;padding:0;overflow:visible}
+.mySpace .cabinetAvatar img {width:68px;height:68px;border-radius:50%;object-fit:cover}
+.mySpace .avatarEdit {position:absolute;right:-1px;bottom:0;background:white;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--space-line);border-radius:50%;font-size:15px}
+body.club .mySpace .meLogout button {background:white;color:#435762;border:1px solid var(--space-line);gap:8px;min-height:44px;padding:0 15px}
+.meGrid {display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;align-items:start}
+.mySpace .deskMenu,.mySpace .meStats,.meLinks a,.mySpace .meRoute,.club .msRequests .msGroup {
+    background:white;border:1px solid var(--space-line);border-radius:20px;box-shadow:0 5px 20px #14574406;
+}
+body.club .mySpace .deskMenu {display:grid;gap:3px;padding:9px;position:static;overflow:visible}
+body.club .mySpace .deskMenu a {display:flex;align-items:center;gap:12px;min-height:48px;color:#425560;padding:0 14px;font-size:15px;font-weight:550;border-radius:12px;white-space:nowrap}
+body.club .mySpace .deskMenu a:is(:hover,[aria-current]),.meLinks a:hover,.mySpace .meStats a:hover {background:#e5f7ef;color:var(--space-accent)}
+body.club .mySpace .deskBody {width:100%;min-width:0;display:block;padding:0;margin:0}
+.mySpace #overview {display:grid;gap:16px}
+.mySpace .meRoute {isolation:isolate;position:relative;overflow:hidden;padding:28px;background:linear-gradient(112deg,#fff 15%,#e0f6ed)}
+.meRoute .meRoad {position:absolute;right:0;top:0;width:42%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+.mySpace .meRoute small {font-size:14px;font-weight:630;color:var(--space-accent)}
+.mySpace .meRoute h2 {max-width:70%;margin:12px 0 6px;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.mySpace .meRoute p {font-size:15px;color:var(--space-muted);margin-bottom:20px}
+.meLinks {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.club .meLinks a {color:#192d36;padding:20px;font-size:18px}
+.meLinks small {display:block;margin-top:5px;font-weight:450;color:var(--space-muted);font-size:14px}
+.meLinks i {font-size:24px;color:var(--space-accent);font-style:normal}
+.meStats {display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden}
+.club .meStats a {text-align:center;color:var(--space-muted);padding:16px 2px;font-size:14px;font-weight:500}
+.meStats a+a {border-left:1px solid var(--space-line)}
+.meStats strong {display:block;color:#182b36;font-size:22px}
+body.club .messenger.msRequests {display:block;overflow:visible;background:none;box-shadow:none;border:0;border-radius:0;height:auto}
+.msRequests .rqTop .msTabs {margin:0;width:310px;background:#e5edeb}
+.msRequests .msBoard {overflow:visible;padding:0;background:none}
+.club .msRequests .msBoard h1 {font-size:30px;letter-spacing:-.04em;margin:28px 0 15px}
+.rqFilters {margin-bottom:20px;border-bottom:1px solid #d5e1de}
+.rqFilters nav {gap:24px}
+.club .rqFilters nav a {border-radius:0!important;display:grid;gap:2px;color:var(--space-muted);font-size:16px;font-weight:650;padding:8px 0 12px;border-bottom:3px solid transparent}
+.rqFilters nav small {font-size:13px;font-weight:450}
+.club .rqFilters nav a[aria-current] {color:var(--space-accent);border-color:#059669}
+.club .rqFilters .msToggle {padding:10px 14px;border-radius:12px;min-height:44px}
+.club .rqFilters .msToggle[aria-current] {background:#daf5e9;color:#00644d}
+.msRequests .msGroup .msRide {background:#f8fcfa;padding:14px 20px}
+.rqDate {display:grid;text-align:center;min-width:46px;color:#00775a;font-size:13px;line-height:1.2}
+.rqDate b {font-size:22px}
+.msRequests .msRequest {grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:17px 0}
+.msRequests .msActions {grid-column:2;grid-row:1/3;margin:0;gap:8px}
+.msRequests .msWho {gap:10px;flex-wrap:wrap}
+.msRequests .msWho .msPerson {margin:0}
+.msRequests .msComment {grid-column:1;background:none;padding:0;color:var(--space-muted)}
+.club .msRequests .msActions .msBtn {min-height:44px;padding:0 14px}
+body.club[data-page] .msRequests .msActions button.danger {background:white;color:#af3046;border:1px solid #eedcde}
+.club .msRequests .rqPrivacy {justify-content:center;color:var(--space-muted);font-size:13px;margin:18px 0;gap:6px}
+.msRequests .msEmpty {margin:auto;padding:30px 10px}
+.mySpace .meSwitch {display:none}
+body.club[data-page] .msRequests :is(.msRequest,.msRide) {border-radius:0!important}
+@media(max-width:850px){
+    .meGrid {grid-template-columns:minmax(0,1fr);gap:16px}
+    body.club .mySpace .meSwitch:not([hidden]) {display:flex;justify-content:space-between;align-items:center;width:100%;padding:0 15px;min-height:48px;color:var(--space-accent);background:white;border:1px solid var(--space-line);box-shadow:none}
+    .meSwitch span+span {font-size:13px;font-weight:500;color:var(--space-muted)}
+    body.club .mySpace .meSwitch:not([hidden])[aria-expanded=false]+.deskMenu {display:none}
+    body.club .mySpace .deskMenu {margin-top:6px;grid-template-columns:1fr;padding:5px;border-radius:16px}
+    body.club .mySpace .deskMenu a {flex:none;min-height:44px;gap:6px;padding:0 12px;font-size:14px}
+    .msRequests .msRequest {grid-template-columns:minmax(0,1fr);margin:0 16px;gap:12px}
+    .msRequests .msRequest .msActions {grid-column:auto;grid-row:auto;margin:0;flex-wrap:wrap}
+    .msRequests .msWho .msPerson {margin-right:auto}
+}
+@media(max-width:600px){
+    body.club:is([data-page="ra.people"],[data-page="ra.account"]) main.wrap {width:calc(100% - 28px);margin-top:16px}
+    .mySpace .meTop {padding:0 0 16px;gap:6px}
+    .mySpace .meIdentity {gap:10px;font-size:13px}
+    .mySpace .meIdentity h1 {color:#142b35;font-size:20px}
+    body.club .mySpace .cabinetAvatar,.mySpace .cabinetAvatar img {width:52px;height:52px}
+    body.club .mySpace .meLogout button {padding:0 10px;font-size:13px}
+    .meLogout svg {display:none}
+    .mySpace .meRoute {padding:18px}
+    .mySpace .meRoute h2 {max-width:100%;margin-top:18px}
+    .mySpace .meRoute p {font-size:14px}
+    .meRoute .meRoad {width:120px;height:74px;right:0;top:0;opacity:.35}
+    .meLinks {grid-template-columns:1fr;gap:0}
+    .club .meLinks a {font-size:16px;padding:14px 18px;border-radius:18px 18px 0 0}
+    .club .meLinks a+a {border-radius:0 0 18px 18px;border-top:0}
+    .club .meStats a {font-size:13px}
+    .rqTop {flex-wrap:wrap;gap:12px}
+    .msRequests .rqTop .msTabs {width:100%}
+    .club .msRequests .rqTop .msBtn {width:100%;min-height:44px}
+    .club .msRequests .msBoard h1 {font-size:24px;margin-top:20px}
+    .rqFilters,.rqFilters nav {gap:12px}
+    .club .rqFilters nav a {font-size:14px}
+    .club .rqFilters .msToggle {padding:7px;font-size:13px}
+    .rqFilters .msToggle svg {display:none}
+    .msRequests .msGroup .msRide {padding:14px 12px;gap:8px}
+    .msRequests .msGroup .msRide strong {font-size:16px}
+    .msRequests .msRequest .msActions {gap:5px}
+    .club .msRequests .msActions .msBtn {padding:0 10px;font-size:13px}
+    .msRequests .msActions form {gap:5px}
+    .msRequests .msActions svg {display:none}
+}
+@media(max-width:365px){
+    .rqFilters {flex-wrap:wrap;border:0}
+    .msRequests .msActions form {width:100%}
+    .msRequests .msActions form button {flex:1}
+}

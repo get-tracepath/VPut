@@ -45,7 +45,14 @@ class AccountController
             $q->where('user_id', $id)->orWhereHas('trip', fn ($t) => $t->where('user_id', $id));
         })->latest('id')->paginate(12, ['*'], 'requests')->withQueryString()->fragment('requests');
 
-        return view('roadai.account', compact('requests', 'group', 'state') + [
+        $nextTrip = Trip::with(['points', 'members'])->whereNull('cancelled_at')->whereNull('completed_at')
+            ->whereIn('status', ['open', 'closed'])
+            ->where(fn ($q) => $q->where('user_id', $id)->orWhereHas('members',
+                fn ($m) => $m->where('user_id', $id)->where('status', 'accepted')))
+            ->where(fn ($q) => $q->upcoming()->orWhereNotNull('started_at'))
+            ->orderByDesc('started_at')->orderBy('departure_utc')->first();
+
+        return view('roadai.account', compact('requests', 'group', 'state', 'nextTrip') + [
             'identity' => Identity::mine(),
             'blocks' => User::whereIn('id', DB::table('ra_blocks')->where('user_id', $id)->select('target_id'))->get(),
             'trips' => $query->latest('id')->paginate(12)->withQueryString()->fragment('rides'),
