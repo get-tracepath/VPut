@@ -2,9 +2,14 @@
 
 namespace App\RoadAI\Http;
 
+use App\RoadAI\Services\LocalTolls;
 use App\RoadAI\Services\Places;
 use App\RoadAI\Services\RoadNetwork;
+use App\RoadAI\Services\TollQuote;
 use App\RoadAI\Services\TrafficEvents;
+use App\RoadAI\Services\TwoGisRouting;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -17,18 +22,30 @@ class MapController
         return Cache::get('ra:'.auth()->id().':'.$key) ?? abort(422, 'Истёк расчёт. Постройте маршрут заново.');
     }
 
-    public function toll(Request $request, \App\RoadAI\Services\TollQuote $quotes): array
+    public function toll(Request $request, TollQuote $quotes): array
     {
-        $key = $request->validate(['key' => 'required|uuid'])['key'];
+        $d = $request->validate([
+            'key' => 'required|uuid', 'departure' => 'sometimes|date_format:Y-m-d', 'leave_time' => 'sometimes|date_format:H:i',
+            'category' => 'sometimes|integer|between:1,4', 'payment' => 'sometimes|in:cash,m11,tpass,ev,other',
+        ]);
+        $route = self::cached($d['key']);
+        $zone = 'Europe/Moscow';
+        $date = ($d['departure'] ?? now($zone)->toDateString()).' '.($d['leave_time'] ?? now($zone)->format('H:i'));
+        $category = (int) ($d['category'] ?? 1);
+        $payment = $d['payment'] ?? 'cash';
+        $result = app(LocalTolls::class)->quote($route, CarbonImmutable::parse($date, $zone), $category, $payment);
+        if (! $result['items'] && $category === 1 && $payment === 'cash' && ($rub = $quotes->estimate($route)) !== null) {
+            return ['rub' => $rub, 'source' => 'TollGuru', 'items' => [], 'partial' => false];
+        }
 
-        return ['rub' => $quotes->estimate(self::cached($key))];
+        return $result + ['source' => 'VPut'];
     }
 
     public function path(Request $r, RoadNetwork $network)
     {
         $points = $r->validate(TripRequest::points() + ['avoid' => 'sometimes|boolean'])['points'];
         $avoid = $r->boolean('avoid');
-        $gis = \App\RoadAI\Services\TwoGisRouting::eligible($points);
+        $gis = TwoGisRouting::eligible($points);
         $tomtom = filled(config('navigation.tomtom'));
         $live = $gis || $tomtom;
         $hash = hash('sha256', serialize([$points, $avoid, $gis, $tomtom]));
@@ -61,11 +78,12 @@ class MapController
             return ['items' => $events->nearby([$data['west'], $data['south'], $data['east'], $data['north']])];
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 503);
-        } catch (\Illuminate\Http\Client\RequestException $e) {
+        } catch (RequestException $e) {
             if ($e->response->status() === 429) {
                 return response()->json(['message' => 'Поставщик дорожных событий ограничил запросы.'], 429)->header('Retry-After', '60');
             }
             logger()->warning('VPut traffic events', ['http' => $e->response->status()]);
+
             return response()->json(['message' => 'Дорожные события временно недоступны.'], 503);
         } catch (\Throwable $e) {
             logger()->warning('VPut traffic events', ['type' => $e::class]);

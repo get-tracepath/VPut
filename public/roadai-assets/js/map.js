@@ -149,6 +149,10 @@ export function draw(
     items = [];
     render(fit);
 }
+export function markPaid(items) {
+    stretches = items.map(s => ({coords:line.slice(s.start,s.end+1),color:"#ec8a10"}));
+    render(false);
+}
 export function pins(list, choose) {
     items = list;
     select = choose;

@@ -66,6 +66,8 @@ Route::middleware(Privacy::class)->prefix('admin')->controller(AdminController::
     Route::post('login', 'authenticate')->middleware('throttle:vput-staff-login')->name('staff.auth');
     Route::middleware(Access::class.':admin')->group(function () {
         Route::get('/', 'index')->name('staff.home');
+        Route::get('tolls', [\App\RoadAI\Http\TollController::class, 'index'])->name('staff.tolls');
+        Route::post('tolls', [\App\RoadAI\Http\TollController::class, 'save'])->middleware('throttle:30,1,staff-tolls')->name('staff.tolls.save');
         Route::post('users/{user}/block', 'block')->name('staff.block');
         Route::post('trips/{trip}/hide', 'hide')->name('staff.hide');
         Route::post('trips/{trip}/arrival-resolution', 'resolveArrival')->middleware('throttle:20,1')->name('staff.arrival');

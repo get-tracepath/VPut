@@ -24,6 +24,14 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @foreach([($unit==='л'?'Топливо':'Зарядка').' ('.round($c['litres'],2).' '.$unit.')'=>$c['fuel'],'Проживание'=>$c['hotel'],'Питание'=>$c['meals'],'Платные трассы'=>$e->toll,'Прочее'=>$e->extra] as $k=>$v)
 <div class="row spread"><span>{{ $k }}</span><strong>{{ $k==="Платные трассы" && !$tollKnown ? "Не учтены" : $rub($v) }}</strong></div>
 @endforeach
+@if(!empty($trip->navigation['toll_items']))
+<details><summary>Проезд по участкам</summary>
+<small>Категория {{ $trip->navigation['toll_category'] }} · {{ config('navigation.toll_payments.'.$trip->navigation['toll_payment']) }} · Оценка по московскому времени</small>
+@foreach($trip->navigation['toll_items'] as $pass)
+<p>{{ $pass['name'] }} · {{ $pass['time'] }} · <strong>{{ $pass['rub'] }} ₽</strong></p>
+@endforeach
+</details>
+@endif
 <small>Ночей · {{ $e->nights }}, номеров · {{ $e->rooms }}, дней · {{ $e->days }}. Питание на человека в день — {{ $rub($e->food) }}. Расход — {{ $e->consumption }} {{ $unit }}/100 км, коэффициент {{ $e->factor }}, 1 {{ $unit }} — {{ $rub($e->price) }}.</small>
 <details><summary>Доли участников</summary>@foreach($c['shares'] as $i=>$amount)<p>Участник {{ $i+1 }} · {{ $rub($amount) }}</p>@endforeach</details>
 <button type="button" class="soft" data-print>Печать / Сохранить PDF</button>

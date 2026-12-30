@@ -225,6 +225,22 @@ class RoadAiTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson('/roadai/toll-quote', compact('key'))->assertUnprocessable();
     }
 
+    public function test_local_quote_is_recalculated_before_saving_breakdown(): void
+    {
+        $this->actingAs($user=User::factory()->create());
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-28 10:00'));
+        $key=(string) \Illuminate\Support\Str::uuid();
+        $points=[['name'=>'Москва','lat'=>55.928788,'lon'=>37.453271],['name'=>'Шереметьево-2','lat'=>55.937257,'lon'=>37.450376]];
+        $line=array_map(fn($p)=>[$p['lat'],$p['lon']],$points);
+        cache()->put('ra:'.$user->id.':'.$key,compact('points','line')+['provider'=>'OSRM','minutes'=>10,'meters'=>1000],60);
+        $when=['departure'=>'2026-12-29','leave_time'=>'12:00','key'=>$key];
+        $this->postJson('/roadai/toll-quote',$when)->assertOk()->assertJsonPath('rub',500);
+        $payload=$when+['points'=>$points,'toll_category'=>1,'toll_payment'=>'cash','toll'=>500,'toll_known'=>true]+$this->data();
+        $this->postJson('/roadai/trips',['toll'=>99]+$payload)->assertUnprocessable()->assertJsonValidationErrors('toll');
+        $this->postJson('/roadai/trips',$payload)->assertCreated();
+        $this->get(route('ra.show',Trip::sole()))->assertOk()->assertSee('Проезд по участкам');
+    }
+
     public function test_quote_matches_saved_budget(): void
     {
         $this->actingAs(User::factory()->create());

@@ -1,6 +1,6 @@
 @php($trust->load(collect($rides->items())->pluck('owner')))
 <section class="rail" data-grid aria-label="Опубликованные поездки">
-<div class="row flow spread"><div><h2>Опубликованные поездки <span class="rideCount">· {{ $rides->total() }}</span></h2><p>Актуальные предложения с таймлайном и рейтингом водителей</p></div>
+<div class="row flow spread"><div><h2>Опубликованные поездки <span class="rideCount">· {{ $rides->total() }}</span></h2><p>Сравните время выезда, цену и рейтинг водителя.</p></div>
 <a href="{{ route('ra.drivers') }}">Все поездки →</a></div>
 <div class="railTrack">
 @forelse($rides as $trip)

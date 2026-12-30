@@ -1,6 +1,6 @@
 <section class="journeys" aria-labelledby="destTitle" aria-roledescription="карусель">
     <div class="journeyHead">
-        <h2 id="destTitle">Популярные направления</h2>
+        <div><h2 id="destTitle">Популярные направления</h2><p class="blockPreview">Выберите маршрут, чтобы посмотреть поездки.</p></div>
         <div class="journeyNav" hidden>
             <button type="button" data-play aria-label="Остановить прокрутку"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg></button>
             <button type="button" data-step="-1" aria-label="Предыдущие направления">←</button>

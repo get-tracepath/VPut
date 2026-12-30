@@ -7,6 +7,7 @@
 @foreach(['overview'=>'Обзор','members'=>'Пользователи','journeys'=>'Поездки и модерация','arrival-disputes'=>'Споры по поездкам','bookings'=>'Заявки','signals'=>'SOS','checks'=>'Жалобы и права','reviews'=>'Отзывы'] as $id=>$text)
 <a href="#{{ $id }}">{{ $text }}@if($id==='signals' && $stats['Открытые SOS'])<b class="chip alertCount">{{ $stats['Открытые SOS'] }}</b>@endif @if($id==='checks' && $stats['Открытые жалобы'])<b class="chip alertCount">{{ $stats['Открытые жалобы'] }}</b>@endif</a>
 @endforeach
+<a href="{{ route('staff.tolls') }}">Платные дороги →</a>
 <form action="{{ route('staff.logout') }}" method="post">@csrf<button class="link staffLogout">↪ Выйти</button></form></nav>
 <div class="staffContent stack"><div class="stack" id="overview">
 <div class="stats staffPrimaryStats">

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 final class RequestInput
 {
     private const LISTS = [
+        'staff.tolls.save' => ['prices'],
         'ra.drivers' => ['amenities', 'depart'],
         'ra.profile' => ['interests'],
         'ra.review' => ['tags'],
@@ -20,6 +21,7 @@ final class RequestInput
     {
         return match ($request->route()->getName()) {
             'ra.plan' => ['copy', 'vehicle', 'ai', 'avoid', 'stops'],
+            'staff.tolls' => ['road', 'q', 'page'],
             'ra.account' => ['as', 'state', 'side', 'setup', 'requests', 'page'],
             'ra.people' => ['side', 'waiting', 'requests_page'],
             'ra.drivers' => ['from', 'to', 'date', 'seats', 'sort', 'max_price', 'depart', 'amenities', 'verified', 'page'],

@@ -1,0 +1,129 @@
+/* Shared optical alignment. Keep page grids and the map provider's own UI intact. */
+:root {
+    --grey-50:#f5f8f8;
+    --grey-100:#eef3f3;
+    --grey-200:#dae4e4;
+    --grey-400:#91a5a8;
+    --grey-600:#50656b;
+    --grey-800:#263f46;
+    --grey-900:#132e35;
+    --ui-text:var(--grey-900);
+    --ui-muted:var(--grey-600);
+    --ui-fill:var(--grey-100);
+    --ui-border:var(--grey-200);
+    --ui-brand:#059669;
+    --ui-hover:#04694e;
+    --ui-soft:#e5f7ef;
+    --ui-focus:0 0 0 3px #05966924;
+    --ui-shadow:0 1px 3px #065f4606,0 6px 22px #065f4608;
+    --ui-floating:0 2px 6px #065f460a,0 12px 32px #065f4615;
+    --ui-ease:180ms cubic-bezier(.22,.75,.32,1);
+    --vput-road:linear-gradient(155deg,#e9f8f1,#f5faf8 65%,#eef8f3) fixed;
+}
+html,body {overflow-x:clip}
+body.club[data-page],body.errorPage,body[data-page="ra.ai"] {background:var(--vput-road);color:var(--ui-text)}
+body[data-page],body.errorPage {font-variant-numeric:tabular-nums slashed-zero;line-height:1.5}
+body[data-page] :is(time,output,input,.chip,.ticketPrice,.counter,.totals,.msCount,.stats,.rideCount,.fare) {
+    font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:"tnum","zero"
+}
+body[data-page] :is(h1,h2,h3) {line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+body[data-page] :is(.card,.deskBody,.staffContent,.ticketRoute,.two>*,.stack,.tripBooking,.entryForm,.memberBio,.rideDriver,.msSide) {min-width:0}
+body[data-page] :is(.card,.entryShell,.deskLeft,.memberBanner,.messenger,.msTile,.fuelDemo,.staffDetails,.rideDock,.rideFilters,.journey,.tripBooking) {
+    border-color:var(--ui-border);box-shadow:var(--ui-shadow)
+}
+body[data-page] :is(.card,.legalDoc,.entryForm,.staffContent,.aiAnswerBox,.msTile,.tollDesk) p,
+body.errorPage section p {max-width:68ch;line-height:1.55;overflow-wrap:anywhere;text-wrap:pretty}
+body[data-page] :is(.blockPreview,.legalDoc p,.card>small:not([role=alert],.fieldIssue),.ticketPrice small,.journeyHead p,.rail>div p,.tollDesk small) {
+    color:var(--ui-muted);font-size:14px;line-height:1.5;font-weight:450
+}
+.blockPreview,.journeyHead p,.tollDesk p {margin:4px 0 0}
+body[data-page] :is(small,.chip,.msCount,.counter,.ticketHead,.rideCount,.msTime,.fieldIssue,.auth-error,.ticketNote,.rideSort a) {
+    font-weight:500;font-size:max(13px,.8125rem);line-height:1.4
+}
+body[data-page] :is(.counter,.msCount,.rideCount) {min-width:1.5em;min-height:1.5em;text-align:center;line-height:1.5}
+body[data-page] :is(.chip,.ticketHead span,.pill) {min-height:24px;align-items:center}
+body[data-page] :is(.tile:not(.hero *),.tollEstimate,.msSearch,.memberCounts,.rules span,.ticketHead span+span) {background-color:var(--ui-fill)}
+body[data-page] :is(.tile.blue,.tile.dark,.hero .tile) {background-color:var(--grey-900);color:white}
+body[data-page] :is(.tile.blue,.tile.dark,.hero) small {color:var(--grey-100)}
+body[data-page] :is(button,.btn,.msBtn,.rideGo):not(#map *,[data-card],.journey,.msThread,.choice,.suggestions *,#carOptions *,[role=option],.poiOptions *) {
+    white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden;
+    transition:background-color var(--ui-ease),color var(--ui-ease),box-shadow var(--ui-ease),border-color var(--ui-ease)
+}
+body[data-page] :is(.btn,.msBtn,button) svg {vertical-align:middle;flex-shrink:0}
+body[data-page] :is(.journeyNav,.row,.stepNav,.msTabs,.rideActions,.requestActions,.deskMenu) svg {flex:none}
+body[data-page] :is(.entryForm,.deskBody,.tollDesk,.plannerPanel,.tripBooking,.staffContent) :is(input:not([type=hidden],[type=range],[type=radio],[type=checkbox],[type=file]),select,textarea):not([aria-invalid=true]):not(:focus) {
+    border-color:var(--ui-border);background-color:var(--grey-50);color:var(--ui-text);box-shadow:none
+}
+body[data-page] :is(.deskBody,.plannerPanel,.tripBooking,.entryForm,.tollDesk) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select) {
+    min-height:46px;max-width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums slashed-zero
+}
+body[data-page] :is(.deskBody,.plannerPanel,.entryForm,.tollDesk) .two {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--ui-md)
+}
+body[data-page] :is(.deskBody,.plannerPanel,.tollDesk) .two>label {display:grid;align-content:start;gap:6px;min-width:0;font-size:14px;font-weight:500;color:var(--grey-800)}
+body[data-page] :is(.deskBody,.plannerPanel,.tollDesk) .two>label:has(input[type=checkbox]) {display:flex;align-items:center}
+body[data-page] input::placeholder,body[data-page] textarea::placeholder {color:var(--ui-muted);opacity:1}
+body[data-page] :is(.btn:not(.soft,.danger),.entryForm button[type=submit],.rideGo,.msBtn.primary,.landingSearch button[type=submit],button.bg-brand,.stageActions button:not(.soft),.tripBooking form button:not(.soft,.danger,.link),.tollDesk button:not(.soft,.link)),.errorPage nav a:first-child {
+    background:var(--ui-brand);color:#fff;font-weight:650;background-image:linear-gradient(#00372944,#00372944)
+}
+body[data-page] :is(.btn:not(.soft,.danger),.entryForm button[type=submit],.rideGo,.msBtn.primary,.landingSearch button[type=submit],button.bg-brand,.stageActions button:not(.soft),.tollDesk button:not(.soft,.link)):hover {background:var(--ui-hover)}
+body[data-page] :is(.stepNav button[aria-current=step],.primaryNav a[aria-current=page],.deskMenu a[aria-current],.msTabs a[aria-current=page]) {background:var(--ui-soft);color:var(--ui-hover);box-shadow:none}
+body[data-page] :is(button,a,summary,input,textarea,select):focus-visible,.errorPage a:focus-visible {
+    outline:2px solid #185e80!important;outline-offset:2px!important
+}
+body[data-page] :is(input,textarea,select)[aria-invalid=true] {border-color:var(--ui-danger);box-shadow:0 0 0 2px #ad29421a}
+body[data-page] :is(.fieldIssue,.auth-error,.cabinetError,#error) {color:var(--ui-danger);line-height:1.45;overflow-wrap:anywhere}
+body[data-page] :is(#error,#routeState,#tariffStatus,#carState,.fuelQuote [role=status],.fieldIssue) {display:block;min-block-size:1.5em}
+body[data-page] .entryForm label:has(input:required):not(.tick,.choice,.hasIssue,:has(.auth-error)) {padding-bottom:1.2rem}
+body[data-page] :is(.skeleton,.msTile[aria-busy=true],.ride[aria-busy=true]) {min-height:92px;background:var(--grey-100)}
+body[data-page] :is(.aiPhoto,.aiLandscape,.cityPhoto) {background-color:var(--grey-100);overflow:hidden}
+body[data-page] #map[aria-busy=true] {background-color:var(--ui-soft)}
+body[data-page] :is(.journeyTrack,.deskMenu,.railTrack,.msReplies,.msFilters,.staffNav)[data-edge] {
+    mask-image:linear-gradient(to right,transparent,#000 var(--edge-start,0px),#000 calc(100% - var(--edge-end,0px)),transparent)
+}
+[data-edge~=left] {--edge-start:16px}
+[data-edge~=right] {--edge-end:16px}
+body[data-page] :is(blockquote,#reviews .tile p,.reviewText) {hanging-punctuation:first last;line-height:1.6;overflow-wrap:anywhere}
+@supports not (hanging-punctuation:first) {
+    body[data-page] :is(blockquote,#reviews .tile p,.reviewText)[data-quoted] {text-indent:-.45em}
+}
+.tollDesk {width:min(100%,920px);margin-inline:auto}
+.tollDesk .tollRow {padding-block:14px;border-block-start:1px solid var(--ui-border)}
+.tollDesk .tollRow small {display:block}
+.tollDesk summary,.tollEstimate summary {cursor:pointer;min-height:44px;line-height:1.5;padding-block:10px;font-weight:650;color:var(--grey-900)}
+.tollDesk details[open]>summary,.tollEstimate details[open]>summary {color:var(--ui-hover)}
+.tollDesk form.row {align-items:end}
+.tollDesk form label {min-width:0}
+.tollDesk form.row label {flex:1 1 190px}
+.tollEstimate {padding:2px 14px 12px;border:1px solid var(--ui-border);border-radius:var(--ui-md)}
+.tollEstimate small {display:block;color:var(--ui-muted);line-height:1.5}
+.tollEstimate #refreshToll {min-height:44px;margin-block:8px}
+#tollItems a {display:block;padding:10px 0;color:var(--ui-hover);font-weight:600;line-height:1.45;font-size:14px}
+@media(max-width:740px) {
+    body[data-page] :is(.deskBody,.plannerPanel,.entryForm,.tollDesk) :is(input,select,textarea) {font-size:16px}
+    body[data-page] :is(.tollDesk,.deskBody,.entryForm) .two {grid-template-columns:minmax(0,1fr)}
+    body[data-page] #tollSettings .two {grid-template-columns:minmax(0,1fr)}
+    body[data-page] .ticket .rideActions .btn {padding-inline:12px}
+    .tollDesk .row.tollRow {align-items:start}
+}
+@media(max-width:380px) {
+    body[data-page] .plannerPanel .two {grid-template-columns:minmax(0,1fr)}
+    body[data-page] #planner .stepNav button {font-size:13px;padding-inline:3px}
+}
+@media(max-height:620px) and (max-width:740px) {
+    #planner[data-sheet=full] .plannerPanel .hero {display:flex;align-items:center;gap:6px;padding:4px 8px;max-height:76px;overflow:auto}
+    #planner[data-sheet=full] .hero .totals {gap:6px}
+    #planner[data-sheet=full] .hero .totals strong {font-size:15px}
+    #planner[data-sheet=full] .hero .totals small {font-size:13px}
+    #planner[data-sheet=full] .hero .totals small:last-child {display:none}
+    #planner[data-sheet=full] .hero #budgetOpen {width:auto;flex:0 0 90px;min-height:44px;padding-inline:6px}
+}
+@media(prefers-reduced-motion:reduce) {
+    body[data-page] :is(.card,.btn,button,.journeyTrack,.msTile,.plannerPanel,.plannerMap,.railTrack,.deskMenu,.aiAnswerBox) {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.tollDesk .tollRoadNav {display:flex;flex-wrap:wrap;gap:8px;order:0}
+.tollDesk .tollRoadNav a {padding:10px 14px;min-height:44px;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:600px){
+    .tollDesk .tollRoadNav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tollDesk .tollRoadNav a {padding:10px 4px;font-size:13px}
+}

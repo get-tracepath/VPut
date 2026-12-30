@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#087666">
+<meta name="theme-color" content="#059669">
 <meta name="description" content="VPut — планирование автопутешествий, расчёт бюджета и поиск попутчиков.">
 @if(!request()->routeIs('ra.home','ra.privacy'))<meta name="robots" content="noindex,nofollow">@else
 <meta property="og:type" content="website"><meta property="og:title" content="@yield('title','VPut')"><meta property="og:description" content="Планирование автопутешествий, расчёт бюджета и поиск попутчиков."><meta property="og:url" content="{{ url()->current() }}">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/navigation.css') }}?v=guide1">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/guide.css') }}">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/workspace.css') }}">
-<script type="module" src="{{ asset('roadai-assets/js/forms.js') }}?v=4"></script>
+<script type="module" src="{{ asset('roadai-assets/js/forms.js') }}?v=5"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/design.css') }}">
 <script type="module" src="{{ asset('roadai-assets/js/design.js') }}?v=5"></script>
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
@@ -46,10 +46,12 @@
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
 <script type="module" src="/roadai-assets/js/activity.js"></script>
 <link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
+<link rel="stylesheet" href="/roadai-assets/css/finish.css?v=1">
+<script type="module" src="/roadai-assets/js/edges.js"></script>
 </head>
 <body class="club" data-page="{{ request()->route()?->getName() }}" data-root="{{ route('ra.plan') }}">
 <header class="siteHeader"><div class="wrap bar row">
-<a class="brand row" href="{{ route('ra.home') }}"><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#087666"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span><strong>V<em>Put</em></strong></a>
+<a class="brand row" href="{{ route('ra.home') }}"><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="white"/><path d="M17 7l-3 7-7 3 3-7z" fill="#059669"/><circle cx="12" cy="12" r="1" fill="white"/></svg></span><strong>V<em>Put</em></strong></a>
 @if(!request()->routeIs('ra.shared','staff.login','staff.home','ra.admin'))
 <nav class="row primaryNav" aria-label="Основное меню">
 @foreach(['plan'=>['Планировщик','M4 19h11a4 4 0 1 0 0-8H9a3 3 0 1 1 0-6h10M16 2l3 3-3 3'],'drivers'=>['Найти поездку','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6'],'people'=>['Чаты и заявки','M3 5h18v13H9l-6 4z'],'ai'=>['ИИ-помощник','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z']] as $key=>[$label,$path])

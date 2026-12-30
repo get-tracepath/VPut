@@ -152,3 +152,11 @@ Artisan::command('vput:finalize-trips', function () {
 })->purpose('Завершить поездки с истёкшим сроком подтверждения без открытых споров или SOS');
 
 \Illuminate\Support\Facades\Schedule::command('vput:finalize-trips')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('vput:check-tolls', function () {
+    $status = app(\App\RoadAI\Services\TollMonitor::class)->check();
+    $this->info($status);
+    return $status === 'ok' ? 0 : 1;
+})->purpose('Сверить тарифные документы СЗКК');
+
+\Illuminate\Support\Facades\Schedule::command('vput:check-tolls')->dailyAt('04:20')->withoutOverlapping();

@@ -57,6 +57,8 @@ class TripRequest extends FormRequest
             'departure' => 'required|date_format:Y-m-d|after_or_equal:today',
             'vehicle' => 'required|string|max:100', 'fuel' => 'required|string|max:30', 'car_id' => 'nullable|integer|min:1|max_digits:18',
             'toll_known' => 'sometimes|boolean',
+            'toll_category' => 'required_with:toll_payment|integer|between:1,4',
+            'toll_payment' => 'required_with:toll_category|string|in:cash,m11,tpass,ev,other',
         ];
     }
 }

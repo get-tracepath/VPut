@@ -1,5 +1,6 @@
 <section class="card stack" id="profile">
 <div class="row spread flow profileHeading"><h2>О себе</h2><button type="button" class="soft" data-open="prefs">Ваши интересы</button></div>
+<p class="blockPreview">Так вас увидят водители и попутчики.</p>
 <form method="post" action="{{ route('ra.edit') }}" class="stack">@csrf
 @php([$given,$family]=array_pad(explode(' ', auth()->user()->name,2),2,''))
 <div class="two"><label>Имя<input name="name" placeholder="Введите имя" maxlength="39" required value="{{ old('name',$given) }}">@error('name')<small class="cabinetError" role="alert">{{ $message }}</small>@enderror</label>

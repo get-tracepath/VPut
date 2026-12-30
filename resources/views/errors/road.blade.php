@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>{{ $code }} · {{ $title }} · VPut</title>
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
-<link rel="stylesheet" href="/roadai-assets/css/error.css?v=3"></head>
+<link rel="stylesheet" href="/roadai-assets/css/error.css?v=3"><link rel="stylesheet" href="/roadai-assets/css/finish.css?v=1"></head>
 <body class="errorPage"><main>
 <div class="land" aria-hidden="true">
 <svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 460 352" width="460" height="352" fill="none">

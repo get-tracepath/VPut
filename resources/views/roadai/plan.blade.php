@@ -12,7 +12,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 @php
 $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
-<div id="planner" @if(filled(config('navigation.tollguru'))) data-tariffs @endif data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
+<div id="planner" data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
 <button type="button" id="sheetHandle" aria-controls="budget"><span>Развернуть</span></button>
@@ -33,7 +33,14 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
 <div class="two"><label>Дата выезда<input type="date" name="departure" min="{{ today()->toDateString() }}" required></label>
 <label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
-<small id="tariffStatus" role="status"></small>
+<div class="tollEstimate">
+<details id="tollSettings"><summary>Платные дороги · <span id="tollPreview">Легковой, без скидки</span></summary>
+<div class="two">@include('roadai.parts.toll-options')</div>
+<small>Местные тарифы М-11 на 15–58 км. Выезд и ориентировочное время проезда для расчёта тарифа указаны по Москве. Льготы и скидки действуют только при подтверждении оператором.</small>
+<button type="button" class="soft" id="refreshToll">Пересчитать проезд</button>
+</details>
+<small id="tariffStatus" role="status">Для оценки постройте маршрут.</small>
+<div id="tollItems"></div></div>
 <details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
 <label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
@@ -41,7 +48,7 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div><small>Если тариф неизвестен, оставьте поле пустым. Для трасс Автодора можно <a href="https://avtodor-tr.ru/" target="_blank" rel="noopener noreferrer">проверить стоимость проезда</a>.</small></details>
 </section>
 <button type="button" data-next>Далее · Авто и бюджет →</button></div>
-<div data-stage="1" class="stack"><section class="card stack"><h2>Авто и бюджет</h2>
+<div data-stage="1" class="stack"><section class="card stack"><div><h2>Авто и бюджет</h2><p class="blockPreview">Выберите машину из гаража или введите расход вручную.</p></div>
 <label>Мои машины<select name="car_id" id="cars"><option value="">Ручной ввод</option>
 @foreach($cars as $car)<option value="{{ $car->id }}" data-fuel="{{ $car->fuel }}" data-rate="{{ $car->consumption }}">{{ $car->model }}</option>@endforeach
 </select></label>
@@ -122,4 +129,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','minutes','car_id'])+['t
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui16') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui17') }}"></script>@endpush

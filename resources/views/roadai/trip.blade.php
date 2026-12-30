@@ -60,7 +60,7 @@
 @else<p>Набор завершён или мест нет.</p>@endif
 @if(!$own && $trip->status==='open')<button class="soft" type="button" data-copy="{{ route('ra.show',$trip) }}">Поделиться маршрутом</button>@endif
 @if($trip->status==='open' && auth()->user()->can('close', $trip))
-<form action="{{ route('ra.close',$trip) }}" method="post">@csrf<button class="soft">Закрыть набор и отклонить ожидающие заявки</button></form>@endif
+<form action="{{ route('ra.close',$trip) }}" method="post">@csrf<small>Все ожидающие заявки будут отклонены.</small><button class="soft" aria-label="Закрыть набор и отклонить ожидающие заявки">Закрыть набор</button></form>@endif
 @if($own && $trip->state()==='active' && !$trip->arrival_requested_at)
 <form class="confirmCancel" method="post" action="{{ route('ra.cancel',$trip) }}">@csrf<button class="danger">Отменить поездку</button></form>
 @endif

@@ -73,6 +73,16 @@ class TripController
             if (array_key_exists('toll_known', $d)) {
                 $navigation = ($navigation ?? []) + ['toll_known' => (bool) $d['toll_known'] || $d['toll'] > 0];
             }
+            if ($path && isset($d['toll_category'],$d['toll_payment'])) {
+                $date=\Carbon\CarbonImmutable::parse($d['departure'].' '.$d['leave_time'],'Europe/Moscow');
+                $local=app(\App\RoadAI\Services\LocalTolls::class)->quote($path,$date,(int)$d['toll_category'],$d['toll_payment']);
+                if ($local['rub']===null || (float)$local['rub']!==(float)$d['toll']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['toll'=>'Тариф изменился. Пересчитайте проезд или введите сумму вручную.']);
+                }
+                $navigation['toll_items']=$local['items'];
+                $navigation['toll_category']=$d['toll_category'];
+                $navigation['toll_payment']=$d['toll_payment'];
+            }
             $trip = Trip::create(Arr::only($d, ['car_id', 'vehicle', 'fuel', 'departure', 'crew']) + [
                 'conditions' => Arr::only($d, array_keys(config('roadclub.options'))), 'leave_time' => $d['leave_time'] ?? null, 'driver_note' => $d['driver_note'] ?? null,
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
