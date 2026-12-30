@@ -21,19 +21,19 @@ export function initMap(click) {
     if (box.dataset.gisKey) {
         const script = document.createElement("script");
         let failed = false;
-        const fallback = () => {
+        const fallback = (reason = "Не удалось запустить карту 2ГИС.") => {
             if (failed) return;
             failed = true;
             gis = null;
             $("#gisSearch").hidden = true;
             box.dataset.mode = "schematic";
             render(false);
-            initYandex(click, "2ГИС недоступен. ");
+            initYandex(click, reason + " ");
         };
         script.src = "https://mapgl.2gis.com/api/js/v1";
         script.async = true;
-        const timeout = setTimeout(fallback, 12000);
-        script.onerror = () => { clearTimeout(timeout); fallback(); };
+        const timeout = setTimeout(() => fallback("2ГИС не загрузился за 12 секунд."), 12000);
+        script.onerror = () => { clearTimeout(timeout); fallback("Не удалось загрузить скрипт 2ГИС."); };
         script.onload = () => {
             clearTimeout(timeout);
             if (failed) return;
@@ -116,7 +116,7 @@ function initYandex(click, prefix = "") {
                 clearTimeout(timeout);
                 status.removeAttribute('aria-busy');
                 status.hidden = !prefix;
-                status.textContent = prefix + "Используется Яндекс Карта.";
+                status.textContent = prefix + "Открыты Яндекс Карты.";
                 render(true);
                 note.textContent =
                     "Яндекс Карты · выберите метку для просмотра места";

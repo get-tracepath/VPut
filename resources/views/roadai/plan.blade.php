@@ -7,12 +7,13 @@
 @endpush
 @section('content')
 @php
+$cityZones = json_decode(file_get_contents(resource_path('roadai/city-zones.json')), true);
 $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_path('roadai/cities.json')),true);
 @endphp
 @php
 $initial = $copy ? $copy->only(['vehicle','fuel','crew','capacity','minutes','car_id'])+['toll_known'=>$copy->tollKnown(),'km'=>$copy->meters/1000,'points'=>$copy->points->map->only(['name','lat','lon'])]+$copy->estimate->toArray() : null;
 @endphp
-<div id="planner" data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
+<div id="planner" data-zones="{{ json_encode($cityZones, JSON_UNESCAPED_UNICODE) }}" data-cities="{{ json_encode($atlasCities) }}" data-copy="{{ json_encode($initial) }}" data-city="{{ $profile->city }}" data-limit="{{ $profile->preferences_saved || $profile->interests!==null?$profile->budget:0 }}" class="stack">
 <div class="columns">
 <div class="plannerPanel">
 <button type="button" id="sheetHandle" aria-controls="budget"><span>Развернуть</span></button>
@@ -33,13 +34,29 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','capacity','minutes','ca
 <small id="routeState" role="status">Введите расстояние и время или постройте путь.</small>
 <div class="two"><label>Дата выезда<input type="date" name="departure" required></label>
 <label>Время выезда<input type="time" required name="leave_time" value="{{ $copy?->leave_time??'' }}"></label></div>
+<details class="departureZone">
+<summary id="zoneSummary">Часовой пояс выезда</summary>
 <label>Часовой пояс выезда
 <select name="departure_zone" required>
-@php($zone=$copy?->departure_zone ?? config('app.timezone'))
-@foreach(['Europe/Kaliningrad'=>'Калининград','Europe/Moscow'=>'Москва, Санкт-Петербург','Europe/Samara'=>'Самара','Asia/Yekaterinburg'=>'Екатеринбург, Тюмень','Asia/Omsk'=>'Омск','Asia/Novosibirsk'=>'Новосибирск','Asia/Irkutsk'=>'Иркутск','Asia/Yakutsk'=>'Якутск','Asia/Vladivostok'=>'Владивосток','Asia/Magadan'=>'Магадан','Asia/Kamchatka'=>'Камчатка','UTC'=>'UTC'] + [$zone=>$zone] as $id=>$city)
-<option value="{{ $id }}" @selected($zone===$id)>{{ $city }} · UTC{{ now($id)->format('P') }}</option>
+@php
+$zone = $copy?->departure_zone ?? config('app.timezone');
+$zoneNames = [
+    'UTC'=>'UTC', 'Europe/Kaliningrad'=>'Калининград', 'Europe/Moscow'=>'Москва, Санкт-Петербург',
+    'Europe/Kirov'=>'Киров', 'Europe/Volgograd'=>'Волгоград', 'Europe/Astrakhan'=>'Астрахань',
+    'Europe/Samara'=>'Самара', 'Europe/Saratov'=>'Саратов', 'Europe/Ulyanovsk'=>'Ульяновск',
+    'Asia/Yekaterinburg'=>'Екатеринбург, Тюмень', 'Asia/Omsk'=>'Омск', 'Asia/Barnaul'=>'Барнаул',
+    'Asia/Krasnoyarsk'=>'Красноярск', 'Asia/Novokuznetsk'=>'Новокузнецк', 'Asia/Novosibirsk'=>'Новосибирск',
+    'Asia/Tomsk'=>'Томск', 'Asia/Irkutsk'=>'Иркутск', 'Asia/Chita'=>'Чита', 'Asia/Yakutsk'=>'Якутск',
+    'Asia/Vladivostok'=>'Владивосток', 'Asia/Magadan'=>'Магадан', 'Asia/Sakhalin'=>'Сахалин',
+    'Asia/Anadyr'=>'Анадырь', 'Asia/Kamchatka'=>'Камчатка',
+];
+@endphp
+@foreach($zoneNames + [$zone=>$zone] as $id=>$zoneName)
+<option value="{{ $id }}" @selected($zone===$id)>{{ $zoneName }} · UTC{{ now($id)->format('P') }}</option>
 @endforeach
 </select></label>
+<button type="button" class="soft" id="zoneAuto">Определять автоматически</button>
+</details>
 <div class="tollEstimate">
 <details id="tollSettings"><summary>Платные дороги · <span id="tollPreview">Легковой, без скидки</span></summary>
 <div class="two">@include('roadai.parts.toll-options')</div>
@@ -137,4 +154,4 @@ $initial = $copy ? $copy->only(['vehicle','fuel','crew','capacity','minutes','ca
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui18') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui19') }}"></script>@endpush

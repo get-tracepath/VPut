@@ -313,20 +313,17 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/trips', $payload)->assertCreated()->assertJsonPath('budget.fuel', 0);
     }
 
-    public function test_tolls_use_only_own_cached_route_and_ruble_price(): void
+    public function test_tolls_use_only_own_cached_route_without_external_requests(): void
     {
         $this->actingAs($owner = User::factory()->create());
         $key = (string) \Illuminate\Support\Str::uuid();
         $cache = 'ra:'.$owner->id.':'.$key;
         $line = [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]];
         cache()->put($cache, ['provider' => 'OSRM', 'line' => $line], 60);
-        config(['navigation.tollguru' => 'fake']);
-        $quote = ['status' => 'OK', 'summary' => ['currency' => 'RUB'], 'route' => ['costs' => ['cash' => 420]]];
-        Http::fake(['apis.tollguru.com/*' => Http::sequence()->push($quote)->push(['summary' => ['currency' => 'USD']] + $quote)]);
-        $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()->assertJsonPath('rub', 420);
-        Http::assertSent(fn ($request) => $request['polyline'] === '_p~iF~ps|U_ulLnnqC_mqNvxq`@' && ! isset($request['user_id']));
-        cache()->put($cache, ['provider' => 'OSRM', 'line' => array_reverse($line)], 60);
-        $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()->assertJsonPath('rub', null);
+        Http::fake();
+        $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()
+            ->assertJsonPath('rub', null)->assertJsonPath('source', 'VPut');
+        Http::assertNothingSent();
         $this->actingAs(User::factory()->create())->postJson('/roadai/toll-quote', compact('key'))->assertUnprocessable();
     }
 

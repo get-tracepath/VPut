@@ -1,3 +1,4 @@
+import { departureResolver } from "./departure-zone.js";
 import { bindMapSheet } from "./map-sheet.js";
 import { electric } from "./energy.js";
 import { directory } from "./directory.js?v=gis3";
@@ -10,20 +11,39 @@ import { tollKnown, routeToll, tollStatus } from "./planner-toll.js?v=3";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
-import { initMap, draw, pins, markPaid } from "./map.js?v=ui11";
+import { initMap, draw, pins, markPaid } from "./map.js?v=ui12";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
-function updateDepartureDay() {
-    fields.departure.min = new Intl.DateTimeFormat("sv-SE", { timeZone: fields.departure_zone.value }).format(new Date());
-}
-updateDepartureDay();
-fields.departure_zone.addEventListener("input", updateDepartureDay);
 const cities = JSON.parse(config.cities),
     copy = JSON.parse(config.copy);
 const city = (name) => ({ name, lat: cities[name][0], lon: cities[name][1] });
 let aiImported = false;
 let points = Array.from({ length: 2 }, () => ({ name: "", lat: "", lon: "" }));
+const zoneField = fields.departure_zone;
+const resolveZone = departureResolver(JSON.parse(config.zones), cities, config.city);
+const defaultZone = zoneField.value;
+let override = copy ? "из поездки" : "";
+let originKey = "";
+function syncZone() {
+    const origin = points[0];
+    const next = JSON.stringify([origin.name, origin.lat, origin.lon]);
+    if (originKey && next !== originKey) override = "";
+    originKey = next;
+    const auto = resolveZone(origin, Intl.DateTimeFormat().resolvedOptions().timeZone || defaultZone);
+    const zone = override ? zoneField.value : auto.zone;
+    if (![...zoneField.options].some(o => o.value === zone)) zoneField.add(new Option(zone, zone));
+    zoneField.value = zone;
+    fields.departure.min = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(new Date());
+    const date = fields.departure.value ? new Date(fields.departure.value + "T12:00Z") : new Date();
+    const offset = new Intl.DateTimeFormat("en", {timeZone: zone, timeZoneName:"longOffset"})
+        .formatToParts(date).find(p => p.type === "timeZoneName").value.replace("GMT","UTC");
+    $("#zoneSummary").textContent = "Время выезда · " + offset + " · " + (override || auto.source);
+    $("#zoneAuto").hidden = !override;
+}
+zoneField.addEventListener("input", () => { override = "вручную"; syncZone(); });
+fields.departure.addEventListener("input", syncZone);
+$("#zoneAuto").onclick = () => { override = ""; syncZone(); updateTariff(); };
 let key = null,
     selected = -1,
     revision = 0,
@@ -125,10 +145,9 @@ async function estimateToll(data) {
         $("#paidLegend").hidden = false;
     }
     if (result.rub !== null) {
-        localEstimate = result.source === "VPut";
+        localEstimate = true;
         fields.toll.value = result.rub;
-        const note = result.source === "TollGuru" ? "Текущий тариф TollGuru" :
-            payload.departure && payload.leave_time ? "Оценка на дату поездки" : "Уточните дату и время для пересчёта";
+        const note = payload.departure && payload.leave_time ? "Оценка на дату поездки" : "Уточните дату и время для пересчёта";
         text("tariffStatus", tollStatus(result.rub, result.items.length > 0) + " · " + result.rub + " ₽ · " + note + ".");
     } else {
         text("tariffStatus", tollStatus(null) + (result.items.length ? ". Покрытие неполное. Укажите полную сумму ниже." : ". Если есть платные участки, укажите сумму ниже."));
@@ -189,6 +208,7 @@ function calculate() {
     text("totalLabel", tollKnown(fields.toll?.value) ? "ВЕСЬ БЮДЖЕТ" : "БЕЗ ПЛАТНЫХ ДОРОГ");
 }
 function invalidate(reset = true) {
+    syncZone();
     for (const id of ["altLegend", "trafficLegend", "paidLegend"])
         $("#" + id).hidden = true;
     variants = [];
@@ -826,11 +846,12 @@ if (
             Object.hasOwn(cities, from) &&
             Object.hasOwn(cities, to)
         )
-            {points = [city(from), city(to)]; if(date && date>=fields.departure.min)fields.departure.value=date;}
+            {points = [city(from), city(to)]; syncZone(); if(date && date>=fields.departure.min)fields.departure.value=date;}
     } finally {
         sessionStorage.removeItem("atlas.start");
     }
 }
+syncZone();
 const card = $("#stopCard");
 function mode(index = -1) {
     selected = index;

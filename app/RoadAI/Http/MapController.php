@@ -5,7 +5,6 @@ namespace App\RoadAI\Http;
 use App\RoadAI\Services\LocalTolls;
 use App\RoadAI\Services\Places;
 use App\RoadAI\Services\RoadNetwork;
-use App\RoadAI\Services\TollQuote;
 use App\RoadAI\Services\TrafficEvents;
 use App\RoadAI\Services\TwoGisRouting;
 use Carbon\CarbonImmutable;
@@ -22,7 +21,7 @@ class MapController
         return Cache::get('ra:'.auth()->id().':'.$key) ?? abort(422, 'Истёк расчёт. Постройте маршрут заново.');
     }
 
-    public function toll(Request $request, TollQuote $quotes): array
+    public function toll(Request $request): array
     {
         $d = $request->validate([
             'key' => 'required|uuid', 'departure' => 'sometimes|date_format:Y-m-d', 'leave_time' => 'sometimes|date_format:H:i',
@@ -35,10 +34,6 @@ class MapController
         $category = (int) ($d['category'] ?? 1);
         $payment = $d['payment'] ?? 'cash';
         $result = app(LocalTolls::class)->quote($route, CarbonImmutable::parse($date, $zone)->utc(), $category, $payment);
-        if (! $result['items'] && $category === 1 && $payment === 'cash' && ($rub = $quotes->estimate($route)) !== null) {
-            return ['rub' => $rub, 'source' => 'TollGuru', 'items' => [], 'partial' => false];
-        }
-
         return $result + ['source' => 'VPut'];
     }
 
