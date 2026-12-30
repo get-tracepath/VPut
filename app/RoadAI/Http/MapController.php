@@ -26,14 +26,15 @@ class MapController
     {
         $d = $request->validate([
             'key' => 'required|uuid', 'departure' => 'sometimes|date_format:Y-m-d', 'leave_time' => 'sometimes|date_format:H:i',
+            'departure_zone' => 'sometimes|string|timezone',
             'category' => 'sometimes|integer|between:1,4', 'payment' => 'sometimes|in:cash,m11,tpass,ev,other',
         ]);
         $route = self::cached($d['key']);
-        $zone = 'Europe/Moscow';
+        $zone = $d['departure_zone'] ?? config('app.timezone');
         $date = ($d['departure'] ?? now($zone)->toDateString()).' '.($d['leave_time'] ?? now($zone)->format('H:i'));
         $category = (int) ($d['category'] ?? 1);
         $payment = $d['payment'] ?? 'cash';
-        $result = app(LocalTolls::class)->quote($route, CarbonImmutable::parse($date, $zone), $category, $payment);
+        $result = app(LocalTolls::class)->quote($route, CarbonImmutable::parse($date, $zone)->utc(), $category, $payment);
         if (! $result['items'] && $category === 1 && $payment === 'cash' && ($rub = $quotes->estimate($route)) !== null) {
             return ['rub' => $rub, 'source' => 'TollGuru', 'items' => [], 'partial' => false];
         }

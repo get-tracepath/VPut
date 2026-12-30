@@ -7,6 +7,8 @@ use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Trip;
 use App\RoadAI\Services\Trust;
+use App\RoadAI\Services\TripSchedule;
+use Illuminate\Validation\ValidationException;
 use App\RoadAI\Models\Identity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -57,13 +59,22 @@ class TripController
                     return $existing;
                 }
             }
-            if (! empty($d['publish_seats']) && $d['departure'].' '.$d['leave_time'] < now()->format('Y-m-d H:i')) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['leave_time' => 'Это время уже прошло. Укажите новый выезд.']);
+            $zone = $d['departure_zone'] ?? config('app.timezone');
+            $capacity = $d['capacity'] ?? TripSchedule::DEFAULT_CAPACITY;
+            TripSchedule::checkCapacity($d['crew'], $d['publish_seats'] ?? 0, $capacity, 'capacity');
+            if ($d['departure'] < today($zone)->toDateString()) {
+                throw ValidationException::withMessages(['departure' => 'Выберите сегодня или более позднюю дату.']);
             }
             $path = empty($d['key']) ? null : MapController::cached($d['key']);
+            $minutes = $path['minutes'] ?? $d['minutes'];
+            $interval = TripSchedule::interval($d['departure'], $d['leave_time'], $zone, $minutes);
+            if (! empty($d['publish_seats']) && $interval['departure_utc'] < now('UTC')->startOfMinute()->toDateTimeString()) {
+                throw ValidationException::withMessages(['leave_time' => 'Это время уже прошло. Укажите новый выезд.']);
+            }
+            TripSchedule::check(auth()->id(), $interval['departure_utc'], $interval['arrival_utc']);
             if ($path) {
                 if ($path['points'] != $d['points']) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['points' => 'Маршрут изменён. Постройте его заново.']);
+                    throw ValidationException::withMessages(['points' => 'Маршрут изменён. Постройте его заново.']);
                 }
             }
             if (! empty($d['car_id'])) {
@@ -74,10 +85,10 @@ class TripController
                 $navigation = ($navigation ?? []) + ['toll_known' => (bool) $d['toll_known'] || $d['toll'] > 0];
             }
             if ($path && isset($d['toll_category'],$d['toll_payment'])) {
-                $date=\Carbon\CarbonImmutable::parse($d['departure'].' '.$d['leave_time'],'Europe/Moscow');
+                $date = \Carbon\CarbonImmutable::parse($interval['departure_utc'], 'UTC');
                 $local=app(\App\RoadAI\Services\LocalTolls::class)->quote($path,$date,(int)$d['toll_category'],$d['toll_payment']);
                 if ($local['rub']===null || (float)$local['rub']!==(float)$d['toll']) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['toll'=>'Тариф изменился. Пересчитайте проезд или введите сумму вручную.']);
+                    throw ValidationException::withMessages(['toll'=>'Тариф изменился. Пересчитайте проезд или введите сумму вручную.']);
                 }
                 $navigation['toll_items']=$local['items'];
                 $navigation['toll_category']=$d['toll_category'];
@@ -88,7 +99,7 @@ class TripController
                 'crosses' => isset($path['borders']) ? count($path['borders']) > 0 : null,
                 'status' => empty($d['publish_seats']) ? 'private' : 'open', 'seats' => $d['publish_seats'] ?? 0,
                 'user_id' => auth()->id(), 'meters' => $path['meters'] ?? round($d['km'] * 1000),
-                'minutes' => $path['minutes'] ?? $d['minutes'], 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
+                'departure_zone' => $zone, 'capacity' => $capacity, 'minutes' => $minutes, 'source' => $path ? ($path['provider'] ?? 'OSRM') : 'Вручную', 'navigation' => $navigation,
             ]);
             if ($requestId) {
                 $trip->forceFill(['request_id' => $requestId, 'request_hash' => $hash])->save();
@@ -104,14 +115,17 @@ class TripController
         return response()->json(['url' => route('ra.show', $trip), 'budget' => $trip->cost()], 201);
     }
 
-    public function show(Trip $trip)
+    public function show(Request $r, Trip $trip)
     {
         abort_if(Trust::blocked($trip->user_id), 404);
         $own = $trip->user_id == auth()->id();
         $me = $trip->members->firstWhere('user_id', auth()->id());
         Gate::authorize('view', $trip);
 
-        return view('roadai.trip', compact('trip', 'own', 'me') + [
+        $input = $r->validate(['seats' => 'sometimes|integer|between:1,12']);
+        $requested = $me && ! $me->withdrawn_at ? $me->seats : (int) ($input['seats'] ?? 1);
+
+        return view('roadai.trip', compact('trip', 'own', 'me', 'requested') + [
             'reviewed' => Review::where('trip_id', $trip->id)->where('author_id', auth()->id())->pluck('target_id'),
             'distress' => ($own || $me?->status === 'accepted')
                 ? DB::table('ra_distress')->where('trip_id', $trip->id)->where('user_id', auth()->id())->latest('id')->first()

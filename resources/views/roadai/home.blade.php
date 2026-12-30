@@ -16,7 +16,7 @@ $atlasCities = config('roadai.cities') + json_decode(file_get_contents(resource_
 <label><span class="searchLabel">Откуда</span><span class="searchIcon" aria-hidden="true">○</span><input required list="towns" id="from" name="from" placeholder="Откуда" autocomplete="off"></label>
 <button type="button" id="reverse" aria-label="Поменять города местами">⇄</button>
 <label><span class="searchLabel">Куда</span><span class="searchIcon" aria-hidden="true">⌖</span><input required list="towns" id="to" name="to" placeholder="Куда" autocomplete="off"></label>
-<label><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today()->toDateString() }}"></label>
+<label><span class="searchLabel">Дата выезда</span><input type="date" id="startDate" name="date" min="{{ today('Etc/GMT+12')->toDateString() }}"></label>
 <label><span class="searchLabel">Мест</span><span class="seatLabel" aria-hidden="true">Мест</span><input type="number" id="heroSeats" name="seats" min="1" max="12" value="1"></label>
 <button type="submit">Найти поездку</button>
 <datalist id="towns">@foreach($atlasCities as $city=>$xy)<option value="{{ $city }}"></option>@endforeach</datalist>

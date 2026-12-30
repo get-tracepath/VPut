@@ -217,6 +217,7 @@ class RoadWorkspaceTest extends TestCase
         ]]);
         $this->get($url)->assertOk()->assertSee('На маршруте есть платные участки')->assertDontSee('298–419.8');
 
+        $payload['departure'] = today()->addDays(2)->toDateString();
         $payload['toll_known'] = true;
         $url = $this->postJson('/roadai/trips', $payload)->assertCreated()->json('url');
         $this->get($url)->assertOk()->assertSee('Бюджет поездки')->assertDontSee('Не учтены');

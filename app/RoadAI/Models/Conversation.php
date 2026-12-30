@@ -34,7 +34,7 @@ class Conversation extends Member
 
     public function writable(): bool
     {
-        return ! $this->trip->cancelled_at && ! $this->trip->completed_at && ($this->trip->started_at || $this->trip->departure >= today()->toDateString()) &&
+        return ! $this->trip->cancelled_at && ! $this->trip->completed_at && ($this->trip->started_at || $this->trip->departure_day_end_utc > now('UTC')->toDateTimeString()) &&
             (($this->status === 'pending' && $this->trip->status === 'open') ||
             ($this->status === 'accepted' && in_array($this->trip->status, ['open', 'closed'], true)));
     }
@@ -53,7 +53,7 @@ class Conversation extends Member
             ->when($filter === 'archive', fn ($q) => $q->whereNot(fn ($live) => $live
                 ->whereIn('status', ['pending', 'accepted'])
                 ->whereHas('trip', fn ($t) => $t->whereNull('cancelled_at')->whereNull('completed_at')
-                    ->where(fn ($dates) => $dates->whereNotNull('started_at')->orWhere('departure', '>=', today()->toDateString()))
+                    ->where(fn ($dates) => $dates->whereNotNull('started_at')->orWhere('departure_day_end_utc', '>', now('UTC')->toDateTimeString()))
                     ->where(fn ($state) => $state->where('ra_trips.status', 'open')
                         ->orWhere(fn ($closed) => $closed->where('ra_trips.status', 'closed')->where('ra_members.status', 'accepted'))))))
             ->when($search !== '', function ($q) use ($search) {

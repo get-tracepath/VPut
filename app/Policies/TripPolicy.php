@@ -23,7 +23,7 @@ final class TripPolicy
     {
         return $this->manage($user, $trip)
             || $trip->members->contains(fn ($member) => (int) $member->user_id === (int) $user->id && $member->status === 'accepted')
-            || ($trip->status === 'open' && $trip->departure >= today()->toDateString())
+            || ($trip->status === 'open' && $trip->departure >= today($trip->departure_zone)->toDateString())
             || ($trip->status !== 'private' && $this->staff($user));
     }
 

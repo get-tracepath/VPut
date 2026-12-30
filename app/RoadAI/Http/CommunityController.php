@@ -3,6 +3,8 @@
 namespace App\RoadAI\Http;
 
 use App\Models\Review;
+use App\Models\User;
+use App\RoadAI\Services\TripSchedule;
 use App\Models\Trip;
 use App\RoadAI\Models\Identity;
 use App\RoadAI\Services\TripEvents;
@@ -18,7 +20,7 @@ class CommunityController
     {
         DB::transaction(function () use ($trip, $action) {
             $locked = Trip::lockForUpdate()->findOrFail($trip->id);
-            if ($locked->status !== 'open' || ! $locked->upcomingDeparture()) {
+            if ($locked->cancelled_at || $locked->completed_at || $locked->status !== 'open' || ! $locked->upcomingDeparture()) {
                 throw ValidationException::withMessages(['trip' => 'Набор завершён.']);
             }
             $action($locked);
@@ -35,8 +37,14 @@ class CommunityController
             throw ValidationException::withMessages(['trip' => 'Уточните маршрут перед публикацией.']);
         }
         $d = $r->validate(['seats' => 'required|integer|between:1,12']);
-        abort_unless(Trip::whereKey($trip->id)->where('status', 'private')->upcoming()
-            ->update($d + ['status' => 'open']), 409);
+        DB::transaction(function () use ($trip, $d) {
+            $t = Trip::lockForUpdate()->findOrFail($trip->id);
+            User::lockForUpdate()->findOrFail($t->user_id);
+            abort_unless($t->status === 'private' && $t->upcomingDeparture() && ! $t->cancelled_at, 409);
+            TripSchedule::checkCapacity($t->crew, $d['seats'], $t->capacity, 'seats');
+            TripSchedule::check($t->user_id, $t->departure_utc, $t->arrival_utc, $t->id);
+            $t->update($d + ['status' => 'open']);
+        });
 
         return to_route('ra.people');
     }
@@ -60,21 +68,31 @@ class CommunityController
     public function join(Request $r, Trip $trip)
     {
         Identity::requirePhone();
-        $d = $r->validate(['passenger_note' => 'nullable|string|max:350']);
+        $d = $r->validate(['passenger_note' => 'nullable|string|max:350', 'seats' => 'sometimes|integer|between:1,12']);
+        $seats = (int) ($d['seats'] ?? 1);
 
-        return $this->change($trip, function ($t) use ($d) {
+        return $this->change($trip, function ($t) use ($d, $seats) {
+            $user = auth()->id();
+            User::lockForUpdate()->findOrFail($user);
             Gate::authorize('join', $t);
             abort_if($t->ambiguous(), 409);
-            abort_if($t->accepted()->count() >= $t->seats, 409);
-            $m = $t->members()->firstOrCreate(['user_id' => auth()->id()], ['status' => 'pending'] + $d);
-            if ($m->withdrawn_at) {
-                $m->update(['status' => 'pending', 'withdrawn_at' => null, 'passenger_note' => $d['passenger_note'] ?? null]);
-                TripEvents::emit($t, 'request', $t->user_id, $m);
-            } elseif ($m->wasRecentlyCreated) {
-                TripEvents::emit($t, 'request', $t->user_id, $m);
-            } elseif ($m->status === 'declined') {
-                throw ValidationException::withMessages(['trip' => 'Водитель отклонил заявку.']);
+            $m = $t->members()->firstOrNew(['user_id' => $user]);
+            if ($m->exists && ! $m->withdrawn_at) {
+                if ($m->status === 'declined') {
+                    throw ValidationException::withMessages(['trip' => 'Водитель отклонил заявку.']);
+                }
+                if ((int) $m->seats !== $seats) {
+                    throw ValidationException::withMessages(['seats' => 'Сначала отзовите предыдущую заявку.']);
+                }
+
+                return;
             }
+            if ($seats > $t->availableSeats()) {
+                throw ValidationException::withMessages(['seats' => 'Недостаточно мест. Сейчас свободно: '.$t->availableSeats().'.']);
+            }
+            TripSchedule::check($user, $t->departure_utc, $t->arrival_utc, $t->id, 'trip');
+            $m->fill(['status' => 'pending', 'seats' => $seats, 'withdrawn_at' => null, 'passenger_note' => $d['passenger_note'] ?? null])->save();
+            TripEvents::emit($t, 'request', $t->user_id, $m);
         });
     }
 
@@ -85,13 +103,15 @@ class CommunityController
 
         $result = $this->change($trip, function ($t) use ($d) {
             Gate::authorize('manage', $t);
-            $member = $t->members()->where('status', 'pending')->findOrFail($d['member']);
+            $member = $t->members()->where('status', 'pending')->lockForUpdate()->findOrFail($d['member']);
             if ($d['status'] === 'accepted') {
+                User::lockForUpdate()->findOrFail($member->user_id);
                 Identity::requirePhone();
                 abort_if(Trust::blocked($member->user_id), 403);
-            }
-            if ($d['status'] === 'accepted' && $t->accepted()->count() >= $t->seats) {
-                throw ValidationException::withMessages(['member' => 'Свободных мест больше нет.']);
+                if ($member->seats > $t->availableSeats($member->id)) {
+                    throw ValidationException::withMessages(['member' => 'Недостаточно мест для всей заявки.']);
+                }
+                TripSchedule::check($member->user_id, $t->departure_utc, $t->arrival_utc, $t->id, 'member');
             }
             $member->update(['status' => $d['status']]);
             TripEvents::emit($t, $d['status'], $member->user_id, $member);

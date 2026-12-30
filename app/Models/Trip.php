@@ -4,28 +4,71 @@ namespace App\Models;
 
 use App\RoadAI\Services\Budget;
 use App\RoadAI\Services\RouteEnds;
+use App\RoadAI\Services\TripSchedule;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 class Trip extends Model
 {
     protected $table = 'ra_trips';
 
-    protected $fillable = ['user_id', 'car_id', 'vehicle', 'fuel', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
+    protected $fillable = ['user_id', 'car_id', 'vehicle', 'fuel', 'capacity', 'departure_zone', 'departure', 'crew', 'conditions', 'leave_time', 'driver_note', 'crosses', 'status', 'seats', 'meters', 'minutes', 'source', 'navigation', 'share', 'cancelled_at', 'completed_at'];
 
-    protected $casts = ['navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean', 'cancelled_at' => 'datetime', 'completed_at' => 'datetime', 'started_at' => 'datetime', 'arrival_requested_at' => 'datetime', 'confirmation_deadline_at' => 'datetime'];
+    protected $casts = [
+        'navigation' => 'array', 'conditions' => 'array', 'crosses' => 'boolean',
+        'cancelled_at' => TripInstant::class, 'completed_at' => TripInstant::class,
+        'started_at' => TripInstant::class, 'arrival_requested_at' => TripInstant::class,
+        'confirmation_deadline_at' => TripInstant::class, 'arrival_reminded_at' => TripInstant::class,
+    ];
 
-    // Times use the application timezone. Legacy rows may have no departure time.
+    protected static function booted(): void
+    {
+        static::saving(function (Trip $trip) {
+            if ($trip->isDirty(['crew', 'capacity', 'seats'])) {
+                $trip->capacity ??= TripSchedule::DEFAULT_CAPACITY;
+                TripSchedule::checkCapacity($trip->crew, $trip->seats ?? 0, $trip->capacity, 'capacity');
+            }
+            if ($trip->isDirty(['departure', 'leave_time', 'departure_zone', 'minutes'])) {
+                $trip->departure_zone ??= config('app.timezone');
+                $trip->forceFill(TripSchedule::interval($trip->departure, $trip->leave_time, $trip->departure_zone, $trip->minutes));
+            }
+        });
+    }
+
     public function scopeUpcoming($query)
     {
-        $now = now();
-        return $query->where(fn ($q) => $q->where('departure', '>', $now->toDateString())
-            ->orWhere(fn ($today) => $today->where('departure', $now->toDateString())
-                ->where(fn ($time) => $time->whereNull('leave_time')->orWhere('leave_time', '>=', $now->format('H:i')))));
+        return $query->where(fn ($q) => $q->where('departure_utc', '>=', now('UTC')->startOfMinute()->toDateTimeString())
+            ->orWhere(fn ($legacy) => $legacy->whereNull('leave_time')->where('departure_day_end_utc', '>', now('UTC')->toDateTimeString())));
     }
 
     public function upcomingDeparture(): bool
     {
-        return $this->departure.' '.substr($this->leave_time ?: '23:59', 0, 5) >= now()->format('Y-m-d H:i');
+        return $this->leave_time
+            ? $this->departure_utc >= now('UTC')->startOfMinute()->toDateTimeString()
+            : $this->departure_day_end_utc > now('UTC')->toDateTimeString();
+    }
+
+    public function localTime(string $column = 'departure_utc'): ?CarbonImmutable
+    {
+        return $this->leave_time ? CarbonImmutable::parse($this->$column, 'UTC')->setTimezone($this->departure_zone) : null;
+    }
+
+    public function scopeWithSeats($query, int $needed = 1, ?int $viewer = null)
+    {
+        return $query->whereRaw('ra_trips.crew + ra_trips.seats <= ra_trips.capacity')
+            ->whereRaw("ra_trips.seats >= ? + (select coalesce(sum(m.seats),0) from ra_members m
+                where m.trip_id = ra_trips.id and m.status in ('pending','accepted') and m.user_id <> ?)", [$needed, $viewer ?? 0]);
+    }
+
+    public function availableSeats(?int $except = null): int
+    {
+        if ($this->crew + $this->seats > $this->capacity) {
+            return 0;
+        }
+        $held = $this->members->whereIn('status', ['pending', 'accepted'])
+            ->reject(fn ($m) => $m->id === $except)->sum('seats');
+
+        return max(0, $this->seats - $held);
     }
 
     public function state()
@@ -121,6 +164,7 @@ class Trip extends Model
 
         return $this->navigation['toll_known'] ?? (
             ($this->navigation['provider'] ?? null) === 'TomTom'
+            && ! empty($this->navigation['segments'])
             && is_array($this->navigation['segments'] ?? null)
             && collect($this->navigation['segments'])->every(fn ($segment) => $segment['type'] === 'traffic')
         );
@@ -128,6 +172,6 @@ class Trip extends Model
 
     public function cost(int $extra = 0): array
     {
-        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->count() + $extra);
+        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->sum('seats') + $extra);
     }
 }

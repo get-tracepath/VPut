@@ -117,7 +117,7 @@ final class LocalTolls
         foreach ($trips as $trip) {
             $road = $roads[$trip['road']];
             $neva = $road->status !== 'manual';
-            $time = $departure->addMinutes((int) round($route['minutes'] * $trip['start'] / $distance))->setTimezone($road->zone);
+            $time = $departure->utc()->addMinutes((int) round($route['minutes'] * $trip['start'] / $distance))->setTimezone($road->zone);
             $date = $time->subHour()->toDateString();
             $tariff = DB::table('toll_tariffs')->where(['road_id' => $road->id, 'origin' => $trip['from'], 'destination' => $trip['to'], 'payment' => $payment, 'category' => $category, 'enabled' => true])
                 ->where('starts', '<=', $date)->where('ends', '>=', $date)->latest('id')->first();
@@ -130,7 +130,7 @@ final class LocalTolls
             } else {
                 $partial = true;
             }
-            $items[] = ['name' => $road->name.' · '.$trip['from'].' → '.$trip['to'], 'rub' => $price, 'time' => $time->format('d.m H:i'),
+            $items[] = ['name' => $road->name.' · '.$trip['from'].' → '.$trip['to'], 'rub' => $price, 'time' => $time->format('d.m H:i'), 'offset' => $time->format('P'),
                 'source' => $tariff->source ?? $road->source, 'start' => $trip['first'] - 1, 'end' => $trip['last']];
         }
         foreach ($route['segments'] ?? [] as $segment) {

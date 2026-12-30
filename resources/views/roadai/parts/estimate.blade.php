@@ -16,7 +16,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 <div><b class="chip">Смета · {{ $trip->source }}</b>@if(!empty($tripOverview))<h2>Расходы по категориям</h2>@else<h1>{{ $trip->title() }}</h1>@endif
 <div @class(['printTripMeta'=>!empty($tripOverview)])>
 @if($trip->points->count()>2)<p>Остановки · {{ $trip->points->slice(1,-1)->pluck('name')->implode(' → ') }}</p>@endif
-<p>{{ $trip->departure }} {{ $trip->leave_time }} · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p>
+<p>{{ $trip->departure }} {{ $trip->leave_time }}@if($trip->leave_time) UTC{{ $trip->localTime()->format('P') }}@endif · {{ $trip->meters/1000 }} км · {{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин · {{ $trip->vehicle }} · {{ $trip->fuel }}</p>
 </div>
 </div>
 <div class="two"><div class="tile"><small>{{ $tollKnown ? "Бюджет поездки" : "Бюджет без платных дорог" }}</small><h2>{{ $rub($c['total']) }}</h2></div>
@@ -28,7 +28,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 <details><summary>Проезд по участкам</summary>
 <small>Категория {{ $trip->navigation['toll_category'] }} · {{ config('navigation.toll_payments.'.$trip->navigation['toll_payment']) }} · Оценка по московскому времени</small>
 @foreach($trip->navigation['toll_items'] as $pass)
-<p>{{ $pass['name'] }} · {{ $pass['time'] }} · <strong>{{ $pass['rub'] }} ₽</strong></p>
+<p>{{ $pass['name'] }} · {{ $pass['time'] }}@isset($pass['offset']) UTC{{ $pass['offset'] }}@endisset · <strong>{{ $pass['rub'] }} ₽</strong></p>
 @endforeach
 </details>
 @endif

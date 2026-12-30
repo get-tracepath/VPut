@@ -78,7 +78,7 @@
 <form class="row flow" action="{{ route('staff.home') }}#bookings"><label>Статус<select name="request_state"><option value="">Все</option>@foreach(['pending'=>'На рассмотрении','accepted'=>'Приняты','declined'=>'Отклонены'] as $key=>$name)<option value="{{ $key }}" @selected(($filters['request_state']??'')===$key)>{{ $name }}</option>@endforeach</select></label><button>Показать</button></form>
 <div class="tableWrap"><table><thead><tr><th>Поездка</th><th>Пассажир</th><th>Водитель</th><th>Статус</th><th>Дата заявки</th></tr></thead><tbody>
 @forelse($bookings as $booking)
-<tr><td><a href="{{ route('ra.show',$booking->trip_id) }}">№ {{ $booking->trip_id }} · {{ $booking->trip->title() }}</a></td><td>{{ $booking->user?->name??'Удалён' }}</td><td>{{ $booking->trip->owner?->name??'Удалён' }}</td><td>{{ match($booking->status){'pending'=>'На рассмотрении','accepted'=>'Принята','declined'=>'Отклонена',default=>$booking->status} }}</td><td>{{ $booking->created_at }}</td></tr>
+<tr><td><a href="{{ route('ra.show',$booking->trip_id) }}">№ {{ $booking->trip_id }} · {{ $booking->trip->title() }}</a></td><td>{{ $booking->user?->name??'Удалён' }}</td><td>{{ $booking->trip->owner?->name??'Удалён' }}</td><td>{{ match($booking->status){'pending'=>'На рассмотрении','accepted'=>'Принята','declined'=>'Отклонена',default=>$booking->status} }} · мест: {{ $booking->seats }}</td><td>{{ $booking->created_at }}</td></tr>
 @empty<tr><td colspan="5">Нет заявок</td></tr>@endforelse
 </tbody></table></div>@include('roadai.parts.pages',['list'=>$bookings->fragment('bookings')])</section>
 <div id="checks">@include('roadai.parts.moderation')</div>

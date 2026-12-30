@@ -3,7 +3,7 @@ name: VPut tests
 on:
   pull_request:
   push:
-    branches: [main, feature/vput-design]
+    branches: [main, vput/design]
 
 permissions:
   contents: read

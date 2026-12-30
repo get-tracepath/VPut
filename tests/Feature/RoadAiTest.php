@@ -30,6 +30,111 @@ class RoadAiTest extends TestCase
         ];
     }
 
+    private function travellers(int $count)
+    {
+        return User::factory()->count($count)->afterCreating(fn ($user) =>
+            PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
+    }
+
+    public function test_group_booking_holds_all_seats_and_releases_them_on_withdrawal_or_decline(): void
+    {
+        [$driver, $guest, $other] = $this->travellers(3);
+        $url = $this->actingAs($driver)->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())
+            ->assertCreated()->json('url');
+        $t = Trip::sole();
+        $this->actingAs($guest)->get('/roadai/drivers?seats=3&sort=price')->assertOk()->assertSee($url.'?seats=3');
+        $this->get($url.'?seats=3')->assertOk()->assertSee('value="3" data-price="', false)->assertSee('selected>3</option>', false);
+        foreach ([0, -1, 1.5, 4, 13] as $qty) {
+            $this->postJson($url.'/join', ['seats' => $qty])->assertUnprocessable()->assertJsonValidationErrors('seats');
+        }
+        $this->post($url.'/join', ['seats' => 3])->assertSessionHasNoErrors();
+        $this->post($url.'/join', ['seats' => 3])->assertSessionHasNoErrors();
+        $m = Member::sole();
+        $this->assertSame(3, $m->seats);
+        $this->assertSame(0, $t->availableSeats());
+        $this->actingAs($other)->get('/roadai/drivers')->assertOk()->assertDontSee($url);
+        $this->postJson($url.'/join')->assertUnprocessable()->assertJsonValidationErrors('seats');
+        $decision = ['member' => $m->id, 'status' => 'accepted'];
+        $t->update(['seats' => 2]);
+        $this->actingAs($driver)->postJson($url.'/decide', $decision)->assertUnprocessable()->assertJsonValidationErrors('member');
+        $t->update(['seats' => 3]);
+        $this->post($url.'/decide', $decision)->assertSessionHasNoErrors();
+        $this->assertSame(5, $t->refresh()->cost()['people']);
+        $this->assertSame(0, $t->availableSeats());
+        $this->actingAs($guest)->post($url.'/withdraw')->assertSessionHasNoErrors();
+        $this->assertSame(3, $t->refresh()->availableSeats());
+        $this->post($url.'/join', ['seats' => 2])->assertSessionHasNoErrors();
+        $this->assertSame(1, $t->refresh()->availableSeats());
+        $this->actingAs($driver)->post($url.'/decide', ['status' => 'declined'] + $decision)->assertSessionHasNoErrors();
+        $this->assertSame(3, $t->refresh()->availableSeats());
+    }
+
+    public function test_capacity_is_enforced_for_saving_and_later_publication(): void
+    {
+        [$driver] = $this->travellers(1);
+        $this->actingAs($driver);
+        foreach ([['capacity' => 1], ['publish_seats' => 4], ['capacity' => 4, 'publish_seats' => 3], ['capacity' => 0]] as $input) {
+            $this->postJson('/roadai/trips', $input + $this->data())->assertUnprocessable()->assertJsonValidationErrors('capacity');
+        }
+        $this->assertDatabaseCount('ra_trips', 0);
+        $url = $this->postJson('/roadai/trips', ['capacity' => 7] + $this->data())->assertCreated()->json('url');
+        $this->postJson($url.'/publish', ['seats' => 6, 'capacity' => 9])->assertUnprocessable()->assertJsonValidationErrors('seats');
+        $this->post($url.'/publish', ['seats' => 5])->assertSessionHasNoErrors();
+        $this->assertSame(5, Trip::sole()->availableSeats());
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        Trip::sole()->update(['capacity' => 6]);
+    }
+
+    public function test_schedule_is_utc_and_blocks_overlaps_across_roles_and_midnight_but_allows_adjacent_trips(): void
+    {
+        [$driver, $guest, $other] = $this->travellers(3);
+        $day = today()->addDays(2);
+        $a = ['departure' => $day->toDateString(), 'departure_zone' => 'Europe/Moscow', 'leave_time' => '23:30',
+            'minutes' => 90, 'publish_seats' => 2] + $this->data();
+        $b = ['departure' => $day->copy()->addDay()->toDateString(), 'departure_zone' => 'Asia/Yekaterinburg', 'leave_time' => '02:59'] + $a;
+        $first = $this->actingAs($driver)->postJson('/roadai/trips', $a)->assertCreated()->json('url');
+        $this->assertSame($day->toDateString().' 20:30:00', Trip::sole()->departure_utc);
+        $this->assertSame($day->toDateString().' 22:00:00', Trip::sole()->arrival_utc);
+        $this->postJson('/roadai/trips', $b)->assertUnprocessable()->assertJsonValidationErrors('leave_time');
+        $this->postJson('/roadai/trips', ['leave_time' => '03:00'] + $b)->assertCreated();
+        $second = $this->actingAs($other)->postJson('/roadai/trips', $b)->assertCreated()->json('url');
+        $this->postJson($first.'/join')->assertUnprocessable()->assertJsonValidationErrors('trip');
+        $this->actingAs($guest)->post($first.'/join')->assertSessionHasNoErrors();
+        $this->postJson($second.'/join')->assertUnprocessable()->assertJsonValidationErrors('trip');
+        $this->postJson('/roadai/trips', $b)->assertUnprocessable()->assertJsonValidationErrors('leave_time');
+        $this->actingAs($driver)->post($first.'/decide', ['member' => Member::sole()->id, 'status' => 'accepted'])->assertSessionHasNoErrors();
+        $this->actingAs($guest)->postJson($second.'/join')->assertUnprocessable()->assertJsonValidationErrors('trip');
+        $this->actingAs($other)->post($second.'/cancel')->assertSessionHasNoErrors();
+        $this->post($first.'/join')->assertSessionHasNoErrors();
+    }
+
+    public function test_acceptance_rechecks_the_passenger_schedule_and_cancelling_a_private_trip_frees_time(): void
+    {
+        [$driver, $guest] = $this->travellers(2);
+        $url = $this->actingAs($driver)->postJson('/roadai/trips', ['publish_seats' => 2] + $this->data())->assertCreated()->json('url');
+        $this->actingAs($guest)->post($url.'/join')->assertSessionHasNoErrors();
+        $private = $this->postJson('/roadai/trips', ['departure' => today()->addDays(3)->toDateString()] + $this->data())->assertCreated()->json('url');
+        Trip::where('user_id', $guest->id)->sole()->update(['departure' => $this->data()['departure']]);
+        $decision = ['member' => Member::sole()->id, 'status' => 'accepted'];
+        $this->actingAs($driver)->postJson($url.'/decide', $decision)->assertUnprocessable()->assertJsonValidationErrors('member');
+        $this->actingAs($guest)->post($private.'/cancel')->assertSessionHasNoErrors();
+        $this->actingAs($driver)->post($url.'/decide', $decision)->assertSessionHasNoErrors();
+        $this->assertSame('accepted', Member::sole()->status);
+    }
+
+    public function test_search_and_booking_use_the_departure_zone_across_a_local_day_boundary(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2027-01-03 00:45', 'Asia/Yekaterinburg'));
+        [$driver, $guest] = $this->travellers(2);
+        $input = ['departure' => '2027-01-02', 'leave_time' => '23:00', 'departure_zone' => 'Europe/Moscow', 'publish_seats' => 1] + $this->data();
+        $url = $this->actingAs($driver)->postJson('/roadai/trips', $input)->assertCreated()->json('url');
+        $this->actingAs($guest)->get('/roadai/drivers?date=2027-01-02')->assertOk()->assertSee($url);
+        $this->get($url)->assertOk()->assertSee('UTC+03:00');
+        $this->travel(16)->minutes();
+        $this->get('/roadai/drivers')->assertOk()->assertDontSee($url);
+        $this->postJson($url.'/join')->assertUnprocessable()->assertJsonValidationErrors('trip');
+    }
+
     public function test_private_objects_are_scoped_and_identifiers_are_unambiguous(): void
     {
         [$owner, $other] = User::factory()->count(2)->create();
@@ -235,10 +340,16 @@ class RoadAiTest extends TestCase
         cache()->put('ra:'.$user->id.':'.$key,compact('points','line')+['provider'=>'OSRM','minutes'=>10,'meters'=>1000],60);
         $when=['departure'=>'2026-12-29','leave_time'=>'12:00','key'=>$key];
         $this->postJson('/roadai/toll-quote',$when)->assertOk()->assertJsonPath('rub',500);
+        $night = ['leave_time' => '07:30', 'departure_zone' => 'Asia/Yekaterinburg'] + $when;
+        $this->postJson('/roadai/toll-quote', $night)->assertOk()->assertJsonPath('rub', 110)->assertJsonPath('items.0.time', '29.12 05:30');
+        $this->postJson('/roadai/toll-quote', ['departure_zone' => 'Europe/Moscow'] + $night)->assertOk()->assertJsonPath('rub', 500);
+        $this->postJson('/roadai/toll-quote', ['departure_zone' => 'Invalid/Area'] + $night)->assertUnprocessable();
         $payload=$when+['points'=>$points,'toll_category'=>1,'toll_payment'=>'cash','toll'=>500,'toll_known'=>true]+$this->data();
         $this->postJson('/roadai/trips',['toll'=>99]+$payload)->assertUnprocessable()->assertJsonValidationErrors('toll');
         $this->postJson('/roadai/trips',$payload)->assertCreated();
         $this->get(route('ra.show',Trip::sole()))->assertOk()->assertSee('Проезд по участкам');
+        $this->postJson('/roadai/trips', ['toll' => 110] + $night + $payload)->assertCreated();
+        $this->assertDatabaseHas('ra_trips', ['departure_utc' => '2026-12-29 02:30:00', 'arrival_utc' => '2026-12-29 02:40:00']);
     }
 
     public function test_quote_matches_saved_budget(): void
@@ -305,12 +416,13 @@ class RoadAiTest extends TestCase
         $this->post($url.'/publish', ['seats' => 1])->assertRedirect();
         $this->actingAs($guest)->get('/roadai/people')->assertOk();
         $this->post($url.'/join')->assertRedirect();
-        $this->actingAs($third)->post($url.'/join')->assertRedirect();
+        $this->actingAs($third)->postJson($url.'/join')->assertUnprocessable()->assertJsonValidationErrors('seats');
         $decision = ['member' => Member::where('user_id', $guest->id)->first()->id, 'status' => 'accepted'];
         $this->post($url.'/decide', $decision)->assertForbidden();
         $this->actingAs($owner)->get($url)->assertOk();
         $this->post($url.'/decide', $decision)->assertRedirect();
-        $decision['member'] = Member::where('user_id', $third->id)->first()->id;
+        // A legacy pending request must not overbook an already filled trip.
+        $decision['member'] = $t->members()->create(['user_id' => $third->id, 'status' => 'pending'])->id;
         $this->postJson($url.'/decide', $decision)->assertUnprocessable();
         $this->assertSame(3, $t->refresh()->cost()['people']);
         $this->get('/roadai/account')->assertOk();
@@ -327,6 +439,8 @@ class RoadAiTest extends TestCase
         $this->actingAs($owner)->post($url.'/complete')->assertStatus(409);
         $this->post($url.'/start')->assertRedirect();
         $this->assertSame('in_progress', $t->fresh()->phase());
+        $this->assertEqualsWithDelta(now()->timestamp, $t->fresh()->started_at->timestamp, 2);
+        $this->assertSame($t->fresh()->started_at->utc()->toDateTimeString(), $t->fresh()->getRawOriginal('started_at'));
         $this->post($url.'/start')->assertStatus(409);
         $this->actingAs($guest)->post($url.'/withdraw')->assertStatus(409);
         $this->actingAs($owner)->post($url.'/complete')->assertRedirect();
@@ -643,7 +757,7 @@ class RoadAiTest extends TestCase
         $this->postJson('/roadai/trips', ['publish_seats' => 0] + $this->data())->assertUnprocessable();
         $this->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())->assertCreated();
         $this->assertDatabaseHas('ra_trips', ['user_id' => $driver->id, 'status' => 'open', 'seats' => 3]);
-        $this->postJson('/roadai/trips', $this->data())->assertCreated();
+        $this->postJson('/roadai/trips', ['departure' => today()->addDays(2)->toDateString()] + $this->data())->assertCreated();
         $this->assertDatabaseHas('ra_trips', ['user_id' => $driver->id, 'status' => 'private', 'seats' => 0]);
     }
 

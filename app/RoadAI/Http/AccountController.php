@@ -36,7 +36,7 @@ class AccountController
         if ($state === 'cancelled') {
             $query->whereNotNull('cancelled_at');
         } elseif ($state === 'draft') {
-            $query->where('status', 'private');
+            $query->where('status', 'private')->whereNull('cancelled_at');
         } else {
             $query->whereNull('cancelled_at')->where('status', '!=', 'private');
             $state === 'done' ? $query->whereNotNull('completed_at') : $query->whereNull('completed_at');

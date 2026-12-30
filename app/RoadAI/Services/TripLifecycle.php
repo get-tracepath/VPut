@@ -24,7 +24,7 @@ final class TripLifecycle
         DB::transaction(function () use ($trip) {
             $t = Trip::lockForUpdate()->findOrFail($trip->id);
             Gate::authorize('manage', $t);
-            abort_if($t->state() !== 'active' || $t->started_at || $t->departure > today()->toDateString(), 409);
+            abort_if($t->state() !== 'active' || $t->started_at || $t->departure > today($t->departure_zone)->toDateString(), 409);
             $t->forceFill(['status' => 'closed', 'started_at' => now()])->save();
             foreach ($t->members as $member) {
                 if ($member->status === 'pending') {
@@ -118,8 +118,8 @@ final class TripLifecycle
     public function remindPending(): void
     {
         Trip::whereNull('completed_at')->whereNull('cancelled_at')->whereNull('arrival_reminded_at')
-            ->whereNotNull('arrival_requested_at')->where('arrival_requested_at', '<=', now()->subHours(24))
-            ->where('confirmation_deadline_at', '>', now())->chunkById(100, function ($trips) {
+            ->whereNotNull('arrival_requested_at')->where('arrival_requested_at', '<=', now('UTC')->subHours(24))
+            ->where('confirmation_deadline_at', '>', now('UTC'))->chunkById(100, function ($trips) {
                 foreach ($trips as $trip) {
                     DB::transaction(function () use ($trip) {
                         $t = Trip::lockForUpdate()->find($trip->id);
@@ -139,7 +139,7 @@ final class TripLifecycle
     {
         $count = 0;
         Trip::whereNull('completed_at')->whereNull('cancelled_at')->whereNotNull('arrival_requested_at')
-            ->where('confirmation_deadline_at', '<=', now())->chunkById(100, function ($trips) use (&$count) {
+            ->where('confirmation_deadline_at', '<=', now('UTC'))->chunkById(100, function ($trips) use (&$count) {
                 foreach ($trips as $trip) {
                     $count += (int) DB::transaction(function () use ($trip) {
                         $t = Trip::lockForUpdate()->find($trip->id);

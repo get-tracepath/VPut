@@ -4,9 +4,9 @@ import { directory } from "./directory.js?v=gis3";
 import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui8";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
-import { bindWizard } from "./planner-wizard.js?v=6";
-import { navigation, details, nearby, clearNearby } from "./navigation.js?v=12";
-import { tollKnown, routeToll } from "./planner-toll.js?v=2";
+import { bindWizard } from "./planner-wizard.js?v=7";
+import { navigation, details, nearby, clearNearby } from "./navigation.js?v=13";
+import { tollKnown, routeToll, tollStatus } from "./planner-toll.js?v=3";
 let variants = [],
     active = 0;
 import { $, post } from "./app.js";
@@ -14,6 +14,11 @@ import { initMap, draw, pins, markPaid } from "./map.js?v=ui11";
 const form = $("#budget"),
     fields = form.elements,
     config = $("#planner").dataset;
+function updateDepartureDay() {
+    fields.departure.min = new Intl.DateTimeFormat("sv-SE", { timeZone: fields.departure_zone.value }).format(new Date());
+}
+updateDepartureDay();
+fields.departure_zone.addEventListener("input", updateDepartureDay);
 const cities = JSON.parse(config.cities),
     copy = JSON.parse(config.copy);
 const city = (name) => ({ name, lat: cities[name][0], lon: cities[name][1] });
@@ -61,7 +66,8 @@ fields.toll?.addEventListener("input", () => {
     tariffRequest++;
     manualToll = true;
     clearTimeout(tariffTimer);
-    text("tariffStatus", "Стоимость задана вручную. Для возврата к оценке нажмите «Пересчитать проезд».");
+    tariffList.replaceChildren();
+    text("tariffStatus", tollKnown(fields.toll.value) ? "Стоимость задана вручную. Для возврата к оценке нажмите «Пересчитать проезд»." : tollStatus(null));
 });
 function updateTariff() {
     text("tollPreview", fields.category.selectedOptions[0].textContent.split(" · ")[0] + " · " + fields.payment.selectedOptions[0].textContent);
@@ -74,7 +80,7 @@ function updateTariff() {
     calculate();
     tariffTimer = setTimeout(() => estimateToll(selectedRoute), 350);
 }
-for (const el of [fields.departure,fields.leave_time,fields.category,fields.payment]) {
+for (const el of [fields.departure,fields.leave_time,fields.departure_zone,fields.category,fields.payment]) {
     el.addEventListener("input",updateTariff);
 }
 $("#refreshToll").onclick = () => {
@@ -91,18 +97,18 @@ async function estimateToll(data) {
     fields.toll.value = routeToll(data);
     tariffList.replaceChildren();
     if (tollKnown(fields.toll.value)) {
-        text("tariffStatus","По данным карты платных участков нет.");
+        text("tariffStatus", tollStatus(fields.toll.value));
         calculate();
         return;
     }
     text("tariffStatus", "Проверяем стоимость проезда…");
     const payload = {key:data.key,category:fields.category.value,payment:fields.payment.value};
-    for (const name of ["departure","leave_time"]) if (fields[name].value) payload[name] = fields[name].value;
+    for (const name of ["departure","leave_time","departure_zone"]) if (fields[name].value) payload[name] = fields[name].value;
     let result;
     try {
         result = await post("toll-quote", payload);
     } catch (error) {
-        if (id === tariffRequest) text("tariffStatus", error.status === 429 ? "Лимит расчётов исчерпан. Повторите через минуту." : "Не удалось получить тариф. Перестройте маршрут или введите сумму вручную.");
+        if (id === tariffRequest) text("tariffStatus", tollStatus(null) + ". " + (error.status === 429 ? "Лимит расчётов исчерпан. Повторите через минуту." : "Не удалось получить тариф. Перестройте маршрут или введите сумму вручную."));
         return;
     }
     if (id !== tariffRequest || key !== data.key || !fields.toll) return;
@@ -111,7 +117,7 @@ async function estimateToll(data) {
         a.href = item.source;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = item.name + " · " + item.time + " · " + (item.rub === null ? "уточнить цену" : item.rub + " ₽") + " ↗";
+        a.textContent = item.name + " · " + item.time + (item.offset ? " UTC" + item.offset : "") + " · " + (item.rub === null ? "уточнить цену" : item.rub + " ₽") + " ↗";
         tariffList.append(a);
     }
     if (result.items.length && data.provider !== "TomTom") {
@@ -123,9 +129,9 @@ async function estimateToll(data) {
         fields.toll.value = result.rub;
         const note = result.source === "TollGuru" ? "Текущий тариф TollGuru" :
             payload.departure && payload.leave_time ? "Оценка на дату поездки" : "Уточните дату и время для пересчёта";
-        text("tariffStatus", "Проезд ≈ " + result.rub + " ₽ · " + note + ".");
+        text("tariffStatus", tollStatus(result.rub, result.items.length > 0) + " · " + result.rub + " ₽ · " + note + ".");
     } else {
-        text("tariffStatus", result.items.length ? "Покрытие неполное. Укажите полную сумму ниже, чтобы учесть её в смете." : "Цена неизвестна. Если есть платные участки, укажите сумму ниже.");
+        text("tariffStatus", tollStatus(null) + (result.items.length ? ". Покрытие неполное. Укажите полную сумму ниже." : ". Если есть платные участки, укажите сумму ниже."));
     }
     calculate();
 }
@@ -725,6 +731,12 @@ form.onsubmit = async (e) => {
     if (publish && !fields.publish_seats.value) {
         window.roadError(fields.publish_seats, "Укажите от 1 до 12 свободных мест.");
         text("error", "Укажите число свободных мест.");
+        return;
+    }
+    if (n("crew") + (publish ? n("publish_seats") : 0) > n("capacity")) {
+        const message = "Число едущих и свободных мест превышает вместимость автомобиля.";
+        window.roadError(fields.capacity, message);
+        text("error", message);
         return;
     }
     const input = Object.fromEntries(new FormData(form));

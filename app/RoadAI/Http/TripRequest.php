@@ -26,7 +26,7 @@ class TripRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['points.0.name.required' => 'Укажите город отправления.', 'points.*.name.required' => 'Укажите название точки.', 'points.*.lat.required' => 'Выберите точку на карте или город из списка.', 'points.*.lon.required' => 'Выберите точку на карте или город из списка.', 'leave_time.date_format' => 'Проверьте время выезда.', 'departure.required' => 'Укажите дату выезда.'];
+        return ['departure.before' => 'Проверьте год выезда.', 'points.0.name.required' => 'Укажите город отправления.', 'points.*.name.required' => 'Укажите название точки.', 'points.*.lat.required' => 'Выберите точку на карте или город из списка.', 'points.*.lon.required' => 'Выберите точку на карте или город из списка.', 'leave_time.date_format' => 'Проверьте время выезда.', 'departure.required' => 'Укажите дату выезда.'];
     }
 
     public static function budgetRules(bool $electric = false): array
@@ -54,7 +54,9 @@ class TripRequest extends FormRequest
             'publish_seats' => 'nullable|integer|between:1,12', 'leave_time' => 'required|date_format:H:i', 'driver_note' => 'nullable|string|max:500',
             'request_id' => 'nullable|uuid', 'key' => 'nullable|uuid',
             'minutes' => 'required|integer|between:1,60000',
-            'departure' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'departure' => 'required|date_format:Y-m-d|before:9999-01-01',
+            'departure_zone' => 'sometimes|string|timezone',
+            'capacity' => 'sometimes|integer|between:1,20',
             'vehicle' => 'required|string|max:100', 'fuel' => 'required|string|max:30', 'car_id' => 'nullable|integer|min:1|max_digits:18',
             'toll_known' => 'sometimes|boolean',
             'toll_category' => 'required_with:toll_payment|integer|between:1,4',

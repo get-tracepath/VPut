@@ -12,7 +12,7 @@
 @endforeach
 </div>
 @forelse($trips as $trip)
-<a class="tile" href="{{ route('ra.show',$trip) }}"><small>{{ $trip->departure }} · {{ $trip->leave_time }} · {{ $trip->vehicle }}</small><h3>{{ $trip->title() }}</h3><small>{{ $trip->phaseLabel() }}</small><p>{{ round($trip->meters/1000,1) }} км · {{ number_format($trip->cost()['total']/100,2,',',' ') }} ₽</p></a>
+<a class="tile" href="{{ route('ra.show',$trip) }}"><small>{{ $trip->departure }} · {{ $trip->leave_time }}@if($trip->leave_time) UTC{{ $trip->localTime()->format('P') }}@endif · {{ $trip->vehicle }}</small><h3>{{ $trip->title() }}</h3><small>{{ $trip->phaseLabel() }}</small><p>{{ round($trip->meters/1000,1) }} км · {{ number_format($trip->cost()['total']/100,2,',',' ') }} ₽</p></a>
 @empty<p class="vacant">В этом разделе пока нет поездок.</p>@endforelse
 @include('roadai.parts.pages',['list'=>$trips])
 @include('roadai.parts.requests')

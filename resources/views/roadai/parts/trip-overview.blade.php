@@ -1,12 +1,12 @@
 @php
-$start=$trip->leave_time ? \Carbon\Carbon::parse($trip->departure.' '.$trip->leave_time) : null;
-$finish=$start?->copy()->addMinutes($trip->minutes);
+$start=$trip->localTime();
+$finish=$trip->localTime('arrival_utc');
 @endphp
 <section class="card tripOverview stack">
 <div class="row spread flow"><span class="chip green">{{ $trip->phaseLabel() }}</span><small>{{ \Carbon\Carbon::parse($trip->departure)->locale('ru')->translatedFormat('j F') }}@if($start) · {{ $start->format('H:i') }}@endif</small></div>
 <h1>{{ $trip->title() }}</h1>
 <div class="tripPoints">
-<div><strong>{{ $start?->format('H:i')??'—' }} — {{ $trip->points->first()?->name??'Отправление' }}</strong><small>Отправление</small></div>
+<div><strong>{{ $start?->format('H:i')??'—' }} — {{ $trip->points->first()?->name??'Отправление' }}</strong><small>Отправление @if($start)· время маршрута UTC{{ $start->format('P') }}@endif</small></div>
 @foreach($trip->points->slice(1,-1) as $point)<div class="tripIntermediate"><strong>{{ $point->name }}</strong><small>Остановка</small></div>@endforeach
 <div><strong>{{ $finish?->format('H:i')??'—' }} — {{ $trip->points->last()?->name??'Прибытие' }}</strong><small>Ориентировочное прибытие @if($finish&&$finish->toDateString()!==$start->toDateString()) · {{ $finish->format('d.m') }} @endif</small></div>
 </div>

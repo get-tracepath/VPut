@@ -34,7 +34,8 @@ final class RequestInput
             'ra.fuel-prices' => ['region'],
             'ra.admin', 'staff.home' => ['q', 'role_filter', 'trip_q', 'trip_state', 'request_state',
                 'sos_state', 'report_state', 'page', 'trips', 'bookings', 'alerts', 'reports', 'reviews', 'audit', 'disputes'],
-            'ra.show', 'ra.counts', 'ra.ai', 'staff.login' => [],
+            'ra.show' => ['seats'],
+            'ra.counts', 'ra.ai', 'staff.login' => [],
             // Public landing links may include campaign tags. Signed links use Laravel's signature check.
             default => null,
         };

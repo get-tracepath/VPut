@@ -44,6 +44,7 @@ export function bindWizard(form, validPoints) {
                     return false;
                 }
                 if (field.type === "number" || field.type === "date" || field.type === "time") {
+                    if (field.name === "departure") original.min = field.min;
                     if (field.name === "price") original.min = electric(form.elements.fuel?.value) ? "0" : "0.01";
                     original.value = field.value;
                     if (!original.validity.valid && field.validity.valid) {

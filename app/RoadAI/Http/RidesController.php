@@ -27,14 +27,14 @@ class RidesController
                 $fail('Укажите другой город назначения.');
             }
         }],
-            'date' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating',
+            'date' => 'nullable|date_format:Y-m-d|after_or_equal:'.today('Etc/GMT+12')->toDateString(), 'seats' => 'nullable|integer|between:1,12', 'sort' => 'nullable|in:time,price,rating',
             'max_price' => 'nullable|integer|between:100,1000000', 'depart' => 'sometimes|array|list|max:3', 'depart.*' => 'distinct|in:morning,day,evening',
             'amenities' => 'sometimes|array|list|max:5', 'amenities.*' => ['distinct', Rule::in(['smoke', 'pets', 'ac', 'luggage', 'seat'])], 'verified' => 'nullable|boolean'],
             ['from.regex' => 'Введите название города отправления.', 'to.regex' => 'Введите название города назначения.',
                 'max_price.between' => 'Укажите цену за место от 100 до 1 000 000 ₽.', 'date.after_or_equal' => 'Выберите сегодня или более позднюю дату.', 'seats.between' => 'Укажите от 1 до 12 мест.']);
         $query = Trip::with(['owner', 'points', 'estimate', 'members'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())
             ->where('status', 'open')->upcoming()
-            ->whereRaw("seats - (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted') >= ?", [(int) ($filters['seats'] ?? 1)]);
+            ->withSeats((int) ($filters['seats'] ?? 1), auth()->id());
         if (! empty($filters['date'])) {
             $query->whereDate('departure', $filters['date']);
         }
@@ -74,7 +74,7 @@ class RidesController
                 }
             });
         }
-        $price = \App\RoadAI\Services\Budget::prospectiveShareSql();
+        $price = \App\RoadAI\Services\Budget::prospectiveShareSql((int) ($filters['seats'] ?? 1));
         if (! empty($filters['max_price'])) {
             $query->whereRaw("$price <= ?", [auth()->id(), $filters['max_price'] * 100]);
         }
@@ -83,7 +83,7 @@ class RidesController
         } elseif (($filters['sort'] ?? null) === 'price') {
             $query->orderByRaw($price, [auth()->id()]);
         }
-        $trips = $query->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12)->withQueryString();
+        $trips = $query->orderBy('departure_utc')->orderBy('id')->paginate(12)->withQueryString();
 
         $r->session()->put('lastRideSearch', $filters + ['page' => $trips->currentPage()]);
         return view('roadai.drivers', compact('trips', 'filters'));

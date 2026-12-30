@@ -5,9 +5,12 @@ namespace App\RoadAI\Services;
 final class Budget
 {
     // Same integer-kopeck rounding as calculate(), for search before pagination.
-    public static function prospectiveShareSql(): string
+    public static function prospectiveShareSql(int $seats = 1): string
     {
-        $people = "(ra_trips.crew + 1 + (select count(*) from ra_members m where m.trip_id=ra_trips.id and m.status='accepted' and m.user_id<>?))";
+        // A passenger who has already applied sees the price for their actual group.
+        $people = "(ra_trips.crew + (select coalesce(sum(case when m.status='accepted' then m.seats else 0 end),0)
+            + coalesce(max(case when m.user_id=? then case when m.status='accepted' then 0 else m.seats end end), $seats)
+            from ra_members m where m.trip_id=ra_trips.id and m.status in ('accepted','pending')))";
 
         return "(select ceil((round(ra_trips.meters * e.consumption * e.factor * e.price / 100000.0) + e.rooms * e.nights * e.night + e.toll + e.extra) / $people) + e.days * e.food from ra_estimates e where e.trip_id=ra_trips.id)";
     }

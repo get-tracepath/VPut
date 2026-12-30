@@ -34,7 +34,7 @@
             <label class="rideField">
                 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2"/></svg>
                 <span>Дата выезда</span>
-                <input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date',$filters['date']??'') }}">
+                <input type="date" name="date" min="{{ today('Etc/GMT+12')->toDateString() }}" value="{{ old('date',$filters['date']??'') }}">
                 <b aria-hidden="true" hidden></b>
             </label>
             <button type="button" class="rideClearDate" aria-label="Убрать дату" title="Любая дата" hidden>

@@ -39,7 +39,7 @@ export function navigation(routes, active, choose) {
             ),
         );
         if (r.provider === "2ГИС") {
-            b.append(tag("small", r.avoid ? "Без платных дорог" : "Тарифы не подтверждены"));
+            b.append(tag("small", r.avoid ? "Объезд платных дорог" : "Все дороги"));
         }
         if (r.provider === "TomTom") {
             b.append(
@@ -81,7 +81,7 @@ export function navigation(routes, active, choose) {
     const box = $("#sections");
     box.replaceChildren();
     if (tt && current.segments?.some((s) => s.type !== "traffic")) {
-        box.append(tag("small", "Платные участки отмечены на карте. Тарифы недоступны.", "paid"));
+        box.append(tag("small", "Платные участки отмечены на карте.", "paid"));
     }
 }
 export function details(p) {

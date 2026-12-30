@@ -1,12 +1,13 @@
 @php
 $me=$trip->members->firstWhere('user_id',auth()->id());
-$start=$trip->leave_time ? \Carbon\Carbon::parse($trip->departure.' '.$trip->leave_time) : null;
-$finish=$start?->copy()->addMinutes($trip->minutes);
+$start=$trip->localTime();
+$finish=$trip->localTime('arrival_utc');
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
-$price=$trip->cost($me?->status==='accepted'?0:1)['shares'][0];
-$availableSeats=max(0,$trip->seats-$trip->accepted()->count());
-$departureDate=\Carbon\Carbon::parse($trip->departure)->locale('ru');
+$requested=(int)($filters['seats']??1);
+$price=$trip->cost($me?->status==='accepted'?0:($me?->status==='pending'?$me->seats:$requested))['shares'][0];
+$availableSeats=$trip->availableSeats();
+$departureDate=\Carbon\Carbon::parse($trip->departure,$trip->departure_zone)->locale('ru');
 @endphp
 <article class="ride card stack ticket">
 <div class="ticketHead">
@@ -16,7 +17,7 @@ $departureDate=\Carbon\Carbon::parse($trip->departure)->locale('ru');
 <div class="ticketMain">
     <div class="ticketRoute">
         <div><time>{{ $start?->format('H:i')??'—' }}</time><i></i><b>{{ $from }}</b></div>
-        <small>{{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин</small>
+        <small>{{ intdiv($trip->minutes,60) }} ч {{ $trip->minutes%60 }} мин @if($start) · UTC{{ $start->format('P') }}@endif</small>
         <div><time>{{ $finish?->format('H:i')??'—' }}</time><i></i><b>{{ $to }}@if($finish&&$finish->toDateString()!==$start->toDateString()) <small>{{ $finish->format('d.m') }}</small>@endif</b></div>
     </div>
     <div class="ticketPrice">
@@ -29,7 +30,7 @@ $departureDate=\Carbon\Carbon::parse($trip->departure)->locale('ru');
 @include('roadai.parts.rules',['compactRide'=>true])
 <div class="rideDriver">
 @include('roadai.parts.ride-person',['traveller'=>$trip->owner])
-<div class="rideActions"><a class="btn" @if((!$me || $me->withdrawn_at) && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',$trip) }}">Подробнее</a></div></div>
+<div class="rideActions"><a class="btn" @if((!$me || $me->withdrawn_at) && $trip->user_id!=auth()->id()) title="Подать заявку" @endif href="{{ route('ra.show',$requested>1?[$trip,'seats'=>$requested]:$trip) }}">Подробнее</a></div></div>
 @if($trip->user_id==auth()->id())<a href="{{ route('ra.show',$trip) }}">Моя публикация →</a>
 @elseif($me)
 @include('roadai.parts.status')

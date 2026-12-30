@@ -146,7 +146,7 @@ class RoadInboxTest extends TestCase
         $this->post($url.'/close')->assertRedirect();
         $this->actingAs($other)->get('/roadai/notifications')->assertSee('Набор завершён');
         $this->actingAs($passenger)->getJson($chat.'/feed')->assertJsonCount(2, 'messages')->assertJsonPath('write', true);
-        Trip::query()->update(['departure' => today()->subDay()]);
+        $this->travel(2)->days();
         $this->postJson($chat.'/messages', ['body' => 'Ещё'])->assertStatus(409);
     }
 

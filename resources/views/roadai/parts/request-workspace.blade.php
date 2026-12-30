@@ -19,7 +19,7 @@
             $trip = $incoming ? $item : $item->trip;
             $members = $incoming ? $trip->members->whereIn('status',$waiting?['pending']:['pending','accepted'])->sortBy(fn ($m) => $m->status!=='pending') : [$item];
             $viewTrip = $incoming || $item->status==='accepted' || $trip->status==='open';
-            $free = max(0, $trip->seats - $trip->accepted()->count());
+            $free = $trip->availableSeats();
         @endphp
         <section class="msGroup">
             <a class="msRide" @if($viewTrip) href="{{ route('ra.show',$trip) }}" @endif>
@@ -40,6 +40,7 @@
                         $peer = $incoming ? $member->user : $trip->owner;
                         $blocked = in_array($peer->id, $excluded);
                         $pendingNow = $member->status==='pending' && $trip->status==='open' && $trip->upcomingDeparture() && !$trip->cancelled_at && !$trip->completed_at;
+                        $fits = $member->seats <= $trip->availableSeats($member->id);
                         $accepted = $member->status==='accepted';
                         $status = match(true) {
                             (bool)$trip->cancelled_at => 'Поездка отменена',
@@ -63,7 +64,7 @@
                                         <strong>{{ $peer->name }}</strong>
                                         <small>
                                             @if($card['rating'])<x-chat-icon name="star"/>{{ number_format($card['rating']->score,1,',','') }} · @endif
-                                            {{ $incoming?'Пассажир':'Водитель' }} · 1 место
+                                            {{ $incoming?'Пассажир':'Водитель' }} · Мест: {{ $member->seats }}
                                         </small>
                                     </span>
                                 </a>
@@ -78,7 +79,7 @@
                                         <input type="hidden" name="return_to" value="requests">
                                         <input type="hidden" name="waiting" value="{{ (int)$waiting }}">
                                         <button class="msBtn danger" name="status" value="declined" data-question="Отклонить заявку?" data-detail="{{ $peer->name }} · {{ $trip->title() }}">Отклонить</button>
-                                        <button class="msBtn primary" name="status" value="accepted" @disabled(!$free)>{{ $free?'Принять':'Мест нет' }}</button>
+                                        <button class="msBtn primary" name="status" value="accepted" @disabled(!$fits)>{{ $fits?'Принять':'Мест нет' }}</button>
                                     </form>
                                 @elseif(!$incoming && in_array($member->status,['pending','accepted']) && in_array($trip->status,['open','closed']) && !$trip->cancelled_at && !$trip->completed_at && !$trip->started_at)
                                     <form method="post" action="{{ route('ra.withdraw',$trip) }}">@csrf

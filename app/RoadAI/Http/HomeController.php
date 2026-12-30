@@ -23,17 +23,17 @@ class HomeController
         }
 
         return (new Access)->handle($r, function () use ($r) {
-            $available = Trip::with(['owner', 'members', 'estimate', 'points'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())->where('status', 'open')->upcoming()->whereRaw("seats > (select count(*) from ra_members where ra_members.trip_id=ra_trips.id and ra_members.status='accepted')");
-            $rides = (clone $available)->orderBy('departure')->orderBy('leave_time')->orderBy('id')->paginate(12);
+            $available = Trip::with(['owner', 'members', 'estimate', 'points'])->distinctEnds()->whereNotIn('user_id', $r->attributes->get('raExcluded'))->where('user_id', '!=', auth()->id())->where('status', 'open')->upcoming()->withSeats();
+            $rides = (clone $available)->orderBy('departure_utc')->orderBy('id')->paginate(12);
             $popular = [];
             foreach (self::DESTINATIONS as $to => $from) {
                 $direction = (clone $available)->whereHas('points', fn ($p) => $p->where('position', 0)->where('name', $from))
                     ->whereHas('points', fn ($p) => $p->whereRaw('position=(select max(p2.position) from ra_points p2 where p2.trip_id=ra_trips.id)')->where('name', $to));
                 $popular[$to] = $direction->withoutEagerLoads()->whereHas('estimate')
                     ->select('ra_trips.*')
-                    ->selectRaw('sum(departure = ?) over () as today_count', [today()->toDateString()])
+                    ->selectRaw('sum(departure_day_end_utc <= ?) over () as today_count', [now('UTC')->addDay()->toDateTimeString()])
                     ->selectRaw(Budget::prospectiveShareSql().' as fare', [auth()->id()])
-                    ->orderBy('fare')->orderBy('departure')->orderBy('id')->first();
+                    ->orderBy('fare')->orderBy('departure_utc')->orderBy('id')->first();
             }
             (new \Illuminate\Database\Eloquent\Collection(array_filter($popular)))->load('estimate');
 
