@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
 <script type="module" src="/roadai-assets/js/activity.js"></script>
 <link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
-<link rel="stylesheet" href="/roadai-assets/css/finish.css?v=1">
+<link rel="stylesheet" href="/roadai-assets/css/finish.css?v=2">
 <script type="module" src="/roadai-assets/js/edges.js"></script>
 </head>
 <body data-location-user="{{ auth()->id() }}" data-page="ra.ai" data-drivers="{{ route('ra.drivers') }}" data-plan="{{ route('ra.plan') }}" data-ask="{{ route('ra.ai') }}" data-clear="{{ route('ra.clear') }}">

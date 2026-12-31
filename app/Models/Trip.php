@@ -170,8 +170,37 @@ class Trip extends Model
         );
     }
 
+    // The crew takes the first shares, then confirmed bookings in member ID order.
+    // A provisional booking goes last. Never multiply a rounded share by the group size.
+    public function bookingPrice(int $quantity, ?Member $member = null): array
+    {
+        $accepted = $member?->status === 'accepted';
+        if ($accepted || $member?->status === 'pending') {
+            $quantity = $member->seats;
+        }
+        $shares = $this->cost($accepted ? 0 : $quantity)['shares'];
+        $start = $accepted
+            ? $this->crew + $this->accepted()->where('id', '<', $member->id)->sum('seats')
+            : count($shares) - $quantity;
+        $group = array_slice($shares, $start, $quantity);
+        $rub = static fn (int $value) => number_format($value / 100, $value % 100 ? 2 : 0, ',', ' ').' ₽';
+        $seat = $rub(max($group));
+        $label = $quantity.' '.match ($quantity) {
+            1 => 'место',
+            2, 3, 4 => 'места',
+            default => 'мест',
+        };
+
+        return [
+            'seat' => $seat,
+            'group' => $quantity > 1 ? $rub(array_sum($group)).' за '.$label : '',
+            'rounded' => min($group) !== max($group),
+        ];
+    }
+
     public function cost(int $extra = 0): array
     {
-        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->sum('seats') + $extra);
+        return Budget::calculate($this->estimate->toArray(), $this->meters, $this->crew + $this->accepted()->sum('seats') + $extra)
+            + \App\RoadAI\Services\Energy::metadata($this->fuel);
     }
 }

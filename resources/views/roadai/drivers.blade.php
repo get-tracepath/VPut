@@ -51,7 +51,7 @@
                 <label class="tick"><input form="rideFilters" type="checkbox" name="verified" value="1" @checked(!empty($filters['verified']))>Права проверены</label>
             </fieldset>
             <button form="rideFilters" type="submit">Применить фильтры</button>
-            <small>Одна заявка бронирует одно место.</small>
+            <small>Выбранные места можно забронировать одной заявкой.</small>
         </div>
     </aside>
     <div class="rideResults stack">

@@ -5,7 +5,7 @@ $finish=$trip->localTime('arrival_utc');
 $from=$trip->points->first()?->name;
 $to=$trip->points->last()?->name;
 $requested=(int)($filters['seats']??1);
-$price=$trip->cost($me?->status==='accepted'?0:($me?->status==='pending'?$me->seats:$requested))['shares'][0];
+$fare=$trip->bookingPrice($requested,$me);
 $availableSeats=$trip->availableSeats();
 $departureDate=\Carbon\Carbon::parse($trip->departure,$trip->departure_zone)->locale('ru');
 @endphp
@@ -21,8 +21,9 @@ $departureDate=\Carbon\Carbon::parse($trip->departure,$trip->departure_zone)->lo
         <div><time>{{ $finish?->format('H:i')??'—' }}</time><i></i><b>{{ $to }}@if($finish&&$finish->toDateString()!==$start->toDateString()) <small>{{ $finish->format('d.m') }}</small>@endif</b></div>
     </div>
     <div class="ticketPrice">
-        <strong>{{ number_format($price/100,$price%100===0?0:2,',',' ') }} ₽</strong>
-        <small>за место</small>
+        <strong>{{ $fare['seat'] }}</strong>
+        <small>{{ $fare['rounded'] ? 'максимум за место' : 'за место' }}</small>
+        @if($fare['group'])<b class="groupFare">{{ $fare['group'] }}</b>@endif
     </div>
 </div>
 @if(!$trip->tollKnown())<small class="ticketNote">Плата за дороги не учтена</small>@endif

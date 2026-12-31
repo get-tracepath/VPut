@@ -127,3 +127,19 @@ body[data-page] :is(blockquote,#reviews .tile p,.reviewText) {hanging-punctuatio
     .tollDesk .tollRoadNav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
     .tollDesk .tollRoadNav a {padding:10px 4px;font-size:13px}
 }
+
+/* Per-booking amounts, route breakdown and trip management */
+.groupFare {display:block;font-size:14px;line-height:1.45;color:var(--ui-hover);font-variant-numeric:tabular-nums}
+.groupFare:empty {display:none}
+.cancelTrip {border-top:1px solid var(--ui-border,#dce6e2);padding-top:8px}
+.cancelTrip summary {min-height:44px;line-height:44px;cursor:pointer}
+.cancelTrip form {margin-top:10px}
+#tollItems a {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 10px;border-top:1px solid var(--ui-border,#dce6e2)}
+#tollItems a strong {overflow-wrap:anywhere;color:var(--ui-text,#142d2a)}
+#tollItems a span {font-variant-numeric:tabular-nums}
+#tollItems a small {grid-column:1/-1;font-size:13px;font-weight:500;color:var(--ui-muted,#526779)}
+#tollItems button {width:100%;margin-top:6px;min-height:44px}
+@media(max-width:600px){
+    .ticketPrice {flex-wrap:wrap}
+    .ticketPrice .groupFare {flex-basis:100%}
+}

@@ -31,6 +31,20 @@ class TollTest extends TestCase
         return app(LocalTolls::class)->quote(['line' => $line, 'minutes' => 44, 'provider' => 'OSRM'], CarbonImmutable::parse($date, 'Europe/Moscow'), $category, $payment);
     }
 
+    public function test_free_and_incomplete_route_totals_are_distinct(): void
+    {
+        $service = app(LocalTolls::class);
+        $at = CarbonImmutable::parse('2026-12-29 12:00', 'Europe/Moscow');
+        $free = $service->quote(['provider' => '2ГИС', 'avoid' => true, 'line' => [[50, 50], [50, 50.02]], 'minutes' => 10], $at, 1, 'cash');
+        $this->assertSame('free', $free['tariff_status']);
+        $this->assertSame(0, $free['rub']);
+        $partial = $service->quote(['provider' => 'TomTom', 'line' => $this->path(), 'minutes' => 44,
+            'segments' => [['type' => 'toll', 'from' => 70, 'to' => 90]]], $at, 1, 'cash');
+        $this->assertSame('partial', $partial['tariff_status']);
+        $this->assertSame(1130, $partial['known_rub']);
+        $this->assertNull($partial['rub']);
+    }
+
     public function test_direction_through_fare_holiday_and_transponder(): void
     {
         $path = $this->path();

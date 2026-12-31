@@ -122,12 +122,10 @@ class MapController
         if (isset($result['unavailable'])) {
             return response()->json(['message'=>'Не удалось обновить места. Повторите поиск позже.'], 503);
         }
-        $items = $result['items'];
-        $offline = $result['offline'];
-        foreach ($items as &$item) {
+        foreach ($result['items'] as &$item) {
             $item['progress'] += 50 * ($d['section'] ?? 0);
         }
 
-        return compact('items', 'accessible', 'offline');
+        return $result;
     }
 }

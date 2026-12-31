@@ -66,10 +66,10 @@ $zoneNames = [
 <small id="tariffStatus" role="status">Для оценки постройте маршрут.</small>
 <div id="tollItems"></div></div>
 <details id="manual"><summary>Расстояние, время и стоимость дорог</summary><div class="two">
-<label>Платные дороги, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
+<label>Проезд за весь маршрут, ₽<input type="number" step=".01" min="0" name="toll" placeholder="Неизвестно" max="1000000"></label>
 <label>Путь, км<input type="number" name="km" min=".01" max="20000" step=".001" required></label>
 <label>Время, мин<input type="number" name="minutes" min="1" max="60000" required></label>
-</div><small>Если тариф неизвестен, оставьте поле пустым. Для трасс Автодора можно <a href="https://avtodor-tr.ru/" target="_blank" rel="noopener noreferrer">проверить стоимость проезда</a>.</small></details>
+</div><small>Введите полную сумму с учётом всех участков. Если цена неизвестна, оставьте поле пустым. Для трасс Автодора можно <a href="https://avtodor-tr.ru/" target="_blank" rel="noopener noreferrer">проверить стоимость проезда</a>.</small></details>
 </section>
 <button type="button" data-next>Далее · Авто и бюджет →</button></div>
 <div data-stage="1" class="stack"><section class="card stack"><div><h2>Авто и бюджет</h2><p class="blockPreview">Выберите машину из гаража или введите расход вручную.</p></div>
@@ -154,4 +154,4 @@ $zoneNames = [
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui21') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui22') }}"></script>@endpush

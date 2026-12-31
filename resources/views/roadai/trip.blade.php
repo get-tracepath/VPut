@@ -25,8 +25,12 @@
 <div class="row spread flow"><h2>{{ $own?'Управление поездкой':$trip->phaseLabel() }}</h2>
 @if($own)<a href="{{ route('ra.plan',['copy'=>$trip->id]) }}">Открыть копию на карте →</a>@endif</div>
 @if(!$own && !$trip->cancelled_at)
-@php($forecast=$trip->cost($me?->status==='accepted'?0:$requested))
-<div class="tripPrice"><div><small>{{ $me?->status==='accepted' ? 'Цена за место' : 'Цена за место с вами' }} @if(!$trip->tollKnown()) · плата за дороги не учтена@endif</small><strong id="seatPrice" aria-live="polite">{{ number_format($forecast['shares'][0]/100,2,',',' ') }} ₽</strong></div>
+@php($fare=$trip->bookingPrice($requested,$me))
+<div class="tripPrice"><div aria-live="polite" aria-atomic="true">
+<small>Цена за место<span id="seatRounding">{{ $fare['rounded'] ? ' · максимум' : '' }}</span>@if(!$trip->tollKnown()) · плата за дороги не учтена@endif</small>
+<strong id="seatPrice">{{ $fare['seat'] }}</strong>
+<b id="groupPrice" class="groupFare">{{ $fare['group'] }}</b>
+</div>
 @if($trip->status==='open')<span class="chip green">{{ $trip->availableSeats() }} своб. мест</span>@endif</div>
 @endif
 @include('roadai.parts.lifecycle')
@@ -62,9 +66,11 @@
 @else<p>Набор завершён или мест нет.</p>@endif
 @if(!$own && $trip->status==='open')<button class="soft" type="button" data-copy="{{ route('ra.show',$trip) }}">Поделиться маршрутом</button>@endif
 @if($trip->status==='open' && auth()->user()->can('close', $trip))
-<form action="{{ route('ra.close',$trip) }}" method="post">@csrf<small>Все ожидающие заявки будут отклонены.</small><button class="soft" aria-label="Закрыть набор и отклонить ожидающие заявки">Закрыть набор</button></form>@endif
+<form data-confirm="Закрыть набор? Все ожидающие заявки будут отклонены. Подтверждённые места сохранятся." action="{{ route('ra.close',$trip) }}" method="post">@csrf<small>Все ожидающие заявки будут отклонены.</small><button class="soft" aria-label="Закрыть набор и отклонить ожидающие заявки">Закрыть набор</button></form>@endif
 @if($own && in_array($trip->state(),['draft','active']) && !$trip->arrival_requested_at)
-<form class="confirmCancel" method="post" action="{{ route('ra.cancel',$trip) }}">@csrf<button class="danger">Отменить поездку</button></form>
+<details class="cancelTrip"><summary>Отмена поездки</summary>
+<small>{{ $trip->state() === 'draft' ? 'Черновик нельзя будет опубликовать.' : 'Поездка будет отменена для всех участников.' }}</small>
+<form class="confirmCancel" method="post" action="{{ route('ra.cancel',$trip) }}">@csrf<button class="danger">Отменить поездку</button></form></details>
 @endif
 @include('roadai.parts.trip-reviews')
 </section>

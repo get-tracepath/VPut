@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="/roadai-assets/css/site.css?v=1">
 <script type="module" src="/roadai-assets/js/activity.js"></script>
 <link rel="stylesheet" href="/roadai-assets/css/drive-update.css?v=1">
-<link rel="stylesheet" href="/roadai-assets/css/finish.css?v=1">
+<link rel="stylesheet" href="/roadai-assets/css/finish.css?v=2">
 @if(request()->routeIs('ra.account','ra.people'))
 <link rel="stylesheet" href="/roadai-assets/css/member-space.css?v=1">
 @endif

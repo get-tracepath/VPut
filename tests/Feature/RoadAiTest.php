@@ -36,13 +36,39 @@ class RoadAiTest extends TestCase
             PhoneCode::bind($user->id, '+79990000'.str_pad($user->id, 3, '0', STR_PAD_LEFT)))->create();
     }
 
+    public function test_manual_total_is_counted_once_and_unknown_is_not_free(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $input = ['toll_known' => false, 'toll' => 0] + $this->data();
+        $base = $this->postJson('/roadai/budget-quote', $input)->assertOk()
+            ->assertJsonPath('fuel_type', 'ice')->assertJsonPath('energy_unit', 'l')
+            ->assertJsonPath('toll', null)->assertJsonPath('toll_known', false)->json('total');
+        $this->postJson('/roadai/budget-quote', ['toll_known' => true] + $input)
+            ->assertJsonPath('toll', 0)->assertJsonPath('total', $base);
+        $this->postJson('/roadai/budget-quote', ['toll' => 1750, 'toll_known' => true] + $input)
+            ->assertJsonPath('toll', 175000)->assertJsonPath('total', $base + 175000);
+    }
+
+    public function test_group_price_sums_actual_kopeck_shares(): void
+    {
+        [$driver, $guest] = $this->travellers(2);
+        $url = $this->actingAs($driver)->postJson('/roadai/trips', [
+            'crew' => 1, 'publish_seats' => 3, 'fuel' => 'Электро', 'price' => 0,
+            'night' => 0, 'food' => 0, 'toll' => 0, 'extra' => 10000.02,
+        ] + $this->data())->assertCreated()->json('url');
+        $this->get($url)->assertSee('data-confirm="Закрыть набор?', false)->assertSee('Отмена поездки');
+        $this->actingAs($guest)->get($url.'?seats=3')->assertOk()
+            ->assertSee('2 500,01 ₽')->assertSee('7 500,01 ₽ за 3 места');
+    }
+
     public function test_group_booking_holds_all_seats_and_releases_them_on_withdrawal_or_decline(): void
     {
         [$driver, $guest, $other] = $this->travellers(3);
         $url = $this->actingAs($driver)->postJson('/roadai/trips', ['publish_seats' => 3] + $this->data())
             ->assertCreated()->json('url');
         $t = Trip::sole();
-        $this->actingAs($guest)->get('/roadai/drivers?seats=3&sort=price')->assertOk()->assertSee($url.'?seats=3');
+        $this->actingAs($guest)->get('/roadai/drivers?seats=3&sort=price')->assertOk()->assertSee($url.'?seats=3')
+            ->assertSee('за 3 места')->assertDontSee('Одна заявка бронирует одно место');
         $this->get($url.'?seats=3')->assertOk()->assertSee('value="3" data-price="', false)->assertSee('selected>3</option>', false);
         foreach ([0, -1, 1.5, 4, 13] as $qty) {
             $this->postJson($url.'/join', ['seats' => $qty])->assertUnprocessable()->assertJsonValidationErrors('seats');
@@ -309,7 +335,8 @@ class RoadAiTest extends TestCase
         $this->actingAs(User::factory()->create());
         $payload = ['price' => 0, 'fuel' => 'Электро', 'km' => 200, 'consumption' => 18, 'factor' => 1] + $this->data();
         $this->postJson('/roadai/budget-quote', ['fuel' => 'Бензин'] + $payload)->assertUnprocessable();
-        $this->postJson('/roadai/budget-quote', ['price' => 10] + $payload)->assertOk()->assertJsonPath('fuel', 36000);
+        $this->postJson('/roadai/budget-quote', ['price' => 10] + $payload)->assertOk()->assertJsonPath('fuel', 36000)
+            ->assertJsonPath('fuel_type', 'ev')->assertJsonPath('energy_unit', 'kwh');
         $this->postJson('/roadai/trips', $payload)->assertCreated()->assertJsonPath('budget.fuel', 0);
     }
 
@@ -322,7 +349,8 @@ class RoadAiTest extends TestCase
         cache()->put($cache, ['provider' => 'OSRM', 'line' => $line], 60);
         Http::fake();
         $this->postJson('/roadai/toll-quote', compact('key'))->assertOk()
-            ->assertJsonPath('rub', null)->assertJsonPath('source', 'VPut');
+            ->assertJsonPath('rub', null)->assertJsonPath('source', 'VPut')
+            ->assertJsonPath('tariff_status', 'unknown')->assertJsonPath('known_rub', null);
         Http::assertNothingSent();
         $this->actingAs(User::factory()->create())->postJson('/roadai/toll-quote', compact('key'))->assertUnprocessable();
     }
@@ -336,7 +364,9 @@ class RoadAiTest extends TestCase
         $line=array_map(fn($p)=>[$p['lat'],$p['lon']],$points);
         cache()->put('ra:'.$user->id.':'.$key,compact('points','line')+['provider'=>'OSRM','minutes'=>10,'meters'=>1000],60);
         $when=['departure'=>'2026-12-29','leave_time'=>'12:00','key'=>$key];
-        $this->postJson('/roadai/toll-quote',$when)->assertOk()->assertJsonPath('rub',500);
+        $this->postJson('/roadai/toll-quote',$when)->assertOk()->assertJsonPath('rub',500)
+            ->assertJsonPath('tariff_status','confirmed')->assertJsonPath('items.0.source_name','СЗКК')
+            ->assertJsonPath('items.0.tariff_status','confirmed');
         $night = ['leave_time' => '07:30', 'departure_zone' => 'Asia/Yekaterinburg'] + $when;
         $this->postJson('/roadai/toll-quote', $night)->assertOk()->assertJsonPath('rub', 110)->assertJsonPath('items.0.time', '29.12 05:30');
         $this->postJson('/roadai/toll-quote', ['departure_zone' => 'Europe/Moscow'] + $night)->assertOk()->assertJsonPath('rub', 500);

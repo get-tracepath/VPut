@@ -41,16 +41,21 @@ final class RoutePlaces
             }
         }
         $offline = false;
+        $staleSince = null;
         if ($remaining) {
-            [$extra,$offline] = $this->openPlaces($route, array_values($remaining), $accessible);
+            [$extra, $offline, $staleSince] = $this->openPlaces($route, array_values($remaining), $accessible);
             array_push($items, ...$extra);
         }
         if (! $items && $offline) {
             return ['unavailable' => true];
         }
 
-        return ['items' => collect($items)->unique(fn ($p) => $p['kind'].'|'.$p['lat'].'|'.$p['lon'])->sortBy('progress')->values()->all(),
-            'offline' => $offline, 'accessible' => $accessible];
+        $items = collect($items)->unique(fn ($p) => $p['kind'].'|'.$p['lat'].'|'.$p['lon'])->sortBy('progress')->values()->all();
+
+        return [
+            'items' => $items, 'offline' => $offline, 'accessible' => $accessible,
+            'total_found' => count($items), 'partial_update' => $offline, 'stale_since' => $staleSince,
+        ];
     }
 
     private function openPlaces(array $route, array $categories, bool $accessible): array
@@ -68,20 +73,22 @@ final class RoutePlaces
             $saved = ['at' => $full['at'], 'items' => array_values(array_filter($full['items'], fn ($p) => in_array($p['kind'], $categories, true)))];
         }
         if ($saved && $saved['at'] > now()->subMinutes(30)->timestamp) {
-            return [$saved['items'], false];
+            return [$saved['items'], false, null];
         }
         try {
             $items = $this->osm->find($route, $categories, $accessible);
         } catch (\RuntimeException) {
             if ($saved) {
-                return [$saved['items'], true];
+                return [$saved['items'], true, gmdate('c', $saved['at'])];
             }
             $route['snapshot'] = json_decode(file_get_contents(resource_path('roadai/ural.json')), true)['elements'];
 
-            return [$this->osm->find($route, $categories, $accessible), true];
+            $archive = $this->osm->find($route, $categories, $accessible);
+
+            return [$archive, true, $archive ? '2026-12-17' : null];
         }
         $store->put($key, ['at' => now()->timestamp, 'items' => $items], now()->addDays(7));
 
-        return [$items, false];
+        return [$items, false, null];
     }
 }

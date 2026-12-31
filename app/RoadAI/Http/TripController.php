@@ -36,10 +36,17 @@ class TripController
 
     public function quote(Request $r)
     {
-        $input = $r->validate(TripRequest::budgetRules(\App\RoadAI\Services\Energy::electric($r->input('fuel'))) + ['key' => 'nullable|uuid']);
+        $input = $r->validate(TripRequest::budgetRules(\App\RoadAI\Services\Energy::electric($r->input('fuel'))) + ['key' => 'nullable|uuid', 'fuel' => 'sometimes|nullable|string|max:30', 'toll_known' => 'sometimes|boolean']);
         $meters = empty($input['key']) ? (int) round($input['km'] * 1000) : (int) MapController::cached($input['key'])['meters'];
 
-        return \App\RoadAI\Services\Budget::calculate(\App\RoadAI\Services\Budget::estimateFromInput($input), $meters, (int) $input['crew']);
+        $budget = \App\RoadAI\Services\Budget::calculate(\App\RoadAI\Services\Budget::estimateFromInput($input), $meters, (int) $input['crew'])
+            + \App\RoadAI\Services\Energy::metadata($input['fuel'] ?? null);
+        $budget['toll_known'] = $budget['toll'] > 0 || ($input['toll_known'] ?? true);
+        if (! $budget['toll_known']) {
+            $budget['toll'] = null;
+        }
+
+        return $budget;
     }
 
     public function store(TripRequest $r)
@@ -112,7 +119,13 @@ class TripController
             return $trip;
         });
 
-        return response()->json(['url' => route('ra.show', $trip), 'budget' => $trip->cost()], 201);
+        $budget = $trip->cost();
+        $budget['toll_known'] = $trip->tollKnown();
+        if (! $budget['toll_known']) {
+            $budget['toll'] = null;
+        }
+
+        return response()->json(['url' => route('ra.show', $trip), 'budget' => $budget], 201);
     }
 
     public function show(Request $r, Trip $trip)

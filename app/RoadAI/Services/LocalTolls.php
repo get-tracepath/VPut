@@ -150,7 +150,7 @@ final class LocalTolls
             } else {
                 $partial = true;
             }
-            $items[] = ['name' => $road->name.' · '.$trip['from'].' → '.$trip['to'], 'rub' => $price, 'time' => $time->format('d.m H:i'), 'offset' => $time->format('P'),
+            $items[] = ['source_name' => $road->operator, 'name' => $road->name.' · '.$trip['from'].' → '.$trip['to'], 'rub' => $price, 'time' => $time->format('d.m H:i'), 'offset' => $time->format('P'),
                 'source' => $tariff->source ?? $road->source, 'start' => $trip['first'] - 1, 'end' => $trip['last']];
         }
         foreach ($route['segments'] ?? [] as $segment) {
@@ -176,6 +176,31 @@ final class LocalTolls
             }
         }
 
-        return ['items' => $items, 'partial' => $partial, 'rub' => $items && ! $partial && $total <= 1000000 ? $total : null];
+        foreach ($items as &$item) {
+            $item['tariff_status'] = $item['rub'] === null ? 'unknown' : 'confirmed';
+            $item['local_time_label'] = $item['time'].' UTC'.$item['offset'];
+            $item['source_name'] ??= $item['source'] === RoadPriceWatch::MROAD ? 'М-роуд' : 'Автодор';
+        }
+        unset($item);
+
+        $segments = $route['segments'] ?? [];
+        $free = ! $items && ! $partial && (
+            ($route['provider'] === '2ГИС' && ($route['avoid'] ?? false))
+            || ($route['provider'] === 'TomTom' && $segments && ! array_diff(array_column($segments, 'type'), ['traffic']))
+        );
+        $partial = $partial || $total > 1000000;
+        $known = count(array_filter($items, fn ($item) => $item['rub'] !== null));
+        $status = match (true) {
+            $free => 'free',
+            ! $known => 'unknown',
+            $partial => 'partial',
+            default => 'confirmed',
+        };
+
+        return [
+            'items' => $items, 'partial' => $partial, 'tariff_status' => $status,
+            'known_rub' => $known || $free ? $total : null,
+            'rub' => in_array($status, ['confirmed', 'free'], true) ? $total : null,
+        ];
     }
 }

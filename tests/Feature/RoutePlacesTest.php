@@ -31,7 +31,8 @@ class RoutePlacesTest extends TestCase
             ['id' => '456', 'name' => 'Далеко', 'point' => ['lat' => 50.01, 'lon' => 50.09]],
         ]]])]);
         $this->postJson('/roadai/places', $data)->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.gisId', '123')
-            ->assertJsonPath('items.0.progress', 6.6)->assertJsonPath('offline', false);
+            ->assertJsonPath('total_found', 1)->assertJsonPath('partial_update', false)
+            ->assertJsonPath('stale_since', null)->assertJsonPath('items.0.progress', 6.6)->assertJsonPath('offline', false);
         Http::assertSentCount(1);
         config(['roadplaces.key' => null]);
         Http::fake(['overpass-api.de/*' => Http::response([], 503)]);
@@ -41,6 +42,7 @@ class RoutePlacesTest extends TestCase
     public function test_osm_is_refreshed_after_thirty_minutes_and_retained_during_outage(): void
     {
         $data = $this->payload();
+        $this->freezeTime();
         $row = fn ($name) => ['elements' => [['id' => 12, 'lat' => 50.05, 'lon' => 50.05, 'tags' => ['name' => $name, 'amenity' => 'fuel']]]];
         Http::fake(['catalog.api.2gis.com/*' => Http::response([], 429),
             'overpass-api.de/*' => Http::sequence()->push($row('Первая'))->push([], 503)->push($row('Новая'))->push([], 503)]);
@@ -49,7 +51,8 @@ class RoutePlacesTest extends TestCase
         $this->postJson('/roadai/places', $data)->assertJsonPath('offline', false);
         Http::assertSentCount(2);
         $this->travel(31)->minutes();
-        $this->postJson('/roadai/places', $data)->assertJsonPath('items.0.name', 'Первая')->assertJsonPath('offline', true);
+        $this->postJson('/roadai/places', $data)->assertJsonPath('items.0.name', 'Первая')->assertJsonPath('offline', true)
+            ->assertJsonPath('partial_update', true)->assertJsonPath('stale_since', gmdate('c', now()->subMinutes(31)->timestamp));
         $this->travel(21)->seconds();
         $this->postJson('/roadai/places', $data)->assertJsonPath('items.0.name', 'Новая')->assertJsonPath('offline', false);
         $this->travel(8)->days();

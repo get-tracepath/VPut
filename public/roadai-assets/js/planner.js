@@ -1,4 +1,4 @@
-import { routeResults, placeCount } from "./route-places.js";
+import { routeResults, placeCount } from "./route-places.js?v=2";
 import { departureResolver } from "./departure-zone.js";
 import { bindMapSheet } from "./map-sheet.js";
 import { electric } from "./energy.js";
@@ -68,7 +68,7 @@ const text = (id, value) => ($("#" + id).textContent = value);
 let quoteTimer, quoteSequence = 0, quoteSignature = "", quoteResult = null;
 function renderQuote(result) {
     const { litres, fuel, hotel, meals, toll, total, shares } = result || {};
-    const ev = electric(fields.fuel?.value);
+    const ev = result?.energy_unit ? result.energy_unit === "kwh" : electric(fields.fuel?.value);
     const label = ev ? "Зарядка" : "Топливо";
     text("gasLabel", litres ? label + " (" + litres.toFixed(1) + (ev ? " кВт·ч)" : " л)") : label);
     for (const [id, value] of Object.entries({
@@ -87,8 +87,9 @@ fields.toll?.addEventListener("input", () => {
     tariffRequest++;
     manualToll = true;
     clearTimeout(tariffTimer);
-    tariffList.replaceChildren();
-    text("tariffStatus", tollKnown(fields.toll.value) ? "Стоимость задана вручную. Для возврата к оценке нажмите «Пересчитать проезд»." : tollStatus(null));
+    text("tariffStatus", tollKnown(fields.toll.value)
+        ? "В смете учтена ваша сумма за весь маршрут. Цены участков отдельно не добавляются."
+        : "Проезд не учтён. Введите полную сумму или пересчитайте проезд.");
 });
 function updateTariff() {
     text("tollPreview", fields.category.selectedOptions[0].textContent.split(" · ")[0] + " · " + fields.payment.selectedOptions[0].textContent);
@@ -134,14 +135,25 @@ async function estimateToll(data) {
         a.href = item.source;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = item.name + " · " + item.time + (item.offset ? " UTC" + item.offset : "") + " · " + (item.rub === null ? (item.reference ? "справочно: " + item.reference : "уточнить цену") : item.rub + " ₽") + " ↗";
+        const title = document.createElement("strong");
+        title.textContent = item.name;
+        const price = document.createElement("span");
+        price.textContent = item.rub === null ? "Цена неизвестна" : money(item.rub * 100);
+        const info = document.createElement("small");
+        info.textContent = (item.local_time_label || item.time) + " · " + (item.source_name || "Источник") + " ↗";
+        a.append(title, price, info);
+        if (item.reference) {
+            const reference = document.createElement("small");
+            reference.textContent = "Справочно · " + item.reference;
+            a.append(reference);
+        }
         tariffList.append(a);
     }
     if (result.items.length && data.provider !== "TomTom") {
         markPaid(result.items);
         $("#paidLegend").hidden = false;
     }
-    if (!result.items.length && !result.partial && routeToll(data) === "0") {
+    if (result.tariff_status === "free" || (!result.tariff_status && !result.items.length && !result.partial && routeToll(data) === "0")) {
         fields.toll.value = "0";
         text("tariffStatus", tollStatus(0));
     } else if (result.rub !== null) {
@@ -150,7 +162,19 @@ async function estimateToll(data) {
         const note = payload.departure && payload.leave_time ? "Оценка на дату поездки" : "Уточните дату и время для пересчёта";
         text("tariffStatus", tollStatus(result.rub, result.items.length > 0) + " · " + result.rub + " ₽ · " + note + ".");
     } else {
-        text("tariffStatus", tollStatus(null) + (result.items.length ? ". Не все тарифы подтверждены. Введите полную сумму вручную, включая известные участки." : ". Если есть платные участки, укажите сумму ниже."));
+        const partial = result.tariff_status === "partial";
+        text("tariffStatus", partial
+            ? "Подтверждено " + money(result.known_rub * 100) + " за часть пути. Проезд пока не включён в бюджет."
+            : "Стоимость неизвестна. Проезд не включён в бюджет.");
+        const enter = document.createElement("button");
+        enter.type = "button";
+        enter.className = "soft";
+        enter.textContent = "Ввести сумму за весь маршрут";
+        enter.onclick = () => {
+            $("#manual").open = true;
+            fields.toll.focus();
+        };
+        tariffList.append(enter);
     }
     calculate();
 }
@@ -158,6 +182,7 @@ function calculate() {
     const payload = Object.fromEntries(["km","crew","consumption","factor","price","days","rooms","nights","night","food","toll","extra"].map(k => [k,n(k)]));
     payload.key = key;
     payload.fuel = fields.fuel?.value;
+    payload.toll_known = tollKnown(fields.toll?.value);
     const signature = JSON.stringify(payload);
     if (signature !== quoteSignature) {
         quoteSignature = signature;
@@ -609,7 +634,7 @@ async function scan(refresh = false, auto = false) {
                 const data = await requestPlaces({key:token, category:"Все", categories, section, span}, id);
                 if (id !== search || !data) return;
                 found = results.receive(part, data);
-                retry ||= data.offline;
+                retry ||= data.partial_update ?? data.offline;
                 showPlaces();
             } catch (error) {
                 if (id !== search) return;
@@ -632,7 +657,11 @@ async function scan(refresh = false, auto = false) {
     if (partial && !found.length) text("poiState", "Места пока недоступны");
     text("scan", invalid ? "Обновите страницу и постройте маршрут заново."
         : limited ? "Повторите поиск через минуту."
-        : partial ? "Не все места удалось обновить." : "");
+        : partial ? (found.length ? "Показаны не все места." : "Попробуйте обновить список.") : "");
+    if (partial && results.staleSince && !invalid && !limited) {
+        const date = new Date(results.staleSince).toLocaleDateString("ru-RU", {timeZone:"UTC"});
+        text("scan", "Часть данных от " + date + ". Список может быть неполным.");
+    }
     $("#retryPlaces").hidden = !partial || invalid;
     // Overpass backs off for 20 seconds. Retry only the missing sections, once.
     if (!auto && retry && partial && !limited && !invalid) {
