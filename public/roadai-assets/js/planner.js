@@ -114,13 +114,9 @@ async function estimateToll(data) {
     selectedRoute = data;
     manualToll = false;
     const id = ++tariffRequest;
-    fields.toll.value = routeToll(data);
+    fields.toll.value = "";
     tariffList.replaceChildren();
-    if (tollKnown(fields.toll.value)) {
-        text("tariffStatus", tollStatus(fields.toll.value));
-        calculate();
-        return;
-    }
+    calculate();
     text("tariffStatus", "Проверяем стоимость проезда…");
     const payload = {key:data.key,category:fields.category.value,payment:fields.payment.value};
     for (const name of ["departure","leave_time","departure_zone"]) if (fields[name].value) payload[name] = fields[name].value;
@@ -137,20 +133,23 @@ async function estimateToll(data) {
         a.href = item.source;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = item.name + " · " + item.time + (item.offset ? " UTC" + item.offset : "") + " · " + (item.rub === null ? "уточнить цену" : item.rub + " ₽") + " ↗";
+        a.textContent = item.name + " · " + item.time + (item.offset ? " UTC" + item.offset : "") + " · " + (item.rub === null ? (item.reference ? "справочно: " + item.reference : "уточнить цену") : item.rub + " ₽") + " ↗";
         tariffList.append(a);
     }
     if (result.items.length && data.provider !== "TomTom") {
         markPaid(result.items);
         $("#paidLegend").hidden = false;
     }
-    if (result.rub !== null) {
+    if (!result.items.length && !result.partial && routeToll(data) === "0") {
+        fields.toll.value = "0";
+        text("tariffStatus", tollStatus(0));
+    } else if (result.rub !== null) {
         localEstimate = true;
         fields.toll.value = result.rub;
         const note = payload.departure && payload.leave_time ? "Оценка на дату поездки" : "Уточните дату и время для пересчёта";
         text("tariffStatus", tollStatus(result.rub, result.items.length > 0) + " · " + result.rub + " ₽ · " + note + ".");
     } else {
-        text("tariffStatus", tollStatus(null) + (result.items.length ? ". Покрытие неполное. Укажите полную сумму ниже." : ". Если есть платные участки, укажите сумму ниже."));
+        text("tariffStatus", tollStatus(null) + (result.items.length ? ". Не все тарифы подтверждены. Введите полную сумму вручную, включая известные участки." : ". Если есть платные участки, укажите сумму ниже."));
     }
     calculate();
 }

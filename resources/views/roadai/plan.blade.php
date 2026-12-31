@@ -60,7 +60,7 @@ $zoneNames = [
 <div class="tollEstimate">
 <details id="tollSettings"><summary>Платные дороги · <span id="tollPreview">Легковой, без скидки</span></summary>
 <div class="two">@include('roadai.parts.toll-options')</div>
-<small>Местные тарифы М-11 на 15–58 км. Тариф зависит от местного времени проезда каждого участка. Льготы и скидки действуют только при подтверждении оператором.</small>
+<small>В смету входят только подтверждённые суммы. Справочные цены показаны с датой. Тариф зависит от местного времени проезда каждого участка. Льготы и скидки действуют только при подтверждении оператором.</small>
 <button type="button" class="soft" id="refreshToll">Пересчитать проезд</button>
 </details>
 <small id="tariffStatus" role="status">Для оценки постройте маршрут.</small>
@@ -154,4 +154,4 @@ $zoneNames = [
 </div></div></dialog>
 
 @endsection
-@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui19') }}"></script>@endpush
+@push('scripts')<script type="module" src="{{ asset('roadai-assets/js/planner.js?v=ui20') }}"></script>@endpush

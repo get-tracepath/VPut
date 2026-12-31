@@ -26,7 +26,7 @@ $rub=fn($v)=>number_format($v/100,2,',',' ').' ₽';
 @endforeach
 @if(!empty($trip->navigation['toll_items']))
 <details><summary>Проезд по участкам</summary>
-<small>Категория {{ $trip->navigation['toll_category'] }} · {{ config('navigation.toll_payments.'.$trip->navigation['toll_payment']) }} · Оценка по московскому времени</small>
+<small>Категория {{ $trip->navigation['toll_category'] }} · {{ config('navigation.toll_payments.'.$trip->navigation['toll_payment']) }} · Местное время участков</small>
 @foreach($trip->navigation['toll_items'] as $pass)
 <p>{{ $pass['name'] }} · {{ $pass['time'] }}@isset($pass['offset']) UTC{{ $pass['offset'] }}@endisset · <strong>{{ $pass['rub'] }} ₽</strong></p>
 @endforeach

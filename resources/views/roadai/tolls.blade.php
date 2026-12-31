@@ -4,6 +4,28 @@
 <div class="stack tollDesk">
 <a href="{{ route('staff.home') }}">← Управление</a>
 <header><h1>Платные дороги</h1><p>Проверьте участки и цены оператора перед публикацией. Изменения применяются к новым расчётам.</p></header>
+@php
+$watch = Cache::get('toll:report');
+$samples = \App\RoadAI\Services\RoadPriceWatch::data('samples')['prices'];
+@endphp
+<details class="card stack">
+<summary>Сверка цен · {{ count($samples) }} контрольных расчётов</summary>
+<p>М-роуд · {{ ['ok'=>'таблицы совпали','failed'=>'нет связи','changed'=>'изменения'][Cache::get('toll:mroad')] ?? 'ожидает сверки' }}</p>
+@if($watch)
+<p>{{ $watch['checked'] }} · Подтверждено {{ count($watch['verified']) }} · Изменено {{ count($watch['changed']) }} · Без ответа {{ count($watch['missing']) }}</p>
+@else
+<p>Нет свежей сверки. Запустите vput:check-road-prices.</p>
+@endif
+<p><a href="{{ \App\RoadAI\Services\RoadPriceWatch::MROAD }}" target="_blank" rel="noopener noreferrer">Таблицы М-роуд ↗</a> · <a href="{{ \App\RoadAI\Services\RoadPriceWatch::CALCULATOR }}" target="_blank" rel="noopener noreferrer">Калькулятор Автодора ↗</a></p>
+<p>Ниже приведены справочные расчёты для легкового автомобиля. Они не заменяют опубликованные тарифы.</p>
+@foreach($samples as $key=>$sample)
+<p><b>{{ strtoupper(explode('--',substr($key,1))[0]) }}</b> · {{ $sample['from'] }} → {{ $sample['to'] }} · {{ $sample['rub'] }} ₽ · {{ substr($sample['at'],0,10) }}
+@if(in_array($key,$watch['changed']??[])) · Новая сверка {{ $watch['observed'][$key] ?? '—' }} ₽ · проверьте цену и условия
+@elseif(isset($watch['verified'][$key])) · Совпадает
+@else · Не проверено
+@endif</p>
+@endforeach
+</details>
 <nav class="tollRoadNav" aria-label="Дороги">
 @foreach($roads as $r)
 <a class="btn {{ $road->id===$r->id?'':'soft' }}" href="{{ route('staff.tolls',['road'=>$r->id]) }}" @if($r->id===$road->id) aria-current="page" @endif>{{ $r->name }}</a>

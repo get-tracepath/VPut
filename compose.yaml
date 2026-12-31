@@ -26,6 +26,23 @@ services:
             mysql:
                 condition: service_healthy
 
+    toll-watch:
+        profiles: [tolls]
+        image: 'app'
+        pull_policy: never
+        depends_on:
+            app:
+                condition: service_started
+        environment:
+            WWWUSER: '${WWWUSER}'
+            NODE_PATH: /tmp/watch/node_modules
+            PLAYWRIGHT_BROWSERS_PATH: /tmp/watch/browsers
+        volumes:
+            - '.:/var/www/html'
+        networks: [sail]
+        command: ['bash', 'scripts/start-toll-watch.sh']
+        restart: unless-stopped
+
     mysql:
         image: 'mysql:8.4'
         container_name: mysql

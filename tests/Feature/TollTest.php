@@ -5,12 +5,16 @@ namespace Tests\Feature;
 use App\Models\Profile;
 use App\Models\User;
 use App\RoadAI\Services\LocalTolls;
+use App\RoadAI\Services\RoadPriceWatch;
 use App\RoadAI\Services\StaffTotp;
+use App\RoadAI\Services\TollAtlas;
 use App\RoadAI\Services\TollMonitor;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 class TollTest extends TestCase
@@ -69,5 +73,43 @@ class TollTest extends TestCase
         $this->postJson('/admin/tolls', $rate)->assertRedirect(route('staff.tolls', ['road' => $pair['road']]))->assertSessionHasNoErrors();
         $this->assertSame(100, $this->quote([[51, 39], [51.01, 39]])['rub']);
         $this->assertNull($this->quote([[51.01, 39], [51, 39]])['rub']);
+    }
+
+    public function test_bagration_needs_a_verified_table_and_is_charged_once(): void
+    {
+        $line = [[55.74473, 37.516258], [55.738511, 37.509221], [55.727137, 37.451593], [55.729276, 37.396214], [55.72862, 37.38029]];
+        Cache::put('toll:mroad', 'ok');
+        $this->assertSame(790, $this->quote($line)['rub']);
+        $this->assertSame(790, $this->quote(array_reverse($line))['rub']);
+        $this->assertNull($this->quote($line, payment: 'transponder')['rub']);
+        Cache::put('toll:mroad', 'changed');
+        $this->assertNull($this->quote($line)['rub']);
+    }
+
+    public function test_check_distinguishes_changed_missing_and_verified_fares(): void
+    {
+        $key = '+m4--km21--km93';
+        $reverse = '-m4--km21--km93';
+        $prices = RoadPriceWatch::data('samples')['prices'];
+        $date = CarbonImmutable::parse($prices[$key]['at']);
+        $hit = ['key' => $key, 'code' => 'm4', 'first' => 1, 'last' => 3];
+        $quote = fn ($day) => (new TollAtlas)->item($hit, $day, 0, 1, 'cash');
+        $this->assertNull($quote($date)['rub']);
+        Http::fake(['m-road.ru/*' => Http::response('no table')]);
+        $prices[$reverse]['rub']++;
+        Process::fake(['*' => Process::result(output: json_encode(['prices' => [$key => $prices[$key], $reverse => $prices[$reverse]]]))]);
+        $report = (new RoadPriceWatch)->check();
+        $this->assertSame('failed', $report['mroad']);
+        $this->assertSame([$reverse], $report['changed']);
+        $this->assertCount(count($prices) - 2, $report['missing']);
+        $this->assertSame($prices[$key]['rub'], $quote($date)['rub']);
+        $this->assertNull($quote($date->addDay())['rub']);
+        $this->assertNotNull($quote($date->addDay())['reference']);
+        $hit['key'] = $reverse;
+        $changed = (new TollAtlas)->item($hit, $date, 0, 1, 'cash');
+        $this->assertNull($changed['rub']);
+        $this->assertNull($changed['reference']);
+        $this->travel(37)->hours();
+        $this->assertNull($quote($date)['rub']);
     }
 }

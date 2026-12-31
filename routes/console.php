@@ -160,3 +160,13 @@ Artisan::command('vput:check-tolls', function () {
 })->purpose('Сверить тарифные документы СЗКК');
 
 \Illuminate\Support\Facades\Schedule::command('vput:check-tolls')->dailyAt('04:20')->withoutOverlapping();
+
+Artisan::command('vput:check-road-prices', function () {
+    $report = app(\App\RoadAI\Services\RoadPriceWatch::class)->check();
+    $this->info(sprintf('М-роуд %s. Совпало %d, изменилось %d, не проверено %d.',
+        $report['mroad'], count($report['verified']), count($report['changed']), count($report['missing'])));
+    return $report['mroad'] === 'ok' && ! $report['missing'] && ! $report['changed'] ? 0 : 1;
+})->purpose('Сверить таблицы М-роуд и контрольные поездки Автодора');
+
+\Illuminate\Support\Facades\Schedule::command('vput:check-road-prices')->dailyAt('06:10')
+    ->timezone('Europe/Moscow')->withoutOverlapping(40)->runInBackground();

@@ -37,6 +37,14 @@ final class LocalTolls
     // Project on line segments, not just vertices. Preserve repeated visits on return trips.
     private function crossings(array $line, $points): array
     {
+        // Each accepted line segment spans at most .05 degrees latitude.
+        $bands = [];
+        foreach ($points as $point) {
+            $band = (int) floor($point->lat * 10);
+            foreach ([$band-1, $band, $band+1] as $key) {
+                $bands[$key][] = $point;
+            }
+        }
         $km = [0.0];
         $events = $last = [];
         for ($i = 1; $i < count($line); $i++) {
@@ -50,7 +58,7 @@ final class LocalTolls
             if (! $length || $length > .05) {
                 continue;
             }
-            foreach ($points as $p) {
+            foreach ($bands[(int) floor($a * 10)] ?? [] as $p) {
                 if ($p->lat < min($a, $x) - .001 || $p->lat > max($a, $x) + .001 || $p->lon < min($b, $y) - .004 || $p->lon > max($b, $y) + .004) {
                     continue;
                 }
@@ -76,7 +84,8 @@ final class LocalTolls
     {
         $roads = DB::table('toll_roads')->get()->keyBy('id');
         $sections = DB::table('toll_sections')->orderBy('position')->get();
-        [$km,$events] = $this->crossings($route['line'], DB::table('toll_points')->get());
+        $atlas = new TollAtlas;
+        [$km,$events] = $this->crossings($route['line'], [...DB::table('toll_points')->orderBy('id')->get(), ...$atlas->points()]);
         $hits = [];
         foreach ($sections as $section) {
             $pairs = $events[$section->id] ?? [];
@@ -110,11 +119,22 @@ final class LocalTolls
                 $trips[] = $hit + ['previous' => $hit['from']];
             }
         }
+        $trips = array_merge($trips, $atlas->match($events, $trips));
+        usort($trips, fn ($a,$b) => $a['start'] <=> $b['start']);
         $items = [];
         $total = 0;
         $partial = false;
         $distance = end($km) ?: 1;
         foreach ($trips as $trip) {
+            if (isset($trip['code'])) {
+                $at = in_array($trip['code'], ['m11', 'm12', 'sam-togliatti', 'm4-a289'], true) ? $trip['end'] : $trip['start'];
+                $minutes = (int) round($route['minutes'] * $at / $distance);
+                $item = $atlas->item($trip, $departure, $minutes, $category, $payment);
+                $items[] = $item;
+                $partial = $partial || $item['rub'] === null;
+                $total += $item['rub'] ?? 0;
+                continue;
+            }
             $road = $roads[$trip['road']];
             $neva = $road->status !== 'manual';
             $time = $departure->utc()->addMinutes((int) round($route['minutes'] * $trip['start'] / $distance))->setTimezone($road->zone);
@@ -137,13 +157,13 @@ final class LocalTolls
             if ($segment['type'] === 'traffic') {
                 continue;
             }
-            $covered = false;
+            $through = $segment['from'];
             foreach ($trips as $trip) {
-                if ($segment['type'] === 'toll' && $segment['from'] >= $trip['start'] - 7 && $segment['to'] <= $trip['end'] + 7) {
-                    $covered = true;
+                if ($trip['start'] <= $through + 7 && $trip['end'] >= $segment['from'] - 7) {
+                    $through = max($through, $trip['end']);
                 }
             }
-            if (! $covered) {
+            if ($segment['type'] !== 'toll' || $through === $segment['from'] || $through + 7 < $segment['to']) {
                 $partial = true;
             }
         }
