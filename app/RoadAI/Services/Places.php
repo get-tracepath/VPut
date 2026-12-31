@@ -139,35 +139,60 @@ class Places
             if (! in_array($kind, $categories, true)) {
                 continue;
             }
-            $best = INF;
-            $km = 0;
-            $progress = 0;
-            $scale = cos(deg2rad($p['lat']));
-            for ($i = 1; $i < count($path); $i++) {
-                [$a,$b] = $path[$i - 1];
-                $x = ($path[$i][1] - $b) * $scale;
-                $y = $path[$i][0] - $a;
-                $px = ($p['lon'] - $b) * $scale;
-                $py = $p['lat'] - $a;
-                $u = max(0, min(1, ($x * $px + $y * $py) / max(1e-16, $x * $x + $y * $y)));
-                $dist = hypot($px - $u * $x, $py - $u * $y) * 111200;
-                $len = hypot($x, $y) * 111.2;
-                if ($dist < $best) {
-                    $best = $dist;
-                    $progress = $km + $len * $u;
-                }
-                $km += $len;
-            }
-            if ($best > 1000) {
+            $location = $this->project($path, $route, $p);
+            if (! $location) {
                 continue;
             }
             $id = ($row['type'] ?? '').($row['id'] ?? count($items));
             $items[$id] = ['name' => mb_substr($tags['name:ru'] ?? $tags['name'] ?? $tags['brand'] ?? $tags['operator'] ?? $kind, 0, 140),
-                'lat' => $p['lat'], 'lon' => $p['lon'], 'kind' => $kind, 'progress' => round($progress * ($route['segmentKm'] ?? $km) / max(0.000001, $km), 1), 'offset' => round($best),
-                'snapshot' => isset($route['snapshot'])] + PlaceInfo::read($tags, $row);
+                'lat' => $p['lat'], 'lon' => $p['lon'], 'kind' => $kind, 'snapshot' => isset($route['snapshot'])] + $location + PlaceInfo::read($tags, $row);
         }
 
         return collect($items)->sortBy('progress')->values()->all();
+    }
+
+    public function projectBranches(array $route, string $kind, array $rows): array
+    {
+        $path = $this->simplify($route['line']);
+        $items = [];
+        foreach ($rows as $row) {
+            $location = $this->project($path, $route, $row);
+            if ($location) {
+                $items[] = $location + ['kind' => $kind, 'name' => mb_substr($row['name'], 0, 140),
+                    'lat' => $row['lat'], 'lon' => $row['lon'], 'address' => $row['address'],
+                    'gisId' => $row['id'], 'source' => '2gis', 'snapshot' => false];
+            }
+        }
+
+        return $items;
+    }
+
+    private function project(array $path, array $route, array $p): ?array
+    {
+        $best = INF;
+        $km = 0;
+        $progress = 0;
+        $scale = cos(deg2rad($p['lat']));
+        for ($i = 1; $i < count($path); $i++) {
+            [$a,$b] = $path[$i - 1];
+            $x = ($path[$i][1] - $b) * $scale;
+            $y = $path[$i][0] - $a;
+            $px = ($p['lon'] - $b) * $scale;
+            $py = $p['lat'] - $a;
+            $u = max(0, min(1, ($x * $px + $y * $py) / max(1e-16, $x * $x + $y * $y)));
+            $dist = hypot($px - $u * $x, $py - $u * $y) * 111200;
+            $len = hypot($x, $y) * 111.2;
+            if ($dist < $best) {
+                $best = $dist;
+                $progress = $km + $len * $u;
+            }
+            $km += $len;
+        }
+        if ($best > 1000) {
+            return null;
+        }
+
+        return ['progress' => round($progress * ($route['segmentKm'] ?? $km) / max(0.000001, $km), 1), 'offset' => round($best)];
     }
 
     /** Fill sparse geometry so a diagonal road does not produce a huge bounding box. */

@@ -126,7 +126,9 @@
 #planner #poiFeedback[hidden] { display:none; }
 #planner #poiFeedback small { display:block; overflow-wrap:anywhere; }
 #planner #poiFeedback small:empty { display:none; }
-#planner #poiFeedback button { font-size:12px; padding:5px 8px; margin-top:4px; }
+#planner #poiFeedback #poiState { font-size:14px; font-weight:600; }
+#planner #poiFeedback #scan { font-size:13px; line-height:1.4; }
+#planner #poiFeedback button { font-size:14px; min-height:44px; padding:6px 14px; margin-top:6px; width:100%; }
 @media(max-width:1024px) { #planner .plannerMap #map { min-height:420px; } }
 @media(max-width:600px) {
   #planner .plannerMap .mapToolbar .mapFilters { gap:6px; }

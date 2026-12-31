@@ -144,7 +144,7 @@ export async function inspectPlace(p, meta, selectPoint = () => {}) {
         });
     }
     try {
-        if(meta.route) {
+        if(meta.route && !meta.id) {
             const {items}=await post("directory",{source:"2gis",lat:p.lat,lon:p.lon,kind:p.kind,ref:null});
             if(!valid())return;
             if(!items.length){fallback("Организации 2ГИС рядом не найдены.");return;}

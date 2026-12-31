@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/vput-ui.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/mockup.css') }}?v=8">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/communication-map.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('roadai-assets/css/cabinet-place.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/travel.css?v=2') }}">
 @if(request()->routeIs('ra.drivers'))
 <link rel="stylesheet" href="{{ asset('roadai-assets/css/ride-search.css') }}?v=1">

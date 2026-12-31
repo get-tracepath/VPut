@@ -1,8 +1,9 @@
+import { routeResults, placeCount } from "./route-places.js";
 import { departureResolver } from "./departure-zone.js";
 import { bindMapSheet } from "./map-sheet.js";
 import { electric } from "./energy.js";
 import { directory } from "./directory.js?v=gis3";
-import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui8";
+import { inspectPlace, resetInspection } from "./map-catalog.js?v=ui9";
 import { money } from "./planner-budget.js";
 import { sameEnds, nearestPointIndex, scanParts } from "./planner-route.js";
 import { bindWizard } from "./planner-wizard.js?v=7";
@@ -495,7 +496,7 @@ function setRoute(data, keep = false, index = null) {
     if (category()) scan();
 }
 const nearest = (p) => nearestPointIndex(line, p);
-let found = [], scanning = false, loaded = false;
+let found = [], scanning = false, results = null;
 const filters = [...document.querySelectorAll("input[name=poiFilter]")];
 const category = () => filters.some(input => input.checked);
 const selectedKinds = () => filters.filter(input => input.checked).map(input => input.value);
@@ -537,11 +538,11 @@ function showPlaces() {
     const existing = new Set(points.map(identity));
     const kinds = selectedKinds();
     const items = found.filter(p => !existing.has(identity(p)) && kinds.includes(p.kind));
-    text("poiState", items.length ? "Мест по фильтру · " + items.length : scanning ? "Ищем места…" : "Нет совпадений в загруженных местах.");
+    text("poiState", items.length ? placeCount(items.length) : scanning ? "Ищем места…" : "По этим фильтрам мест не найдено.");
     reflect();
     pins(items, i => showStop(items[i]));
 }
-$("#retryPlaces").onclick = () => scan();
+$("#retryPlaces").onclick = () => scan(true);
 // No background POI requests until a category is explicitly chosen.
 function changeCategories(event) {
     clearTimeout(filterTimer);
@@ -577,100 +578,66 @@ document.addEventListener("pointerdown", e=>{if(!$("#filters").contains(e.target
 $("#filters").addEventListener("keydown", e=>{if(e.key==="Escape"){$("#filters").open=false;$("#poiCategory").focus();}});
 function resetScan() {
     search++;
-    scanning = loaded = false;
+    scanning = false;
+    results = null;
     found = [];
     $("#retryPlaces").hidden = true;
     text("scan", "");
-    text("snapshot", "");
     text("poiState", category() ? "Постройте маршрут для поиска мест." : "");
     pins([], null);
 }
-async function scan() {
+async function scan(refresh = false, auto = false) {
     if (!key || !category() || scanning) return;
-    scanning = true;
-    loaded = false;
-    const id = ++search,
-        token = key,
-        km = n("km");
-    const parts = scanParts(km, "");
-    const kinds = selectedKinds();
-    const seen = new Map(),
-        failed = [];
-    found = [];
-    $("#retryPlaces").hidden = true;
-    text("snapshot", "");
-    pins([], null);
-    text("poiState", "Загружаем места…");
-    let offline = false,
-        completed = 0;
-    let cursor = 0, rateLimited=false;
-    async function worker() {
-    while (cursor < parts.length && !rateLimited) {
-        const [start, span] = parts[cursor++];
-        if (id !== search) return;
-        const range =
-            start === null
-                ? "весь путь"
-                : start * 50 +
-                  "–" +
-                  Math.min(Math.ceil(km), (start + span) * 50) +
-                  " км";
-        text(
-            "scan",
-            "Поиск · " +
-                range +
-                " (" +
-                (completed + 1) +
-                "/" +
-                parts.length +
-                ")",
-        );
-        try {
-            const data = await requestPlaces({
-                key: token,
-                category: "Все",
-                categories: kinds,
-                section: start,
-                span,
-            },id);
-            if (id !== search || !data) return;
-            offline ||= data.offline;
-            for (const p of data.items) {
-                const placeId = identity(p)+":"+p.kind;
-                const old = seen.get(placeId);
-                if (!old || p.offset < old.offset) seen.set(placeId, p);
-            }
-            found = [...seen.values()].sort((a, b) => a.progress - b.progress);
-            showPlaces();
-        } catch (err) {
-            if (id !== search) return;
-            failed.push(range);
-            if(err.status===429) {rateLimited=true; text("poiState","Лимит поиска. Повторите через минуту.");}
-            else if (!found.length) text("poiState", err.message);
-        }
-        completed++;
-        if (parts.length > 1 && cursor < parts.length)
-            await new Promise((r) => setTimeout(r, parts.length > 25 ? 4500 : 250));
+    if (!refresh || !results) {
+        results = routeResults(scanParts(n("km"), ""));
+        found = [];
+        pins([], null);
     }
+    const parts = [...results.pending];
+    if (!parts.length) return;
+    scanning = true;
+    const id = ++search, token = key, categories = selectedKinds();
+    $("#retryPlaces").hidden = true;
+    text("scan", refresh ? "Обновляем места…" : "");
+    if (!found.length) text("poiState", "Ищем места…");
+    let cursor = 0, completed = 0, limited = false, retry = false, invalid = false;
+    async function worker() {
+        while (id === search && cursor < parts.length && !limited && !invalid) {
+            const part = parts[cursor++];
+            const [section, span] = part;
+            try {
+                const data = await requestPlaces({key:token, category:"Все", categories, section, span}, id);
+                if (id !== search || !data) return;
+                found = results.receive(part, data);
+                retry ||= data.offline;
+                showPlaces();
+            } catch (error) {
+                if (id !== search) return;
+                if (error.status === 429) limited = true;
+                else if (error.status >= 400 && error.status < 500 && error.status !== 408) invalid = true;
+                else retry = true;
+            }
+            completed++;
+            if (cursor < parts.length && !limited && !invalid) {
+                text("scan", "Проверяем маршрут · " + Math.floor(100 * completed / parts.length) + "%");
+                await new Promise(resolve => setTimeout(resolve, parts.length > 25 ? 4500 : 250));
+            }
+        }
     }
     await Promise.all(Array.from({length:Math.min(2,parts.length)}, worker));
     if (id !== search) return;
-    text(
-        "scan",
-        rateLimited ? "Поиск приостановлен. Повторите через минуту." : failed.length
-            ? "Не загрузились участки · " + failed.join(", ")
-            : "Проверено участков · " + completed,
-    );
-    if (offline)
-        text(
-            "snapshot",
-            "Часть мест из снимка Тюмень — Екатеринбург от 17.12.2026. Список может быть неполным.",
-        );
     scanning = false;
-    loaded = true;
-    if(!rateLimited && !failed.length)showPlaces();
-    if(rateLimited)text("poiState","Лимит поиска. Загруженные места сохранены.");
-    $("#retryPlaces").hidden = !failed.length && !offline;
+    showPlaces();
+    const partial = results.pending.size > 0;
+    if (partial && !found.length) text("poiState", "Места пока недоступны");
+    text("scan", invalid ? "Обновите страницу и постройте маршрут заново."
+        : limited ? "Повторите поиск через минуту."
+        : partial ? "Не все места удалось обновить." : "");
+    $("#retryPlaces").hidden = !partial || invalid;
+    // Overpass backs off for 20 seconds. Retry only the missing sections, once.
+    if (!auto && retry && partial && !limited && !invalid) {
+        setTimeout(() => { if (id === search) scan(true, true); }, 21000);
+    }
 }
 $("#applyStops").onclick = async () => {
     if (!key || !basket.size || applying) return;
@@ -898,6 +865,7 @@ function showStop(p, custom = false, meta = null) {
     );
     $("#features").replaceChildren();
     const catalog = $("#directory").dataset.gis === "1";
+    $("#osmDetails summary").textContent = p.source === "2gis" ? "Данные 2ГИС" : "Дополнительные данные OpenStreetMap";
     $("#osmDetails").hidden = custom || catalog;
     $("#osmDetails").open = !catalog && !custom;
     if (!custom) details(p);
@@ -969,7 +937,7 @@ function showStop(p, custom = false, meta = null) {
     $("#stopTo").onclick = () => endpoint(points.length-1);
     card.querySelector(".placeDialogScroll").scrollTop = 0;
     if (!card.open) card.showModal();
-    if (catalog) inspectPlace(p, meta || (!custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
+    if (catalog) inspectPlace(p, meta || (p.gisId ? {id:p.gisId, route:true} : !custom ? {route:true} : {id:null}), item=>{ chosenPlace=item; });
 }
 $("#stopClose").onclick = () => card.close();
 $("#borderAlert").onclick = () => { if (!$("#borderAlert").hidden) $("#borderDialog").showModal(); };
